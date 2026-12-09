@@ -204,6 +204,20 @@ unauthorised states in the same commit; a missing state is a functional defect, 
 item. Client-side role checks are presentation — the security boundary is always the data
 layer (`_admin_gate()` for admin RPCs, RLS elsewhere). Full rules in `docs/DESIGN.md` §5.
 
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.planning/design-uplift/waves/wave-N/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles, as `status:` in ticket frontmatter. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context; DECISIONS.md is the decision log, no CONTEXT.md or ADRs. See `docs/agents/domain.md`.
+
 ## 8. Git Safety Incidents
 
 Log entries here when an agent or session violates the git safety rules in §4. Each entry: date, what was destroyed, recovery path, prevention rule that was added.

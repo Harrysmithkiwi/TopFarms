@@ -31,6 +31,7 @@ own first ten lines. One score, one file, everywhere else cites it.
 | **`docs/PRODUCT.md`** | Product principles. Auto-discovered: **do not move it** |
 | **`CLAUDE.md`** | How to work in this repo. Every rule traces to an incident |
 | **`.planning/design-uplift/`** | The design uplift programme: `DECISIONS.md` (why v3.0 is what it is) and `HANDOVER.md` (the phases). Current until Phase 4 closes it |
+| **`docs/agents/`** | Where the engineering skills keep specs and tickets (`issue-tracker.md`): the design uplift's are under `.planning/design-uplift/waves/` |
 
 `docs/_canonical/` also holds `PRD.md`, `Data_Architecture.md`, `TopFarms_Master_Compendium.md`
 and `TopFarms_Outreach_Reply_Config.md`.

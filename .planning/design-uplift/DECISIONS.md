@@ -108,3 +108,31 @@ retargeted to "the marketing surface". No other wording changes.
   the 600 → 700 shift on 369 `font-semibold` sites; D5's 200ms reduced-motion fades (the
   global rule zeroes all motion); a photography spec before Wave 2 ports the doors; PRODUCT.md
   principle 1 still says the chrome is Inter.
+
+## P2-0 Autonomous run (operator, 2026-12-09)
+
+Standing authorisation for Phases 2, 3 and 4, recorded before any Phase 2 work.
+
+- **Commits:** the agent commits each wave itself, one wave per commit, once that wave's full
+  gate is green. Explicit paths staged. **Never push.** This supersedes HANDOVER's "commit
+  only when I say so" for these phases only.
+- **Stop and ask the operator only when:**
+  1. Wave 2 reaches the homepage direction. The production homepage is never replaced or
+     deployed; no prototype route goes public.
+  2. A new dependency is needed.
+  3. A gate is still red after `/diagnosing-bugs`.
+  4. A decision is not already settled in this file.
+  A stop follows the `/grilling` discipline: the agent establishes the facts, the operator
+  decides. One question, in prose, with a recommendation.
+- **Still binding:** every HANDOVER "Rules that never bend" item — no pricing tables, made-up
+  stats, fake testimonials, invented logos or NZ-specific positioning; "Find work" and "Post a
+  job" the only action labels; "matched", never "sorted"; workers never see a numeric score;
+  no history rewrites or destructive git; never commit `design-lab/`, `.variate/` or
+  `public/fonts/satoshi/`; credentials stay the operator's.
+- **Tracker:** `.planning/design-uplift/waves/wave-N/` (`spec.md`, `issues/NN-slug.md`),
+  recorded in `docs/agents/issue-tracker.md`. No CONTEXT.md or separate ADRs: this file is
+  the decision log.
+- **Skill overrides:** `/implement`'s per-ticket commit is overridden (tickets stage and
+  commit nothing; the wave commits once). `ready-for-agent` labels live in file frontmatter
+  only.
+- **Remote Control:** every closing message stands alone.

@@ -1,0 +1,352 @@
+{
+  "wave-1/login_1440": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": []
+  },
+  "wave-1/login_390": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": []
+  },
+  "wave-1/signup_1440": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": []
+  },
+  "wave-1/signup_390": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": []
+  },
+  "wave-1/forgot-password_1440": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": []
+  },
+  "wave-1/forgot-password_390": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": []
+  },
+  "wave-1/reset_1440": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": []
+  },
+  "wave-1/reset_390": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": []
+  },
+  "wave-1/select-role_1440": {
+    "path": "/auth/select-role",
+    "finalUrl": "/login",
+    "errors": []
+  },
+  "wave-1/select-role_390": {
+    "path": "/auth/select-role",
+    "finalUrl": "/login",
+    "errors": []
+  },
+  "wave-1/verify_1440": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": []
+  },
+  "wave-1/verify_390": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": []
+  },
+  "wave-1/suspended_1440": {
+    "path": "/suspended",
+    "finalUrl": "/suspended",
+    "errors": []
+  },
+  "wave-1/suspended_390": {
+    "path": "/suspended",
+    "finalUrl": "/suspended",
+    "errors": []
+  },
+  "wave-1/admin-login_1440": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": []
+  },
+  "wave-1/admin-login_390": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": []
+  },
+  "wave-2/home_1440": {
+    "path": "/",
+    "finalUrl": "/",
+    "errors": []
+  },
+  "wave-2/home_390": {
+    "path": "/",
+    "finalUrl": "/",
+    "errors": []
+  },
+  "wave-2/for-employers_1440": {
+    "path": "/for-employers",
+    "finalUrl": "/for-employers",
+    "errors": []
+  },
+  "wave-2/for-employers_390": {
+    "path": "/for-employers",
+    "finalUrl": "/for-employers",
+    "errors": []
+  },
+  "wave-2/pricing_1440": {
+    "path": "/pricing",
+    "finalUrl": "/pricing",
+    "errors": []
+  },
+  "wave-2/pricing_390": {
+    "path": "/pricing",
+    "finalUrl": "/pricing",
+    "errors": []
+  },
+  "wave-2/jobs_1440": {
+    "path": "/jobs",
+    "finalUrl": "/jobs",
+    "errors": []
+  },
+  "wave-2/jobs_390": {
+    "path": "/jobs",
+    "finalUrl": "/jobs",
+    "errors": []
+  },
+  "wave-2/privacy_1440": {
+    "path": "/privacy",
+    "finalUrl": "/privacy",
+    "errors": []
+  },
+  "wave-2/privacy_390": {
+    "path": "/privacy",
+    "finalUrl": "/privacy",
+    "errors": []
+  },
+  "wave-2/terms_1440": {
+    "path": "/terms",
+    "finalUrl": "/terms",
+    "errors": []
+  },
+  "wave-2/terms_390": {
+    "path": "/terms",
+    "finalUrl": "/terms",
+    "errors": []
+  },
+  "wave-2/not-found_1440": {
+    "path": "/nope-404",
+    "finalUrl": "/nope-404",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "wave-2/not-found_390": {
+    "path": "/nope-404",
+    "finalUrl": "/nope-404",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "wave-2/job-detail": {
+    "failed": "no job link on /jobs"
+  },
+  "wave-3/employer-onboarding_1440": {
+    "path": "/onboarding/employer",
+    "finalUrl": "/onboarding/employer",
+    "errors": []
+  },
+  "wave-3/employer-onboarding_390": {
+    "path": "/onboarding/employer",
+    "finalUrl": "/onboarding/employer",
+    "errors": []
+  },
+  "wave-5/dashboard_1440": {
+    "path": "/dashboard/employer",
+    "finalUrl": "/dashboard/employer",
+    "errors": []
+  },
+  "wave-5/dashboard_390": {
+    "path": "/dashboard/employer",
+    "finalUrl": "/dashboard/employer",
+    "errors": []
+  },
+  "wave-5/verification_1440": {
+    "path": "/dashboard/employer/verification",
+    "finalUrl": "/dashboard/employer/verification",
+    "errors": []
+  },
+  "wave-5/verification_390": {
+    "path": "/dashboard/employer/verification",
+    "finalUrl": "/dashboard/employer/verification",
+    "errors": []
+  },
+  "wave-5/verification-documents_1440": {
+    "path": "/dashboard/employer/verification/documents",
+    "finalUrl": "/dashboard/employer/verification/documents",
+    "errors": []
+  },
+  "wave-5/verification-documents_390": {
+    "path": "/dashboard/employer/verification/documents",
+    "finalUrl": "/dashboard/employer/verification/documents",
+    "errors": []
+  },
+  "wave-5/verification-photos_1440": {
+    "path": "/dashboard/employer/verification/photos",
+    "finalUrl": "/dashboard/employer/verification/photos",
+    "errors": []
+  },
+  "wave-5/verification-photos_390": {
+    "path": "/dashboard/employer/verification/photos",
+    "finalUrl": "/dashboard/employer/verification/photos",
+    "errors": []
+  },
+  "wave-5/post-job_1440": {
+    "path": "/jobs/new",
+    "finalUrl": "/jobs/new",
+    "errors": []
+  },
+  "wave-5/post-job_390": {
+    "path": "/jobs/new",
+    "finalUrl": "/jobs/new",
+    "errors": []
+  },
+  "wave-5/applicants": {
+    "failed": "no applicants link"
+  },
+  "wave-6/daily-briefing_1440": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": []
+  },
+  "wave-6/daily-briefing_390": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": []
+  },
+  "wave-6/employers_1440": {
+    "path": "/admin/employers",
+    "finalUrl": "/admin/employers",
+    "errors": []
+  },
+  "wave-6/employers_390": {
+    "path": "/admin/employers",
+    "finalUrl": "/admin/employers",
+    "errors": []
+  },
+  "wave-6/seekers_1440": {
+    "path": "/admin/seekers",
+    "finalUrl": "/admin/seekers",
+    "errors": []
+  },
+  "wave-6/seekers_390": {
+    "path": "/admin/seekers",
+    "finalUrl": "/admin/seekers",
+    "errors": []
+  },
+  "wave-6/jobs_1440": {
+    "path": "/admin/jobs",
+    "finalUrl": "/admin/jobs",
+    "errors": []
+  },
+  "wave-6/jobs_390": {
+    "path": "/admin/jobs",
+    "finalUrl": "/admin/jobs",
+    "errors": []
+  },
+  "wave-6/placements_1440": {
+    "path": "/admin/placements",
+    "finalUrl": "/admin/placements",
+    "errors": []
+  },
+  "wave-6/placements_390": {
+    "path": "/admin/placements",
+    "finalUrl": "/admin/placements",
+    "errors": []
+  },
+  "wave-6/revenue_1440": {
+    "path": "/admin/revenue",
+    "finalUrl": "/admin/revenue",
+    "errors": []
+  },
+  "wave-6/revenue_390": {
+    "path": "/admin/revenue",
+    "finalUrl": "/admin/revenue",
+    "errors": []
+  },
+  "wave-6/documents_1440": {
+    "path": "/admin/documents",
+    "finalUrl": "/admin/documents",
+    "errors": []
+  },
+  "wave-6/documents_390": {
+    "path": "/admin/documents",
+    "finalUrl": "/admin/documents",
+    "errors": []
+  },
+  "wave-6/skills_1440": {
+    "path": "/admin/skills",
+    "finalUrl": "/admin/skills",
+    "errors": []
+  },
+  "wave-6/skills_390": {
+    "path": "/admin/skills",
+    "finalUrl": "/admin/skills",
+    "errors": []
+  },
+  "wave-6/analytics_1440": {
+    "path": "/admin/analytics",
+    "finalUrl": "/admin/analytics",
+    "errors": []
+  },
+  "wave-6/analytics_390": {
+    "path": "/admin/analytics",
+    "finalUrl": "/admin/analytics",
+    "errors": []
+  },
+  "wave-6/leads-staging_1440": {
+    "path": "/admin/leads/staging",
+    "finalUrl": "/admin/leads/staging",
+    "errors": []
+  },
+  "wave-6/leads-staging_390": {
+    "path": "/admin/leads/staging",
+    "finalUrl": "/admin/leads/staging",
+    "errors": []
+  },
+  "wave-6/leads-seekers_1440": {
+    "path": "/admin/leads/seekers",
+    "finalUrl": "/admin/leads/seekers",
+    "errors": []
+  },
+  "wave-6/leads-seekers_390": {
+    "path": "/admin/leads/seekers",
+    "finalUrl": "/admin/leads/seekers",
+    "errors": []
+  },
+  "wave-6/leads-outreach_1440": {
+    "path": "/admin/leads/outreach",
+    "finalUrl": "/admin/leads/outreach",
+    "errors": []
+  },
+  "wave-6/leads-outreach_390": {
+    "path": "/admin/leads/outreach",
+    "finalUrl": "/admin/leads/outreach",
+    "errors": []
+  },
+  "wave-6/leads_1440": {
+    "path": "/admin/leads",
+    "finalUrl": "/admin/leads",
+    "errors": []
+  },
+  "wave-6/leads_390": {
+    "path": "/admin/leads",
+    "finalUrl": "/admin/leads",
+    "errors": []
+  }
+}
