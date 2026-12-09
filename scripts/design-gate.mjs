@@ -120,6 +120,31 @@ for (const file of walk(path.join(ROOT, 'src'))) {
   })
 }
 
+// Straw rules (DECISIONS D3), hard failures that do not count toward the pin: the pin is a
+// ratchet on legacy hex literals, and a new rule must fail on its first violation, not on
+// the twelfth.
+//   1. Straw is never text on a light ground. `text-straw*` needs a dark ground on its line
+//      or in the 6 lines above (the parent): `bg-brand-900` (6.33:1), or `bg-text`, the ink
+//      panel, where concept C sets straw icons (11.29:1).
+//   2. Straw never fills Find work or Post a job: green is the one action colour.
+// ponytail: line-window heuristics. Rule 2 looks only FORWARD, 3 lines, because a label just
+// above a straw panel is a sibling (concept C's hero puts "Post a job" 3 lines above the straw
+// door). A label passed in from far away gets past both. Upgrade to an AST check if that ships.
+const ACTIONS = /Find work|Post a job/i
+const strawFindings = []
+for (const file of walk(path.join(ROOT, 'src'))) {
+  const rel = path.relative(ROOT, file)
+  if (EXCLUDE.some((x) => rel.startsWith(x))) continue
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
+  lines.forEach((line, i) => {
+    if (/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line)) return
+    if (/\btext-straw(-2)?\b/.test(line) && !/\bbg-(brand-900|text)\b/.test(lines.slice(Math.max(0, i - 6), i + 1).join(' ')))
+      strawFindings.push(`${rel}:${i + 1}  straw as text off the deep green`)
+    if (/\b(bg|from|to|via)-straw(-2)?\b/.test(line) && ACTIONS.test(lines.slice(i, i + 4).join(' ')))
+      strawFindings.push(`${rel}:${i + 1}  straw on a Find work / Post a job action`)
+  })
+}
+
 const max = Number(process.argv[process.argv.indexOf('--max') + 1] ?? Infinity)
 if (process.argv.includes('--list') || findings.length > max) {
   for (const f of findings) console.log(`${f.rel}:${f.line}  ${f.kind}  ${f.value}`)
@@ -133,6 +158,10 @@ console.log(
     'Size: arbitrary literals vs the declared ramp; Tailwind size utilities are NOT covered ' +
     '(the 14px ruling is open).\nNothing here judges design quality.',
 )
+if (strawFindings.length) {
+  console.error(`\n✗ straw rule (DECISIONS D3):\n  ${strawFindings.join('\n  ')}`)
+  process.exit(2)
+}
 if (findings.length > max) {
   console.error(
     `\n✗ ${findings.length} > pin ${max}. Use a declared token, or ratchet the pin DOWN — never up.`,

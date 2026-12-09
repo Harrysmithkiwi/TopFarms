@@ -4,7 +4,9 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/fetch-fonts.mjs",
     "dev": "react-router dev",
+    "prebuild": "node scripts/fetch-fonts.mjs",
     "build": "react-router build",
     "postbuild": "node scripts/generate-sitemap.mjs",
     "typecheck": "tsc -b",

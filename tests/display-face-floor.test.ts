@@ -1,5 +1,10 @@
 /**
- * The display face has a floor. Brand_and_Design.md: Newsreader is display only — marketing
+ * v3.0 (2026-12-09, DECISIONS D2): the display face is Satoshi 900, never under 28px. It was
+ * Newsreader 500 with a 20px floor. Phase 1 changed what --font-display resolves to, not the
+ * 32 call sites, so the sites below 28px or off 900 are PINNED as a ratchet: the count may
+ * only fall. Phase 3 ports each wave and lowers the pins to zero.
+ *
+ * History: Newsreader was display only — marketing
  * H1/H2, app page titles, empty-state headlines — and never under 20px, never a card title,
  * label, table header, chip or button.
  *
@@ -20,7 +25,12 @@ import { resolve } from 'node:path'
 const SRC = resolve(__dirname, '..', 'src')
 
 /** Tailwind steps that resolve below 20px, plus this repo's two custom small tokens. */
-const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg']
+const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']
+
+// ponytail: count pins, not a per-site list. Lower them as Phase 3 ports each wave.
+const PIN_BELOW_FLOOR = 6
+const PIN_ARBITRARY = 8
+const PIN_OFF_WEIGHT = 32
 
 function displaySites(): string[] {
   try {
@@ -41,31 +51,32 @@ function displaySites(): string[] {
   }
 }
 
-describe('the display face stays above its 20px floor', () => {
-  it('no call site pairs it with a sub-20px size token', () => {
+describe('the display face: Satoshi 900, 28px floor', () => {
+  it('sub-28px size tokens do not grow past the pin', () => {
     const offenders = displaySites().filter((line) =>
       BELOW_FLOOR.some((t) => new RegExp(`\\btext-${t}\\b`).test(line)),
     )
-    expect(offenders, `display face below 20px:\n${offenders.join('\n')}`).toEqual([])
+    expect(offenders.length, `display face below 28px:\n${offenders.join('\n')}`).toBeLessThanOrEqual(
+      PIN_BELOW_FLOOR,
+    )
   })
 
-  it('no call site pairs it with an arbitrary size under 20px', () => {
+  it('arbitrary sizes under 28px do not grow past the pin', () => {
     const offenders = displaySites().filter((line) => {
       const m = line.match(/text-\[(\d+)px\]/)
-      return m !== null && Number(m[1]) < 20
+      return m !== null && Number(m[1]) < 28
     })
-    expect(offenders, `display face below 20px:\n${offenders.join('\n')}`).toEqual([])
+    expect(offenders.length, `display face below 28px:\n${offenders.join('\n')}`).toBeLessThanOrEqual(
+      PIN_ARBITRARY,
+    )
   })
 
-  it('is set at weight 500, the only weight the spec allows it', () => {
-    // Newsreader is loaded at 400/500/600. 600 rendered a real weight, so nothing looked
-    // broken while 30 sites carried it — which is exactly why this needs a gate rather than
-    // an eye. Brand_and_Design.md: "Newsreader 500", full stop.
-    const offenders = displaySites().filter((l) =>
-      /\bfont-(thin|light|normal|semibold|bold|extrabold|black)\b/.test(l),
-    )
-    expect(offenders, `display face at a weight other than 500:\n${offenders.join('\n')}`).toEqual(
-      [],
+  it('off-900 weights do not grow past the pin', () => {
+    // Satoshi 900 is the display weight. Any other weight class on a display site, or none
+    // (which inherits 400), counts against the pin.
+    const offenders = displaySites().filter((l) => !/\bfont-black\b/.test(l))
+    expect(offenders.length, `display face off 900:\n${offenders.join('\n')}`).toBeLessThanOrEqual(
+      PIN_OFF_WEIGHT,
     )
   })
 

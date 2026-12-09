@@ -1,7 +1,12 @@
 # MARKETING-DESIGN.md — TopFarms public marketing surface (v14)
 
-> **Demoted from canon to guide, 2026-08-25.** This file no longer owns colour, type, radius
-> or elevation — **`docs/_canonical/Brand_and_Design.md`** (v2.1) does, for every surface.
+> **v3.0, 2026-12-09.** Concept C replaced this file's material: Satoshi only, cream
+> ground, straw on the seeker side, the door radius. Where §2, §3, §4 or §9 below name
+> Newsreader, Inter, `paper`, `fern-*` or `#0B1F10`, they describe the pre-v3.0 surface and
+> are rewritten when Phase 3 ports the marketing pages (Wave 2). §10 is current.
+>
+> **Demoted from canon to guide, 2026-08-25.** This file no longer owns colour, type, radius,
+> elevation or motion values — **`docs/_canonical/Brand_and_Design.md`** (v3.0) does, for every surface.
 > What stays here is what is genuinely marketing-specific: layout, section rhythm, hero
 > composition, voice, and the one-label-per-intent rule.
 >
@@ -151,3 +156,20 @@ Carried forward from v11/v12 (still binding): §1.3 mechanic underplayed in mark
 §1.4 no worker-facing numeric scores, §1.5 never disparage applicants, 1.15 honest
 empty states, 1.17b legal em-dash exemption. The four required states (loading, empty,
 error, unauthorised) apply to anything that fetches — `V12Roles` is the reference.
+
+## 10. Motion — one authored moment (v3.0)
+
+Brand_and_Design.md v3.0 §Motion owns the values; this is how the marketing and auth pages
+spend them.
+
+- **One authored moment per page: the hero rise.** H1, lede, then the two role doors rise
+  10px and fade in on `--ease-out`, 480ms, staggered roughly 0 / 50 / 120 / 180ms. It is the
+  only entrance on the page. Nothing else animates on load or on scroll.
+- **Everything after that is feedback, under 300ms:** press `scale(0.97)` at 100–160ms,
+  hover colour 160ms, the mobile menu 150–250ms.
+- **Reduced motion:** the rise becomes a 200ms opacity fade; no transforms.
+- **The portals have no entrance choreography.** The hero rise belongs to the marketing
+  and auth pages only.
+
+Reference implementation: `design-lab/src/ConceptC.tsx` and `concept-c.css` (the `v9`
+motion pass).

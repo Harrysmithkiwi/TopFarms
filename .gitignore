@@ -94,3 +94,7 @@ content/
 .claude/skills/playwright-skill/
 docs/index.docx
 docs/_canonical/*.docx
+
+# Satoshi woff2, fetched at build time by scripts/fetch-fonts.mjs. The licence forbids
+# redistributing them from this public repo (DECISIONS D2a). Never commit.
+public/fonts/satoshi/

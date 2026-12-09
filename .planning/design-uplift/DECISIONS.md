@@ -1,0 +1,110 @@
+# Design uplift — Phase 0 decisions
+
+Concept C ("gate and board, in motion", `design-lab/src/ConceptC.tsx`) becomes the TopFarms
+design system. All decisions taken by the operator on **2026-12-09**. Phase 1 rewrites the
+canon from this file; until then `docs/_canonical/Brand_and_Design.md` v2.1 still binds.
+
+## §0 Harness — how the design skills are used
+
+- **impeccable is the spine** (CLAUDE.md §10) and wins over every other skill.
+- **Precedence:** CLAUDE.md and canon → impeccable → everything else. A skill's finding is
+  "reported" until verified at `file:line`.
+- **Audit, per wave:** impeccable `audit` + `critique`, `web-design-guidelines`, Emil
+  `break-ui`. Merged into one findings table per screen, each finding tagged with its source.
+- **Build:** `variate` for prototypes where the look is uncertain; Emil `animate`,
+  `choreograph`, `mobile-native`, `emil-design-eng` for builds.
+- **Operator-typed per wave:** `/emil-design-skills:review-animations` when motion is in the
+  diff; `/emil-design-skills:learn-taste` at session end.
+- **ui-skills catalogue:** queried search only, 1–3 skills, only for an angle nothing
+  installed covers; reference, never instruction.
+- **No library re-pick.** Radix, sonner, motion, recharts stay. Virtuoso only if Wave 6 shows a
+  slow table, and only with the operator's OK.
+
+## D1 Scope
+
+Concept C is the **whole system**: marketing, auth, seeker, employer, admin, email. Straw and
+the door radius are confined to role doors and marketing/auth panels; portals keep dense
+layouts and the 8/12/16 radii.
+*Reason:* the one-system ruling of 2026-08-25 stands; two worlds would need route exemptions
+in every gate.
+
+## D2 Typeface
+
+**Satoshi everywhere, self-hosted.** Newsreader and Inter retired. Weights 400 body · 500
+labels · 700 buttons and card titles · 900 display only, never under 28px. Tracking is
+size-specific: display −0.03em, body 0.
+*Reason:* one family, one download (~25 KB per weight, measured). Satoshi has `tnum` and all
+Māori macrons (measured from the font file). Newsreader + Inter is on impeccable's
+generated-default list; straw and motion now carry the distinctiveness the serif did.
+
+**D2a Font hosting — decided 2026-12-09: fetch at build time.** A prebuild step downloads the
+official Satoshi woff2 files from Fontshare into a gitignored folder under `public/`, served
+from Vercel as our own self-hosted copy. Files are never committed, subset or converted. If
+Fontshare is unreachable the build fails loudly rather than shipping the fallback stack.
+*Reason:* ITF FFL v2.0 (17 Aug 2026, read at
+fontshare.com/licenses/itf-ffl) permits self-hosting for our own site (§01) but forbids
+distribution "through another … repository … publicly accessible servers" and forbids
+subsetting or format conversion (§02). `Harrysmithkiwi/TopFarms` is **public**, so committing
+the font files to it is a likely breach. Rejected: making the repo private; the Fontshare API
+(permitted, but no availability guarantee, §06).
+
+## D3 Straw accent
+
+`#f0d679` allowed as a **second hue, fill only, for the work/seeker side**: role doors, the
+selected-role state in sign-up, seeker-side highlight panels. `#f7e9b4` is its hover/selected
+tint. Never on Find work / Post a job (green stays the one action colour). Never as text on a
+light ground. Text on straw is ink `#12241a` or `#14532d`; straw text only on `#14532d`. Focus
+ring on straw is ink, not `#16a34a`.
+*Measured:* straw on ink 11.29 · on `#14532d` 6.33 · on `#15803d` 3.49 (no green-ui text on
+straw) · on white 1.44 · on cream 1.35. `#16a34a` ring on straw estimated ~2.3:1, to be
+measured by `scripts/contrast.mjs` in Phase 1.
+
+## D4 Ground and radius
+
+**Cream `#faf8f1` is the ground on every surface.** Cards and inputs stay white on it.
+`--rule #dfdccf` (1.29:1 on cream) is for dividers only, never an input boundary.
+Radius scale: **`8 / 12 / 16 / door / pill`**, door = `clamp(20px, 2.4vw, 32px)`, permitted
+only on doors and marketing/auth panels.
+*Measured:* cream on ink 15.28 · on `#3f4c44` 8.49 · on `#15803d` 4.72 (today's ground 4.83).
+
+## D5 Motion
+
+Canon: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`. One authored moment per marketing/auth
+page (hero rise 480ms, staggered). Everything else under 300ms: press 100–160ms with
+`scale(0.97)` on `:active`, menus 150–250ms, modals ≤500ms, toasts Sonner default. No entrance
+choreography in the portals. Reduced motion: no transforms, 200ms opacity fades.
+*Reason:* Emil `emil-design-eng` duration and easing rules; first-visit moments may exceed
+300ms, high-frequency surfaces may not.
+
+## D6 PRODUCT.md anti-references
+
+Line 33 becomes:
+
+> **Craft-beer / artisan-food aesthetics** — sepia, rustic textures, distressed type, "from the
+> soil to your plate" warmth-via-chrome. **AMENDED 2026-12-09:** cream (`#faf8f1`) is now the
+> ground on every surface and Satoshi the only face; the serif is retired. Sepia and rustic
+> texture stay banned outright.
+
+Line 44's marketing-only illustration amendment stands. Line 34's v12 paddock reference is
+retargeted to "the marketing surface". No other wording changes.
+
+## Phase 1 rulings (operator, 2026-12-09)
+
+- **P1-1 Token mapping.** Concept C maps onto existing names, so no call site is renamed:
+  ground → `--color-bg`, ink → `--color-text`, ink-2 → `--color-text-muted`. New:
+  `--color-straw`, `--color-straw-2`, `--color-divider` (concept C's `rule`, a retired
+  name), `--color-text-on-dark` (its `on-green`). `--color-border` stays the input edge.
+- **P1-2 Token file.** `docs/_canonical/topfarms-tokens.css` is a copy of the `@theme`
+  declarations, held by `tests/canonical-tokens.test.ts`. It was a hand-written spec sheet.
+- **P1-3 Mono.** JetBrains Mono retired; `--font-mono` is the system stack. Nothing loads a
+  monospace face.
+- **P1-4 Display ratchet.** `tests/display-face-floor.test.ts` encodes D2 (900, 28px). The
+  pre-v3.0 sites are pinned (6 small size steps, 8 fixed pixel sizes under 28, 32 off 900);
+  Phase 3 lowers the pins to zero.
+- **P1-5 Commit scope.** `design-lab/` stays out of git (158 MB, photographs of unknown
+  licence, public repo). Only the public-page shots (home, /jobs) are committed; the employer
+  and admin captures stay local.
+- **Owed by Phase 3:** a Satoshi italic or removing italic use (the home hero synthesises it);
+  the 600 → 700 shift on 369 `font-semibold` sites; D5's 200ms reduced-motion fades (the
+  global rule zeroes all motion); a photography spec before Wave 2 ports the doors; PRODUCT.md
+  principle 1 still says the chrome is Inter.

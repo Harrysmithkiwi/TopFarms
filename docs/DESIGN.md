@@ -1,17 +1,21 @@
 ---
 name: TopFarms
-description: NZ farm labour marketplace — modern Kiwi trade tool aesthetic, one green ramp, Newsreader display + Inter interface
+description: NZ farm labour marketplace — modern Kiwi trade tool aesthetic, one green ramp, straw on the seeker side, Satoshi throughout, cream ground
 colors:
-  bg: "#FAFBF9"
+  bg: "#FAF8F1"
   surface: "#FFFFFF"
   surface-2: "#F3F5F0"
   surface-hover: "#F7F9F5"
   border: "#E5E8E2"
   border-strong: "#D0D5CC"
-  text: "#0B1F10"
-  text-muted: "#5B6B5F"
+  text: "#12241A"
+  text-muted: "#3F4C44"
   text-subtle: "#5C6A60"   # was #8A968D here while src/index.css shipped #5C6A60 — doc drift, corrected 2026-08-25
   text-on-brand: "#FFFFFF"
+  text-on-dark: "#D6E7DC"
+  divider: "#DFDCCF"
+  straw: "#F0D679"
+  straw-2: "#F7E9B4"
   brand: "#15803D"
   brand-accent: "#16A34A"
   brand-hover: "#15803D"
@@ -29,84 +33,84 @@ colors:
   ai-bg: "#F5F3FF"
 typography:
   display:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "48px"
     fontWeight: 600
     lineHeight: "56px"
     letterSpacing: "-0.02em"
   headline:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "36px"
     fontWeight: 600
     lineHeight: "44px"
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
     letterSpacing: "-0.01em"
   subtitle:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 600
     lineHeight: "24px"
     letterSpacing: "-0.005em"
   bodyLarge:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 400
     lineHeight: "26px"
     letterSpacing: "0"
   body:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: "24px"
     letterSpacing: "0"
   metric:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: "28px"
     letterSpacing: "0"
   small:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "20px"
     letterSpacing: "0"
   label:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 600
     lineHeight: "16px"
     letterSpacing: "0.04em"
   micro:
-    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 600
     lineHeight: "14px"
     letterSpacing: "0.04em"
   marketing-display:
-    fontFamily: "'Cormorant Garamond', 'Iowan Old Style', Georgia, serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.5rem, 6.2vw, 4.6rem)"
     fontWeight: 600
     letterSpacing: "-0.02em"
   marketing-lead:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.1875rem"
     fontWeight: 400
   marketing-intro:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 400
   marketing-body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
   marketing-micro:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
 rounded:
@@ -176,11 +180,16 @@ components:
 
 > **This file is the portal IMPLEMENTATION contract**, not the brand.
 >
-> Colour, typography, radius, elevation and badge values come from
-> **`docs/_canonical/Brand_and_Design.md`** (v2.1) and its token file
+> Colour, typography, radius, elevation, badge and motion values come from
+> **`docs/_canonical/Brand_and_Design.md`** (v3.0) and its token file
 > `docs/_canonical/topfarms-tokens.css`. `src/index.css` is the live source and wins on any
 > hex. Where this file states a value, it is quoting them — if it disagrees, they are right
 > and this file is stale.
+>
+> **v3.0 (2026-12-09):** the frontmatter above is on v3.0. The prose below still names Inter,
+> Newsreader, `#FAFBF9` and pre-v3.0 radii in places; those lines are stale and v3.0 wins.
+> Phase 3 rewrites them wave by wave. The `fontSize` entries are live: `scripts/design-gate.mjs`
+> reads its type ramp from them.
 >
 > What lives HERE and nowhere else: the four required states, the authorisation boundary,
 > §5 Accessibility, and the component contracts the `impeccable` skill audits.

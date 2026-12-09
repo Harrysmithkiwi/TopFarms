@@ -1,14 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-/* The v13 port's two faces, Archivo and Bricolage Grotesque, were removed on 2026-08-25
-   (design-system sync row 3). Bricolage went with the eleven orphaned landing components;
-   Archivo was one className on AuthLayout and nothing else. Both were a whole extra font
-   request on the auth screens — the first authenticated page most users ever see. */
-/* v14 marketing font (docs/design/MARKETING-DESIGN.md). Newsreader is pinned by the
-   operator's 2026-08-24 comp ("TopFarms landing page final draft.png"); it replaces
-   Cormorant Garamond as the display voice of the marketing world and is never used in
-   the portals. Inter is already loaded above and carries all body copy. */
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap');
 @import 'tailwindcss';
+
+/* Satoshi is the only typeface (DECISIONS D2, 2026-12-09). Newsreader, Inter and JetBrains
+   Mono were loaded from Google Fonts here until then. The woff2 files are fetched from
+   Fontshare at build time by scripts/fetch-fonts.mjs into public/fonts/satoshi/, which is
+   gitignored: the licence (ITF FFL v2.0 §02) forbids redistributing them from a public repo,
+   and forbids subsetting or converting them (D2a). */
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi/Satoshi-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi/Satoshi-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi/Satoshi-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi/Satoshi-900.woff2') format('woff2'); font-weight: 900; font-style: normal; font-display: swap; }
 
 /* Tailwind v4 auto-detects sources from the whole project root, minus .gitignore — and it
    scans Markdown, not just code. Three tracked directories were being scanned that the app
@@ -38,7 +38,9 @@
   /* === v2 canonical tokens (TopFarms_Brand_Spec_v2.md §3) === */
 
   /* Surfaces */
-  --color-bg: #fafbf9;
+  /* Cream ground on every surface since v3.0 (DECISIONS D4). Was #fafbf9. Cards and inputs
+     stay white on it. */
+  --color-bg: #faf8f1;
   --color-surface: #ffffff;
   --color-surface-2: #f3f5f0;
   --color-surface-hover: #f7f9f5;
@@ -48,8 +50,10 @@
   --color-border-strong: #d0d5cc;
 
   /* Text */
-  --color-text: #0b1f10;
-  --color-text-muted: #5b6b5f;
+  /* v3.0 ink and ink-2 (concept C). Were #0b1f10 and #5b6b5f. Ink is 15.28:1 on cream;
+     ink-2 is 8.49:1 on cream and darker than the muted grey it replaces on every pair. */
+  --color-text: #12241a;
+  --color-text-muted: #3f4c44;
   /* text-subtle darkened twice.
      Phase 4.1: #8a968d → #647268, because 3.08:1 on white was carrying real prose.
      2026-08-24: #647268 → #5c6a60. The Phase 4.1 value was measured against white,
@@ -61,6 +65,11 @@
      pairs are now gated in scripts/contrast.mjs so this cannot drift again. */
   --color-text-subtle: #5c6a60;
   --color-text-on-brand: #ffffff;
+  /* Body copy on the dark green and ink panels. 7.08:1 on brand-900, 12.62:1 on ink. */
+  --color-text-on-dark: #d6e7dc;
+  /* Dividers only, never an input boundary: 1.29:1 on cream. Inputs keep --color-border.
+     Named divider because `rule` is a retired token name (tests/retired-design-tokens). */
+  --color-divider: #dfdccf;
 
   /* Brand — one green, four tonal steps (Brand_and_Design.md v2.1).
      brand-900 moved #0f3d22 -> #14532d on 2026-08-25. #0f3d22 is on the retirement list and
@@ -96,6 +105,14 @@
   /* The light green that reads on a dark green panel. Replaces v13's lime #8cc63f, which
      measured 2.05:1 on white — the worst contrast in the product. 6.49:1 on brand-900. */
   --color-brand-lite: #86efac;
+
+  /* Straw — the second hue, FILL ONLY, work/seeker side only (DECISIONS D3): role doors, the
+     selected role in sign-up, seeker highlight panels. Never on Find work or Post a job, which
+     stay green. Never text on a light ground (1.35:1 on cream). Text on straw is ink 11.29:1
+     or brand-900 6.33:1; brand #15803d on straw is 3.49:1 and banned. The focus ring on straw
+     is ink: the #16a34a ring measures 2.29:1 there. straw-2 is its hover and selected tint. */
+  --color-straw: #f0d679;
+  --color-straw-2: #f7e9b4;
 
   /* Brand ramp completion — additive shades for multi-series charts (Phase 0).
      One-Green: greens carry the primary series. brand-700 references
@@ -180,6 +197,13 @@
   --radius-8: 8px;
   --radius-12: 12px;
   --radius-16: 16px;
+  /* The door: role doors and marketing/auth panels only (DECISIONS D4). Portals keep 8/12/16. */
+  --radius-door: clamp(20px, 2.4vw, 32px);
+
+  /* Motion canon (DECISIONS D5). Overrides Tailwind's own ease-out, so `ease-out` means this
+     curve everywhere. One authored moment per marketing/auth page, 480ms; everything else
+     under 300ms. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* === v1 legacy aliases REMOVED in Phase 6 (2026-05-04) ===
      All consumers migrated to canonical v2 token names across Phases 1-5 + 19b.
@@ -226,26 +250,14 @@
   --text-label: 13px;
   --text-label--line-height: 16px;
 
-  /* Typography.
-     --font-display resolved to INTER until 2026-08-25, which meant the product had no
-     display face at all: the landing page shipped Newsreader through --font-serif while
-     every app page title asked for --font-display and got Inter. Moving this one line is
-     what puts the two halves of the product on the same typography.
-
-     It is also the highest-blast-radius line in the whole sync: 33 call sites change face
-     at once. Six of them were BELOW the 20px floor Brand_and_Design.md sets for the display
-     face, plus a numeric match score, and all seven were repointed at --font-body in the
-     same commit — shipping the flip alone would have put a serif on a card title, an error
-     paragraph, a wordmark and a number.
-
-     Known deviation, deliberately not fixed here: the spec sets display weight at 500 and
-     the 26 surviving sites ship 600. Newsreader is loaded at 400/500/600, so 600 renders a
-     real weight rather than a synthesised one. Changing it is 26 edits across 15 files for
-     a weight difference, which belongs in its own pass. */
-  --font-display: 'Newsreader', 'Iowan Old Style', Georgia, serif;
-  --font-body:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'DM Mono', Menlo, Consolas, monospace;
+  /* Typography — Satoshi only (Brand_and_Design.md v3.0, DECISIONS D2). Newsreader and
+     Inter retired 2026-12-09. Display and body are the same family; display is weight 900,
+     never under 28px, tracking -0.03em. --font-display and --font-serif stay as names
+     because 32 call sites use them; porting them is Phase 3, not this change.
+     Mono is the system stack: nothing loads a monospace face. */
+  --font-display: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* === v13 port tokens — DELETED 2026-08-25, design-system sync row 7 ===
      cream · cream-2 · card · ink · ink-60 · ink-40 · green · green-2 · green-3 · lime ·

@@ -90,9 +90,11 @@ export function PaymentForm({ clientSecret, onSuccess, onError }: PaymentFormPro
         // updated by hand when the token moves.
         colorPrimary: '#15803D', // brand
         colorBackground: '#FFFFFF', // surface
-        colorText: '#0B1F10', // text
+        colorText: '#12241A', // text
         colorDanger: '#DC2626', // danger
-        fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        // Satoshi is served from our origin and cannot reach Stripe's iframe; system sans is the
+        // honest fallback rather than naming a face that will never load there.
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
         borderRadius: '8px',
         spacingUnit: '4px',
       },

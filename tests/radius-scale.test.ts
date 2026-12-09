@@ -1,4 +1,8 @@
 /**
+ * v3.0 (2026-12-09): five steps. The fifth is `door`, clamp(20px, 2.4vw, 32px), and it is
+ * legal only on role doors and marketing/auth panels (DECISIONS D4). The portals keep
+ * 8/12/16/pill. The last test below holds that boundary.
+ *
  * Four radii, nothing else: 8 (inputs, in-card chips), 12 (cards, callouts), 16 (large
  * panels, modals), pill. Brand_and_Design.md.
  *
@@ -40,7 +44,7 @@ function offScale(): string[] {
   }
 }
 
-describe('the radius scale has four values', () => {
+describe('the radius scale has five values', () => {
   it('no off-scale radius anywhere in src/', () => {
     const found = offScale()
     expect(found, `off-scale radii:\n${found.join('\n')}`).toEqual([])
@@ -52,10 +56,37 @@ describe('the radius scale has four values', () => {
       ['--radius-8', '8px'],
       ['--radius-12', '12px'],
       ['--radius-16', '16px'],
+      ['--radius-door', 'clamp(20px, 2.4vw, 32px)'],
     ]) {
       expect(css, `${name} must be declared for rounded-${name.slice(9)} to compile`).toContain(
         `${name}: ${px}`,
       )
     }
+  })
+
+  it('the door radius stays on doors, marketing and auth', () => {
+    // Marketing pages, the landing components and the auth screens (sign-up holds the role
+    // doors). Everything else is a portal and keeps 8/12/16.
+    const ALLOWED = [
+      'src/pages/Home.tsx', 'src/pages/ForEmployers.tsx', 'src/pages/Pricing.tsx',
+      'src/pages/legal/', 'src/components/landing/', 'src/pages/auth/',
+      'src/components/layout/AuthLayout.tsx',
+    ]
+    let found: string[] = []
+    try {
+      found = execFileSync(
+        'grep',
+        ['-rnE', '--include=*.tsx', '--include=*.ts', '-e', String.raw`\brounded(-[trbl]{1,2})?-door\b`, SRC],
+        { encoding: 'utf-8' },
+      )
+        .trim()
+        .split('\n')
+        .filter((l) => !/^[^:]*:\d+:\s*(\/\/|\*|\/\*|\{\/\*)/.test(l))
+        .filter(Boolean)
+    } catch {
+      found = [] // grep exits 1 on no match
+    }
+    const outside = found.filter((l) => !ALLOWED.some((a) => l.includes(`/${a}`)))
+    expect(outside, `door radius outside doors/marketing/auth:\n${outside.join('\n')}`).toEqual([])
   })
 })

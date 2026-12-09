@@ -7,15 +7,15 @@ Rows marked `n/a (not text)` are fills/borders recorded for the audit trail — 
 
 | Foreground | Background | Ratio | Gate | Verdict | Where |
 |---|---|---|---|---|---|
-| `text` #0b1f10 | `surface` #ffffff | 17.25 | 4.5 | PASS | body text on cards |
-| `text` #0b1f10 | `bg` #fafbf9 | 16.61 | 4.5 | PASS | body text on page bg |
-| `text` #0b1f10 | `surface-2` #f3f5f0 | 15.71 | 4.5 | PASS | body text on tinted panels |
-| `text-muted` #5b6b5f | `surface` #ffffff | 5.66 | 4.5 | PASS | secondary text on cards |
-| `text-muted` #5b6b5f | `bg` #fafbf9 | 5.45 | 4.5 | PASS | secondary text on page bg |
-| `text-muted` #5b6b5f | `surface-2` #f3f5f0 | 5.15 | 4.5 | PASS | secondary text on tinted panels |
-| `text-muted` #5b6b5f | `border` #e5e8e2 | 4.57 | 4.5 | PASS | terminal Applied badge (SearchJobCard) |
+| `text` #12241a | `surface` #ffffff | 16.24 | 4.5 | PASS | body text on cards |
+| `text` #12241a | `bg` #faf8f1 | 15.28 | 4.5 | PASS | body text on page bg |
+| `text` #12241a | `surface-2` #f3f5f0 | 14.80 | 4.5 | PASS | body text on tinted panels |
+| `text-muted` #3f4c44 | `surface` #ffffff | 9.02 | 4.5 | PASS | secondary text on cards |
+| `text-muted` #3f4c44 | `bg` #faf8f1 | 8.49 | 4.5 | PASS | secondary text on page bg |
+| `text-muted` #3f4c44 | `surface-2` #f3f5f0 | 8.22 | 4.5 | PASS | secondary text on tinted panels |
+| `text-muted` #3f4c44 | `border` #e5e8e2 | 7.29 | 4.5 | PASS | terminal Applied badge (SearchJobCard) |
 | `text-subtle` #5c6a60 | `surface` #ffffff | 5.70 | 4.5 | PASS | tertiary text on cards (darkened Phase 4.1) |
-| `text-subtle` #5c6a60 | `bg` #fafbf9 | 5.49 | 4.5 | PASS | tertiary text on page bg |
+| `text-subtle` #5c6a60 | `bg` #faf8f1 | 5.36 | 4.5 | PASS | tertiary text on page bg |
 | `text-subtle` #5c6a60 | `surface-2` #f3f5f0 | 5.19 | 4.5 | PASS | tertiary text on tinted panels |
 | `text-subtle` #5c6a60 | `danger-bg` #fee2e2 | 4.66 | 4.5 | PASS | tertiary text on error panels |
 | `text-subtle` #5c6a60 | `info-bg` #e0f2fe | 4.97 | 4.5 | PASS | tertiary text on info panels |
@@ -23,7 +23,7 @@ Rows marked `n/a (not text)` are fills/borders recorded for the audit trail — 
 | `text-on-brand` #ffffff | `brand-hover` #15803d | 5.02 | 4.5 | PASS | primary Button default (Phase 4.1 demotion) |
 | `text-on-brand` #ffffff | `brand-900` #14532d | 9.11 | 4.5 | PASS | primary Button hover state |
 | `brand-hover` #15803d | `surface` #ffffff | 5.02 | 4.5 | PASS | brand-coloured links / labels on white |
-| `brand-hover` #15803d | `bg` #fafbf9 | 4.83 | 4.5 | PASS | brand-coloured links on page bg |
+| `brand-hover` #15803d | `bg` #faf8f1 | 4.72 | 4.5 | PASS | brand-coloured links on page bg |
 | `brand-hover` #15803d | `surface-2` #f3f5f0 | 4.57 | 4.5 | PASS | brand-coloured links on tinted panels |
 | `success-text-on-bg` #166534 | `success-bg` #e8f5ec | 6.35 | 4.5 | PASS | green Tag / MatchCircle high band |
 | `warn-text-on-bg` #92400e | `warn-bg` #fef3c7 | 6.37 | 4.5 | PASS | warn Tag / MatchCircle mid band |
@@ -31,13 +31,26 @@ Rows marked `n/a (not text)` are fills/borders recorded for the audit trail — 
 | `ai-text-on-bg` #5b21b6 | `ai-bg` #f5f3ff | 8.19 | 4.5 | PASS | purple Tag / AI info boxes |
 | `danger-text-on-bg` #991b1b | `danger-bg` #fee2e2 | 6.80 | 4.5 | PASS | red Tag / error boxes |
 | `danger` #dc2626 | `surface` #ffffff | 4.83 | 4.5 | PASS | inline error text on white |
-| `danger` #dc2626 | `bg` #fafbf9 | 4.65 | 4.5 | PASS | inline error text on page bg |
+| `danger` #dc2626 | `bg` #faf8f1 | 4.54 | 4.5 | PASS | inline error text on page bg |
 | `brand` #15803d | `surface` #ffffff | 5.02 | 4.5 | PASS | brand as text — legal since brand moved to #15803D |
-| `brand` #15803d | `bg` #fafbf9 | 4.83 | 4.5 | PASS | brand as text on the page ground |
+| `brand` #15803d | `bg` #faf8f1 | 4.72 | 4.5 | PASS | brand as text on the page ground |
 | `text-on-brand` #ffffff | `brand` #15803d | 5.02 | — | n/a (not text) | RETIRED: old primary Button default |
 | `warn` #f59e0b | `surface` #ffffff | 2.15 | — | n/a (not text) | fill/icon only — never text |
 | `info` #0ea5e9 | `surface` #ffffff | 2.77 | — | n/a (not text) | fill/icon only — never text |
 | `ai` #8b5cf6 | `surface` #ffffff | 4.23 | — | n/a (not text) | fill/icon only — never text |
 | `success` #16a34a | `success-bg` #e8f5ec | 2.94 | — | n/a (not text) | RETIRED as text: old green Tag (2.94, prompt said pass — it does not) |
+| `text` #12241a | `straw` #f0d679 | 11.29 | 4.5 | PASS | ink on straw — role doors |
+| `text` #12241a | `straw-2` #f7e9b4 | 13.36 | 4.5 | PASS | ink on straw-2 — hover/selected |
+| `brand-900` #14532d | `straw` #f0d679 | 6.33 | 4.5 | PASS | deep green on straw |
+| `straw` #f0d679 | `brand-900` #14532d | 6.33 | 4.5 | PASS | straw text on the deep green — the only place it may be text |
+| `text-muted` #3f4c44 | `straw-2` #f7e9b4 | 7.42 | 4.5 | PASS | secondary copy on straw-2 lanes |
+| `text-on-dark` #d6e7dc | `brand-900` #14532d | 7.08 | 4.5 | PASS | body copy on green doors and bands |
+| `text-on-dark` #d6e7dc | `text` #12241a | 12.62 | 4.5 | PASS | body copy on ink panels |
+| `brand` #15803d | `straw` #f0d679 | 3.49 | — | n/a (not text) | BANNED: green-ui text on straw (3.49) |
+| `straw` #f0d679 | `bg` #faf8f1 | 1.35 | — | n/a (not text) | BANNED as text: straw on cream |
+| `brand-accent` #16a34a | `straw` #f0d679 | 2.29 | — | n/a (not text) | focus ring on straw — under 3:1, so the ring there is ink |
+| `text` #12241a | `straw` #f0d679 | 11.29 | — | n/a (not text) | ink focus ring on straw |
+| `divider` #dfdccf | `bg` #faf8f1 | 1.29 | — | n/a (not text) | divider on cream — dividers only, never an input edge |
+| `border` #e5e8e2 | `bg` #faf8f1 | 1.16 | — | n/a (not text) | input edge on cream |
 
 Text pairs failing: 0

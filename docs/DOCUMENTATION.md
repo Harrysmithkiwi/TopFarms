@@ -23,13 +23,14 @@ own first ten lines. One score, one file, everywhere else cites it.
 
 | File | Owns |
 |---|---|
-| **`docs/_canonical/Brand_and_Design.md`** (v2.1) | Colour, typography, radius, elevation, badges. **The** design authority |
-| **`docs/_canonical/topfarms-tokens.css`** | The `@theme` block `src/index.css` must contain |
+| **`docs/_canonical/Brand_and_Design.md`** (v3.0) | Colour, typography, radius, elevation, badges. **The** design authority |
+| **`docs/_canonical/topfarms-tokens.css`** | A copy of the `@theme` declarations in `src/index.css`, gated |
 | **`src/index.css`** | The live implementation. **Wins on any hex** |
 | **`docs/DESIGN.md`** | Portal *implementation* contract — states, authorisation, §5 accessibility. Defers on every value. Auto-discovered by the `impeccable` skill: **do not move it** |
 | **`docs/design/MARKETING-DESIGN.md`** | Marketing layout, rhythm, voice. Defers on every value |
 | **`docs/PRODUCT.md`** | Product principles. Auto-discovered: **do not move it** |
 | **`CLAUDE.md`** | How to work in this repo. Every rule traces to an incident |
+| **`.planning/design-uplift/`** | The design uplift programme: `DECISIONS.md` (why v3.0 is what it is) and `HANDOVER.md` (the phases). Current until Phase 4 closes it |
 
 `docs/_canonical/` also holds `PRD.md`, `Data_Architecture.md`, `TopFarms_Master_Compendium.md`
 and `TopFarms_Outreach_Reply_Config.md`.
@@ -77,8 +78,11 @@ teaching, five separate times, in five separate gates.
 |---|---|
 | `npm run design-gate` | any hex outside `src/index.css`, six named exceptions; off-ramp font sizes |
 | `node scripts/contrast.mjs` | every text/background pair by name; fill-only tokens used as text |
-| `tests/retired-design-tokens.test.ts` | 28 retired token names, as declarations **and** as classes |
-| `tests/radius-scale.test.ts` | four radii, one vocabulary |
-| `tests/display-face-floor.test.ts` | the display face: 20px floor, weight 500, never on a number |
+| `tests/retired-design-tokens.test.ts` | 28 retired token names, as declarations **and** as classes; retired faces; the old ground hex |
+| `tests/radius-scale.test.ts` | five radii, one vocabulary; `door` only on doors, marketing and auth |
+| `tests/display-face-floor.test.ts` | the display face: 28px floor, weight 900, never on a number; pre-v3.0 sites pinned |
+| `tests/canonical-tokens.test.ts` | `topfarms-tokens.css` declares exactly what `index.css` declares |
+| `npm run design-gate` (straw) | straw never text off the deep green, never on Find work / Post a job |
+| `scripts/fetch-fonts.mjs` (prebuild) | the build fails if Satoshi cannot be fetched |
 | `tests/no-black-shadows.test.ts` | the **built** stylesheet, where the black actually was |
 | `tests/wizard-steps-a11y.test.tsx` | axe on all 23 wizard steps |

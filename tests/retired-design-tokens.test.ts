@@ -28,6 +28,7 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 
 const SRC = resolve(__dirname, '..', 'src')
 
@@ -50,7 +51,17 @@ const RETIRED_COLOUR_TOKENS = [
 ]
 
 /** Face names, checked across src/ including index.css — an @import is enough to fail. */
-const RETIRED_FACES = ['Archivo', 'Bricolage', 'Satoshi', 'Fraunces', 'DM Sans']
+// Satoshi left this list on 2026-12-09: it is the only face now (DECISIONS D2). Newsreader,
+// Inter and JetBrains Mono joined it the same day.
+const RETIRED_FACES = [
+  'Archivo', 'Bricolage', 'Fraunces', 'DM Sans', 'Newsreader', 'Inter', 'JetBrains Mono',
+]
+
+/** Retired hex values, checked in index.css where every live hex is declared. */
+const RETIRED_HEX = [
+  // The v2.1 ground. Cream #faf8f1 replaced it on every surface (DECISIONS D4).
+  '#fafbf9',
+]
 
 function hits(name: string): string[] {
   try {
@@ -77,7 +88,9 @@ function faceHits(name: string): string[] {
       // file's own header names them — neither loads a font. Keep only the three forms that
       // actually pull or declare one. Filtering by "is it a comment?" was tried and failed:
       // a continuation line inside a CSS block comment starts with plain text.
-      .filter((l) => /@import|font-family|--font-/.test(l))
+      // fontFamily too: Stripe's appearance object declared Inter that way, and only a
+      // planted violation showed the CSS-only pattern could not see it.
+      .filter((l) => /@import|font-family|fontFamily|--font-/.test(l))
       .filter(Boolean)
   } catch {
     return []
@@ -152,6 +165,11 @@ describe('retired design tokens do not come back', () => {
 
   it.each(RETIRED)('`%s` has zero uses in src/', (name) => {
     expect(hits(name), `${name} is retired — ${hits(name).join('\n')}`).toEqual([])
+  })
+
+  it.each(RETIRED_HEX)('`%s` is not declared in index.css', (hex) => {
+    const css = readFileSync(resolve(SRC, 'index.css'), 'utf-8').toLowerCase()
+    expect(css.match(new RegExp(`--[\\w-]+:\\s*${hex}\\b`, 'g')) ?? []).toEqual([])
   })
 
   it.each(RETIRED_FACES)('the `%s` typeface is not loaded or declared', (face) => {

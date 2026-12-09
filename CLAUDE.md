@@ -115,17 +115,22 @@ one green ramp, one typeface pairing, one radius scale, one shadow model and two
 families. The v14 change on 2026-08-24 had already put both worlds on the same hexes under
 different names; the design-system sync collapses the names.
 
+**v3.0, 2026-12-09:** the one system moved to concept C (the design uplift,
+`.planning/design-uplift/`). It is still one system, now in a new material: Satoshi, a cream
+ground, straw on the seeker side, and the door radius.
+
 ### The authority chain
 
 `src/index.css` (live `@theme` tokens — wins on any hex)
-→ `docs/_canonical/topfarms-tokens.css` (the `@theme` block `index.css` must contain)
-→ `docs/_canonical/Brand_and_Design.md` (v2.1 — the spec)
+→ `docs/_canonical/topfarms-tokens.css` (a copy of the `@theme` declarations; `tests/canonical-tokens.test.ts` fails if they differ)
+→ `docs/_canonical/Brand_and_Design.md` (v3.0 — the spec)
 → `docs/DESIGN.md` (portal implementation contract: states, authorisation, §5 Accessibility)
 → `docs/design/MARKETING-DESIGN.md` (marketing layout, rhythm, voice)
 
-The last two **defer on every colour, type, radius and elevation value**. They own behaviour
+The last two **defer on every colour, type, radius, elevation and motion value**. They own behaviour
 and layout, not material. `docs/design/AUDIT.md` is the codebase survey the sync was sized
-from. `docs/_superseded/2026-08-25/` holds v2.0 and `v12-DIRECTIVE.md`; `v11-DIRECTIVE.md`
+from. `docs/_superseded/2026-12-09/` holds v2.1; `docs/_superseded/2026-08-25/` holds v2.0 and
+`v12-DIRECTIVE.md`; `v11-DIRECTIVE.md`
 stays in `docs/design/` because §1.3/§1.4/§1.5 are product principles, not styling.
 
 ### What this changes about findings
@@ -137,8 +142,9 @@ marketing canon now, so a visual finding on `Home`, `ForEmployers`, `Pricing`, `
 `Brand_and_Design.md`, not discarded.
 
 One thing survives from the old rule, for a different reason: **the landing page is the
-reference implementation.** It is the surface already on the v2.1 values, so other surfaces
-move toward it and it moves last and least. If a landing value disagrees with the token file,
+reference implementation.** It moves last and least, and it is not replaced or deployed
+until the operator picks the direction. Until Wave 2 ports it, concept C in `design-lab/` is
+the reference for the v3.0 look. If a landing value disagrees with the token file,
 **flag it — do not silently change either.**
 
 Hook findings are still not automatically defects. Judge each against the canon above. Never
@@ -147,18 +153,31 @@ the gate's shape.
 
 ### The non-negotiables
 
-- **One green hue, four tonal steps.** `#14532D` display, dark bands, primary:hover ·
+- **One action green, four tonal steps.** `#14532D` display, dark bands, primary:hover ·
   `#15803D` primary fill, links, all green text · `#16A34A` icons, focus rings, logo, fills —
-  **non-text only**, it is 3.30:1 on white · `#E8F5EC` tints and selected states.
-- **Four radii only:** `8` `12` `16` `pill`.
+  **non-text only** · `#E8F5EC` tints and selected states.
+- **Straw is a fill, on the seeker side only.** `#F0D679` (hover/selected `#F7E9B4`) on role
+  doors, the selected role in sign-up and seeker highlight panels. Never on Find work or Post a
+  job. Never text on a light ground; text on straw is ink or `#14532D`, and the focus ring on
+  straw is ink. `npm run design-gate` hard-fails a violation.
+- **Cream `#FAF8F1` is the ground on every surface.** Cards and inputs stay white. The
+  divider `#DFDCCF` is for dividers only, never an input edge.
+- **Five radii only:** `8` `12` `16` `door` `pill`. `door` is legal only on role doors and
+  marketing/auth panels; the portals never use it (`tests/radius-scale.test.ts`).
 - **Four elevations, all tinted `rgba(11,31,16,*)`.** No black shadow anywhere — and note
   Tailwind's default `shadow-sm/md/lg/xl` ARE black, so the tokens are redefined rather than
   the call sites edited.
-- **Newsreader is display-only.** Marketing H1/H2, app page titles, empty-state headlines.
-  Never under 20px, never a card title, label, table header, chip or button. Card titles are
-  Inter 600 / 17px on every surface.
+- **Satoshi is the only typeface.** 400 body · 500 labels · 700 buttons and card titles · 900
+  display only, never under 28px, tracking −0.03em. It is self-hosted, fetched at build time
+  by `scripts/fetch-fonts.mjs`; **never commit the font files** (licence, DECISIONS D2a).
+  Newsreader and Inter are retired. `tests/display-face-floor.test.ts` pins the pre-v3.0
+  display sites as a ratchet that only falls.
+- **One motion canon.** `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)`. One authored moment
+  per marketing/auth page (the hero rise, 480ms, staggered); everything else under 300ms;
+  press `scale(0.97)`; no entrance choreography in the portals; reduced motion means no
+  transforms and 200ms opacity fades.
 - **Two badge families.** Status pills carry a semantic tint plus its AA-safe
-  `*-text-on-bg` partner. Meta chips are always `#F3F5F0` on `#5B6B5F` — job attributes are
+  `*-text-on-bg` partner. Meta chips are always `#F3F5F0` on `#3F4C44` — job attributes are
   facts, not signals.
 - **Every hex literal outside `src/index.css` is a bug.** Six sanctioned exceptions, each
   named with a reason in `scripts/design-gate.mjs`: the Stripe Elements block in

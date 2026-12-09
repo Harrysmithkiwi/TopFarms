@@ -88,6 +88,21 @@ const PAIRS = [
   ['info', 'surface', 'info', 'fill/icon only — never text'],
   ['ai', 'surface', 'info', 'fill/icon only — never text'],
   ['success', 'success-bg', 'info', 'RETIRED as text: old green Tag (2.94, prompt said pass — it does not)'],
+  // v3.0 (2026-12-09): straw, divider and on-dark. Straw is a fill; these are the pairs that
+  // may sit on it, and the ones that may not.
+  ['text', 'straw', 'text', 'ink on straw — role doors'],
+  ['text', 'straw-2', 'text', 'ink on straw-2 — hover/selected'],
+  ['brand-900', 'straw', 'text', 'deep green on straw'],
+  ['straw', 'brand-900', 'text', 'straw text on the deep green — the only place it may be text'],
+  ['text-muted', 'straw-2', 'text', 'secondary copy on straw-2 lanes'],
+  ['text-on-dark', 'brand-900', 'text', 'body copy on green doors and bands'],
+  ['text-on-dark', 'text', 'text', 'body copy on ink panels'],
+  ['brand', 'straw', 'info', 'BANNED: green-ui text on straw (3.49)'],
+  ['straw', 'bg', 'info', 'BANNED as text: straw on cream'],
+  ['brand-accent', 'straw', 'info', 'focus ring on straw — under 3:1, so the ring there is ink'],
+  ['text', 'straw', 'info', 'ink focus ring on straw'],
+  ['divider', 'bg', 'info', 'divider on cream — dividers only, never an input edge'],
+  ['border', 'bg', 'info', 'input edge on cream'],
 ]
 
 const rows = []
