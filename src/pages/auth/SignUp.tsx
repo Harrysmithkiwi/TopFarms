@@ -5,64 +5,34 @@ import { z } from 'zod'
 import { useNavigate, Link, useSearchParams } from 'react-router'
 import { track } from '@vercel/analytics'
 import { toast } from 'sonner'
-import { Eye, EyeOff, Building2, User } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { RoleDoors } from '@/pages/auth/RoleDoors'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { passwordPolicy, passwordStrength } from '@/lib/passwordPolicy'
 import { sanitizeReturnTo, storeReturnTo } from '@/lib/returnTo'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({
   role: z.enum(['employer', 'seeker']),
   email: z.string().email('Please enter a valid email address'),
-  // TF-010 — real password policy: length + letters + numbers. "password123"-class
-  // strings still get caught by Supabase leaked-password protection server-side.
-  password: z
-    .string()
-    .min(10, 'Password must be at least 10 characters')
-    .regex(/[a-zA-Z]/, 'Password must include at least one letter')
-    .regex(/[0-9]/, 'Password must include at least one number'),
+  // TF-010 / W1-signup-08: the policy and its 72-byte cap now live in one module, shared
+  // with the reset form so a reset cannot weaken what sign-up protected.
+  password: passwordPolicy,
   terms: z.boolean().refine((v) => v === true, { message: 'You must accept the terms' }),
 })
 
 type FormValues = z.infer<typeof schema>
 
-// Phase 4.1 / 5.1: `barClass` fills the meter (a fill MAY use the raw semantic
-// colour); `textClass` styles the label and must clear 4.5:1 on white — raw
-// --color-warn as text is 2.15:1, so the label uses warn-text-on-bg. Both are now
-// Tailwind classes rather than CSS values, which puts them under the contrast
-// gate's source scan; as inline styles they were invisible to it.
-function getPasswordStrength(password: string): {
-  score: number
-  label: string
-  barClass: string
-  textClass: string
-} {
-  if (!password) return { score: 0, label: '', barClass: '', textClass: '' }
-  let score = 0
-  if (password.length >= 10) score++
-  if (/[A-Z]/.test(password)) score++
-  if (/[a-z]/.test(password)) score++
-  if (/[0-9]/.test(password)) score++
-
-  if (score <= 1)
-    return { score: 25, label: 'Weak', barClass: 'bg-danger', textClass: 'text-danger-text-on-bg' }
-  if (score === 2)
-    return { score: 50, label: 'Fair', barClass: 'bg-warn', textClass: 'text-warn-text-on-bg' }
-  if (score === 3)
-    return { score: 75, label: 'Good', barClass: 'bg-warn', textClass: 'text-warn-text-on-bg' }
-  return {
-    score: 100,
-    label: 'Strong',
-    barClass: 'bg-brand-900',
-    textClass: 'text-brand-900',
-  }
-}
-
 export function SignUp() {
+  // No country in either line (DECISIONS P2-1). The region list, NZBN and visa terms stay
+  // where a user needs them; brand positioning does not name a market.
   usePageMeta(
     'Sign up | TopFarms',
-    'Create a free TopFarms account to find farm work or post agricultural jobs in New Zealand.',
+    'Create a free TopFarms account to find farm work or post agricultural jobs.',
   )
   const navigate = useNavigate()
   const { signUpWithRole, signInWithOAuth } = useAuth()
@@ -136,7 +106,7 @@ export function SignUp() {
   }, [selectedRole])
 
   const passwordValue = watch('password', '')
-  const strength = getPasswordStrength(passwordValue)
+  const strength = passwordStrength(passwordValue)
 
   const onRoleSelect = (role: 'employer' | 'seeker') => {
     setSelectedRole(role)
@@ -156,7 +126,10 @@ export function SignUp() {
       } else {
         track('signup_complete', { role: data.role, attributed: attributionRef ? 'yes' : 'no' })
         storeReturnTo(returnTo)
-        navigate('/auth/verify')
+        // W1-verify-03: email sign-up creates no session, so /auth/verify could not read the
+        // address back and said "your email address". Router state rather than a query param:
+        // it is not a bookmarkable part of the URL and does not land in history or a referrer.
+        navigate('/auth/verify', { state: { email: data.email } })
       }
     } catch {
       toast.error('An unexpected error occurred. Please try again.', {
@@ -171,18 +144,28 @@ export function SignUp() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join TopFarms. New Zealand's agricultural job marketplace"
+      subtitle="Join TopFarms, the agricultural job marketplace"
+      role={selectedRole}
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {/* noValidate: the zod messages are the ones linked to the fields by aria-describedby.
+          Without it the browser's own bubble fires first and the linked message never renders. */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         {/* OAuth buttons — above role selection per locked decision */}
         <div className="space-y-3">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => handleOAuth('google')}
             disabled={oauthLoading}
-            className="min-h-11 border-border bg-surface text-text flex w-full items-center justify-center gap-3 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-60"
+            className="w-full gap-3"
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
               <path
                 d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z"
                 fill="#4285F4"
@@ -200,98 +183,32 @@ export function SignUp() {
                 fill="#EA4335"
               />
             </svg>
-            Sign in with Google
-          </button>
+            {oauthLoading ? 'Connecting to Google…' : 'Continue with Google'}
+          </Button>
         </div>
 
         {/* OR divider */}
-        <div className="relative flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <span className="text-xs text-text-muted">
-            or
-          </span>
-          <div className="h-px flex-1 bg-border" />
+        <div className="flex items-center gap-3">
+          <div className="bg-divider h-px flex-1" />
+          <span className="text-text-muted text-xs">or</span>
+          <div className="bg-divider h-px flex-1" />
         </div>
 
         {/* Role Selection */}
         <div>
-          <p className="mb-3 text-sm font-medium text-text" id="signup-role-label">
-            I am joining as...
-          </p>
           {/* A screen reader heard two unrelated buttons, neither of which said whether it was
               the one currently chosen — the selection was carried by border and text colour
-              alone. Grouped and labelled by the prompt above, with aria-pressed mirroring
-              `selectedRole`. First screen of the funnel outreach drives to, so it is the last
+              alone. RoleDoors groups them under the prompt and mirrors `selectedRole` in
+              aria-pressed. First screen of the funnel outreach drives to, so it is the last
               place to make someone guess. docs/DESIGN.md §5. */}
-          <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="signup-role-label">
-            {/* Employer card */}
-            <button
-              type="button"
-              aria-pressed={selectedRole === 'employer'}
-              onClick={() => onRoleSelect('employer')}
-              className={cn(
-                'flex flex-col items-center gap-2 rounded-12 border-2 p-4 text-left transition-all',
-                selectedRole === 'employer'
-                  ? 'border-brand-900 bg-brand-50'
-                  : 'border-border bg-surface',
-              )}
-            >
-              <Building2
-                size={28}
-                className={selectedRole === 'employer' ? 'text-brand-hover' : 'text-text-muted'}
-              />
-              <div>
-                <p
-                  className={cn(
-                    'text-center text-sm font-semibold',
-                    selectedRole === 'employer' ? 'text-brand-hover' : 'text-text',
-                  )}
-                >
-                  Employer
-                </p>
-                <p
-                  className="mt-0.5 text-center text-xs text-text-muted"
-                >
-                  Post farm jobs
-                </p>
-              </div>
-            </button>
-
-            {/* Seeker card */}
-            <button
-              type="button"
-              aria-pressed={selectedRole === 'seeker'}
-              onClick={() => onRoleSelect('seeker')}
-              className={cn(
-                'flex flex-col items-center gap-2 rounded-12 border-2 p-4 text-left transition-all',
-                selectedRole === 'seeker'
-                  ? 'border-brand-900 bg-brand-50'
-                  : 'border-border bg-surface',
-              )}
-            >
-              <User
-                size={28}
-                className={selectedRole === 'seeker' ? 'text-brand-hover' : 'text-text-muted'}
-              />
-              <div>
-                <p
-                  className={cn(
-                    'text-center text-sm font-semibold',
-                    selectedRole === 'seeker' ? 'text-brand-hover' : 'text-text',
-                  )}
-                >
-                  Seeker
-                </p>
-                <p
-                  className="mt-0.5 text-center text-xs text-text-muted"
-                >
-                  Find farm work
-                </p>
-              </div>
-            </button>
-          </div>
+          <RoleDoors
+            prompt="I am joining as…"
+            value={selectedRole}
+            onSelect={onRoleSelect}
+            errorId={errors.role ? 'role-error' : undefined}
+          />
           {errors.role && (
-            <p className="mt-1 text-xs text-danger-text-on-bg">
+            <p id="role-error" role="alert" className="text-danger-text-on-bg mt-1 text-[12px]">
               {errors.role.message}
             </p>
           )}
@@ -302,139 +219,128 @@ export function SignUp() {
         {/* Show email/password only after role selected */}
         {selectedRole && (
           <>
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-text"
-              >
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                {...register('email')}
-                className={cn(
-                  'bg-surface text-text w-full rounded-8 border px-3.5 py-2.5 text-sm transition-colors',
-                  errors.email ? 'border-danger' : 'border-border',
-                )}
-              />
-              {errors.email && (
-                <p className="mt-1 text-xs text-danger-text-on-bg">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+            <Input
+              id="email"
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              {...register('email')}
+              error={errors.email?.message}
+            />
 
-            {/* Password */}
             <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-text"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  {...register('password')}
-                  className={cn(
-                    'bg-surface text-text w-full rounded-8 border px-3.5 py-2.5 pr-10 text-sm transition-colors',
-                    errors.password ? 'border-danger' : 'border-border',
-                  )}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="min-h-11 min-w-11 absolute top-1/2 right-3 -translate-y-1/2 text-text-muted"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1 text-xs text-danger-text-on-bg">
-                  {errors.password.message}
-                </p>
-              )}
-
-              {/* Password strength bar */}
-              {passwordValue && (
-                <div className="mt-2">
-                  <div
-                    className="h-[3px] overflow-hidden rounded-full bg-border"
+              <Input
+                id="password"
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                {...register('password')}
+                error={errors.password?.message}
+                endAdornment={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    // Sits at the inner edge of the padding the input reserves for it. Hung
+                    // further in, a 44px target overlapped the last character of a long
+                    // password (W1-login-12, the same shape on this page).
+                    className="text-text-subtle absolute top-1/2 right-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                   >
-                    <div
-                      className={cn('h-full rounded-full transition-all duration-300', strength.barClass)}
-                      style={{ width: `${strength.score}%` }}
-                    />
-                  </div>
-                  <p className={cn('mt-1 text-xs', strength.textClass)}>
-                    {strength.label}
-                  </p>
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                }
+              />
+
+              {/* Strength meter. The track and the label are mounted with the field, not with
+                  the first keystroke: a live region that appears already holding its text is
+                  not reliably announced, so the label has to change inside a region the
+                  screen reader is already watching (W1-signup-09). */}
+              <div className="mt-2">
+                <div className="bg-border h-[3px] overflow-hidden rounded-full">
+                  <div
+                    // The fill scales rather than animating its width, so a keystroke
+                    // composites instead of re-laying out the row. The transition names the
+                    // transform property because the scale is set inline here, not by a
+                    // utility that writes the CSS scale property.
+                    className={cn(
+                      'h-full origin-left rounded-full',
+                      'motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out',
+                      strength.barClass,
+                    )}
+                    style={{ transform: `scaleX(${strength.scale})` }}
+                  />
                 </div>
-              )}
+                {/* role and aria-live together, as src/components/ui/Skeleton.tsx does: the
+                    role is what a test and a screen reader can both find, the attribute is
+                    what the canon asks for by name. */}
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={cn('mt-1 min-h-4 text-[12px]', strength.textClass)}
+                >
+                  {strength.label}
+                </p>
+              </div>
             </div>
 
-            {/* Terms */}
-            <div className="flex items-start gap-2.5">
-              <input
-                id="terms"
-                type="checkbox"
-                {...register('terms')}
-                className="mt-0.5 rounded accent-brand-900"
-              />
+            {/* Terms. The 22px box sits inside a 44px label row: the native box alone is a
+                ~13px target, and the label is what a thumb actually lands on. The two links
+                are interactive descendants, so activating one does not toggle the box —
+                that is HTML's label activation behaviour, not a handler of ours. */}
+            <div>
               <label
                 htmlFor="terms"
-                className="text-sm text-text-muted"
+                className="text-text-muted flex min-h-11 cursor-pointer items-center gap-3 text-sm"
               >
-                I agree to the{' '}
-                <Link
-                  to="/terms"
-                  target="_blank"
-                  rel="noopener"
-                  className="underline text-brand-hover"
-                >
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link
-                  to="/privacy"
-                  target="_blank"
-                  rel="noopener"
-                  className="underline text-brand-hover"
-                >
-                  Privacy Policy
-                </Link>
+                <input
+                  id="terms"
+                  type="checkbox"
+                  {...register('terms')}
+                  aria-invalid={errors.terms ? true : undefined}
+                  aria-describedby={errors.terms ? 'terms-error' : undefined}
+                  className="accent-brand size-[22px] shrink-0 rounded"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link to="/terms" target="_blank" rel="noopener" className="text-brand underline">
+                    Terms of Service
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener"
+                    className="text-brand underline"
+                  >
+                    Privacy Policy
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </Link>
+                </span>
               </label>
+              {errors.terms && (
+                <p id="terms-error" className="text-danger-text-on-bg mt-1 text-[12px]">
+                  {errors.terms.message}
+                </p>
+              )}
             </div>
-            {errors.terms && (
-              <p className="-mt-4 text-xs text-danger-text-on-bg">
-                {errors.terms.message}
-              </p>
-            )}
 
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="min-h-11 bg-brand-hover text-white w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
-            >
-              {isSubmitting ? 'Creating account...' : 'Create account'}
-            </button>
+            <Button type="submit" disabled={isSubmitting} className="w-full">
+              {isSubmitting ? 'Creating account…' : 'Create account'}
+            </Button>
           </>
         )}
 
         {/* Login link */}
-        <p className="text-center text-sm text-text-muted">
+        <p className="text-text-muted text-center text-sm">
           Already have an account?{' '}
-          <Link
-            to="/login"
-            className="font-medium underline text-brand-hover"
-          >
+          <Link to="/login" className="text-brand font-medium underline">
             Log in
           </Link>
         </p>

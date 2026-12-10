@@ -44,7 +44,7 @@ export function ErrorState({ message, onRetry, compact = false, className }: Err
         <button
           type="button"
           onClick={onRetry}
-          className="font-body text-label focus-visible:outline-brand -my-2 -mr-2 inline-flex h-11 items-center px-3 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="font-body text-label focus-visible:outline-brand -my-2 -mr-2 inline-flex h-11 items-center px-3 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           Retry
         </button>
@@ -62,7 +62,7 @@ export function ErrorState({ message, onRetry, compact = false, className }: Err
       </div>
       {/* A paragraph, not a headline. The spec allows the display face on an empty-state
           HEADLINE; this is the body of an error message at 16px. */}
-      <p className="font-body text-text text-base font-semibold">{text}</p>
+      <p className="font-body text-text text-base font-bold">{text}</p>
       {/* Named cause, not blame. Mirrors AppErrorBoundary's voice. */}
       <p className="font-body text-text-muted mt-1 max-w-sm text-sm">
         This one&rsquo;s on us, not you — it usually means the connection dropped. Try again.
@@ -70,7 +70,7 @@ export function ErrorState({ message, onRetry, compact = false, className }: Err
       <button
         type="button"
         onClick={onRetry}
-        className="bg-brand-hover text-text-on-brand hover:bg-brand-900 font-body focus-visible:outline-brand mt-5 inline-flex h-11 items-center gap-2 rounded-8 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="bg-brand-hover text-text-on-brand hover:bg-brand-900 font-body focus-visible:outline-brand mt-5 inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition-[color,background-color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.97]"
       >
         <RotateCw className="h-4 w-4" aria-hidden="true" />
         Try again

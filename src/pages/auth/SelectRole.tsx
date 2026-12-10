@@ -1,18 +1,34 @@
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
-import { toast } from 'sonner'
-import { Building2, User } from 'lucide-react'
-import { AuthLayout } from '@/components/layout/AuthLayout'
+import { useMemo, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { AuthLayout, type AuthRole } from '@/components/layout/AuthLayout'
+import { RoleDoors } from '@/pages/auth/RoleDoors'
 import { useAuth } from '@/hooks/useAuth'
+import { usePageMeta } from '@/lib/usePageMeta'
 import { supabase } from '@/lib/supabase'
 import { dashboardPathFor } from '@/lib/routing'
 import { consumeReturnTo } from '@/lib/returnTo'
 import { RouteSkeleton } from '@/components/ui/Skeleton'
 
 export function SelectRole() {
+  usePageMeta(
+    'Choose your role | TopFarms',
+    'Tell TopFarms whether you are looking for work or looking for staff.',
+  )
   const { session, role, loading, refreshRole } = useAuth()
   const navigate = useNavigate()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const location = useLocation()
+  // One tap commits (select-role-01, the confirm step, is deferred), so the tapped role is the
+  // state: it disables both doors, labels the one that was tapped, and continues that door on
+  // the left. A failure puts it back to null, which re-enables the doors and takes the panel
+  // back to its no-role ground.
+  const [savingRole, setSavingRole] = useState<AuthRole | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // Referentially stable, as <Navigate>'s effect lists `state` in its dependencies
+  // (src/components/layout/ProtectedRoute.tsx).
+  const fromState = useMemo(
+    () => ({ from: location.pathname + location.search }),
+    [location.pathname, location.search],
+  )
 
   if (loading) {
     return (
@@ -22,7 +38,7 @@ export function SelectRole() {
     )
   }
 
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) return <Navigate to="/login" replace state={fromState} />
   if (role) {
     // Existing user back from an OAuth round trip: honour the target parked
     // before the redirect (src/lib/returnTo.ts), else the usual dashboard.
@@ -30,12 +46,14 @@ export function SelectRole() {
     return <Navigate to={dest} replace />
   }
 
-  const handleRoleSelect = async (selectedRole: 'employer' | 'seeker') => {
-    setIsSubmitting(true)
+  const handleRoleSelect = async (selectedRole: AuthRole) => {
+    setSavingRole(selectedRole)
+    setError(null)
     try {
-      const { error } = await supabase.rpc('set_user_role', { p_role: selectedRole })
-      if (error) {
-        toast.error('Failed to save your role. Please try again.')
+      const { error: rpcError } = await supabase.rpc('set_user_role', { p_role: selectedRole })
+      if (rpcError) {
+        setError('We could not save your role. Please try again.')
+        setSavingRole(null)
         return
       }
       // Carry the outreach attribution across the OAuth round trip. Best-effort: a
@@ -47,65 +65,29 @@ export function SelectRole() {
         await supabase.auth.updateUser({ data: { ref } }).catch(() => {})
       }
       await refreshRole()
+      // No reset on the way out: this navigates away, so clearing `savingRole` would only
+      // flash the doors back to life on a component about to unmount.
       navigate(`/onboarding/${selectedRole}`, { replace: true })
     } catch {
-      toast.error('An unexpected error occurred. Please try again.')
-    } finally {
-      setIsSubmitting(false)
+      setError('We could not save your role. Check your connection and try again.')
+      setSavingRole(null)
     }
   }
 
   return (
-    <AuthLayout title="Choose your role" subtitle="How will you use TopFarms?">
-      <div className="space-y-6">
-        <p className="text-sm font-medium text-text">
-          I am joining as...
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          {/* Employer card */}
-          <button
-            type="button"
-            onClick={() => handleRoleSelect('employer')}
-            disabled={isSubmitting}
-            className="border-border bg-surface hover:border-brand hover:bg-brand-50 flex flex-col items-center gap-2 rounded-12 border-2 p-4 text-left transition-all disabled:opacity-60"
-          >
-            <Building2 className="text-text-muted" size={28} />
-            <div>
-              <p
-                className="text-center text-sm font-semibold text-text"
-              >
-                Employer
-              </p>
-              <p
-                className="mt-0.5 text-center text-xs text-text-muted"
-              >
-                Post farm jobs
-              </p>
-            </div>
-          </button>
-
-          {/* Seeker card */}
-          <button
-            type="button"
-            onClick={() => handleRoleSelect('seeker')}
-            disabled={isSubmitting}
-            className="border-border bg-surface hover:border-brand hover:bg-brand-50 flex flex-col items-center gap-2 rounded-12 border-2 p-4 text-left transition-all disabled:opacity-60"
-          >
-            <User className="text-text-muted" size={28} />
-            <div>
-              <p
-                className="text-center text-sm font-semibold text-text"
-              >
-                Seeker
-              </p>
-              <p
-                className="mt-0.5 text-center text-xs text-text-muted"
-              >
-                Find farm work
-              </p>
-            </div>
-          </button>
-        </div>
+    <AuthLayout title="Choose your role" subtitle="How will you use TopFarms?" role={savingRole}>
+      <div className="space-y-4">
+        <RoleDoors
+          prompt="I am joining as…"
+          value={savingRole}
+          onSelect={handleRoleSelect}
+          saving={savingRole !== null}
+        />
+        {error && (
+          <p role="alert" className="text-danger-text-on-bg text-[13px]">
+            {error}
+          </p>
+        )}
       </div>
     </AuthLayout>
   )

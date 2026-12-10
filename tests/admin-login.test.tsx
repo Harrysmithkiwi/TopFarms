@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 
 // Mock supabase first so transitive imports inside SUT chain don't try to hit network.
 // Mirrors tests/admin-protected-route.test.tsx mock pattern.
@@ -153,5 +153,87 @@ describe('AdminGate hybrid route', () => {
     )
     // AdminLayout renders <main> — see src/components/layout/AdminLayout.tsx:16
     expect(screen.getByRole('main')).toBeInTheDocument()
+  })
+})
+
+/**
+ * Wave 1 ticket 07 — the admin sign-in on v3.0 canon. Rows W1-admin-01, 02, 05, 06, 07, 09.
+ *
+ * Driven as a person drives the page: landmarks, accessible names, hrefs, what the next
+ * route receives, and the sentence shown when sign-in fails. The one structural assertion
+ * is that the error box carries no inline style attribute, which is the ticket's acceptance
+ * criterion for W1-admin-01 and has no other observable form in jsdom.
+ */
+function StateProbe() {
+  const location = useLocation()
+  return <p>probe-state:{JSON.stringify(location.state)}</p>
+}
+
+function renderAdminLogin() {
+  mockAuth({ session: null, role: null, loading: false })
+  return render(
+    <MemoryRouter initialEntries={['/admin']}>
+      <Routes>
+        <Route path="/admin" element={<AdminGate />} />
+        <Route path="/forgot-password" element={<StateProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('admin sign-in: landmark, mark and title', () => {
+  it('sits in a main landmark', () => {
+    renderAdminLogin()
+    expect(screen.getByRole('main')).toBeInTheDocument()
+  })
+
+  it('carries the wordmark, and it links home', () => {
+    renderAdminLogin()
+    const home = screen.getByRole('link', { name: 'TopFarms home' })
+    expect(home).toHaveAttribute('href', '/')
+    expect(screen.getAllByRole('link', { name: 'TopFarms home' })).toHaveLength(1)
+  })
+
+  it('names the page in a level-1 heading', () => {
+    renderAdminLogin()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Sign in to TopFarms admin',
+    )
+  })
+})
+
+describe('admin sign-in: a failure a person can act on', () => {
+  it('shows the plain sentence, never GoTrue’s own string', async () => {
+    const user = userEvent.setup()
+    renderAdminLogin()
+    signInMock.mockResolvedValue({ data: {}, error: { message: 'Invalid login credentials' } })
+
+    await user.type(screen.getByLabelText(/email/i), 'admin@topfarms.co.nz')
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'That email and password don’t match an account. Check them, or reset your password.',
+    )
+    expect(alert.textContent).not.toMatch(/Invalid login credentials/)
+    // W1-admin-01: the AA pair comes from token classes. An inline colour is the defect.
+    expect(alert).not.toHaveAttribute('style')
+  })
+})
+
+describe('admin sign-in: the way out', () => {
+  it('sends the forgot-password link back to /admin, not /login', async () => {
+    const user = userEvent.setup()
+    renderAdminLogin()
+
+    await user.click(screen.getByRole('link', { name: /forgot password/i }))
+
+    expect(screen.getByText(/probe-state:/)).toHaveTextContent('{"back":"/admin"}')
+  })
+
+  it('offers a way back to the main site', () => {
+    renderAdminLogin()
+    expect(screen.getByRole('link', { name: /back to main site/i })).toHaveAttribute('href', '/')
   })
 })

@@ -4,11 +4,15 @@ import { toast } from 'sonner'
 import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Input } from '@/components/ui/Input'
 import { supabase } from '@/lib/supabase'
+import { authErrorMessage } from '@/lib/authErrors'
 import { reportError } from '@/lib/observability'
 import { dashboardPathFor } from '@/lib/routing'
 import { consumeReturnTo } from '@/lib/returnTo'
+import { usePageMeta } from '@/lib/usePageMeta'
 import type { UserRole } from '@/types/domain'
 
 // Path-based email verification — the fix for the corrupted-link blocker.
@@ -37,9 +41,45 @@ function isEmailOtpType(t: string | undefined): t is EmailOtpType {
   return !!t && (VALID_TYPES as readonly string[]).includes(t)
 }
 
+/**
+ * W1-confirm-02: the failure state used to call `resend({ type: 'signup' })` whatever link
+ * had expired, so an expired email-change link asked GoTrue to re-send a signup confirmation
+ * for an address that already has an account — and invite and magic-link offered a button
+ * that cannot work at all, because `ResendParams` accepts only 'signup' and 'email_change'
+ * (node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:685). What a link can offer is
+ * a property of the link, so it is read from one table rather than assumed.
+ *
+ * A type absent from this table, including an unrecognised one, falls to NO_RESEND: the way
+ * back to login and no promise of an email nobody can send.
+ */
+const LINK_ERROR: Partial<
+  Record<EmailOtpType, { resend: 'signup' | 'email_change'; line: string; submit: string }>
+> = {
+  signup: {
+    resend: 'signup',
+    line: 'This verification link has expired or has already been used. Enter your email and we will send a fresh one.',
+    submit: 'Send a new verification email',
+  },
+  email: {
+    resend: 'signup',
+    line: 'This verification link has expired or has already been used. Enter your email and we will send a fresh one.',
+    submit: 'Send a new verification email',
+  },
+  email_change: {
+    resend: 'email_change',
+    line: 'This email change link has expired or has already been used. Enter the address and we will send a fresh link.',
+    submit: 'Send a new email change link',
+  },
+}
+
+const RECOVERY_LINE =
+  'This password reset link has expired or has already been used. Request a new one below.'
+const NO_RESEND_LINE = 'This link has expired or has already been used. Log in to continue.'
+
 type Status = 'verifying' | 'linkError' | 'roleError'
 
 export function ConfirmEmail() {
+  usePageMeta('Confirming your email | TopFarms', 'Finish confirming your TopFarms email address.')
   const navigate = useNavigate()
   const { type, tokenHash } = useParams()
   // A malformed URL is known at render time — start in the error state rather than
@@ -48,6 +88,8 @@ export function ConfirmEmail() {
   const [status, setStatus] = useState<Status>(validLink ? 'verifying' : 'linkError')
   const [resendEmail, setResendEmail] = useState('')
   const [isResending, setIsResending] = useState(false)
+
+  const offer = isEmailOtpType(type) ? LINK_ERROR[type] : undefined
 
   // Same double-fire guard as VerifyEmail (audit F-12b): effect can re-run under
   // StrictMode; only the first exchange counts.
@@ -121,17 +163,17 @@ export function ConfirmEmail() {
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!resendEmail) return
+    if (!resendEmail || !offer) return
     setIsResending(true)
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email: resendEmail })
+      const { error } = await supabase.auth.resend({ type: offer.resend, email: resendEmail })
       if (error) {
-        toast.error(error.message)
+        toast.error(authErrorMessage(error.message))
       } else {
         toast.success('Verification email sent! Check your inbox.')
       }
     } catch {
-      toast.error('Failed to resend. Please try again.')
+      toast.error(authErrorMessage())
     } finally {
       setIsResending(false)
     }
@@ -154,66 +196,62 @@ export function ConfirmEmail() {
         <div className="space-y-6">
           <div className="flex justify-center">
             <div className="bg-danger-bg flex h-16 w-16 items-center justify-center rounded-full">
-              <AlertCircle size={32} className="text-danger-text-on-bg" />
+              <AlertCircle size={32} className="text-danger-text-on-bg" aria-hidden="true" />
             </div>
           </div>
 
           <p className="text-text-muted text-center text-sm">
-            {type === 'recovery'
-              ? 'This password reset link has expired or has already been used. Request a new one below.'
-              : 'This verification link has expired or has already been used. Enter your email and we will send a fresh one.'}
+            {type === 'recovery' ? RECOVERY_LINE : (offer?.line ?? NO_RESEND_LINE)}
           </p>
 
           {type === 'recovery' ? (
             <Link
               to="/forgot-password"
-              className="min-h-11 bg-brand-hover flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-white"
+              className="bg-brand-hover hover:bg-brand-900 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-bold text-white transition-[background-color,border-color,scale] duration-150 ease-out motion-safe:active:scale-[0.97]"
             >
               Request a new reset link
             </Link>
-          ) : (
+          ) : offer ? (
             <form onSubmit={handleResend} className="space-y-4">
-              <div>
-                <label htmlFor="resend-email" className="text-text mb-1.5 block text-sm font-medium">
-                  Email address
-                </label>
-                <input
-                  id="resend-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={resendEmail}
-                  onChange={(e) => setResendEmail(e.target.value)}
-                  className="bg-surface text-text border-border w-full rounded-8 border px-3.5 py-2.5 text-sm transition-colors"
+              <Input
+                id="resend-email"
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                required
+                value={resendEmail}
+                onChange={(e) => setResendEmail(e.target.value)}
+              />
+              <Button type="submit" disabled={isResending} className="w-full gap-2">
+                <RefreshCw
+                  size={15}
+                  aria-hidden="true"
+                  className={isResending ? 'animate-spin' : ''}
                 />
-              </div>
-              <button
-                type="submit"
-                disabled={isResending}
-                className="min-h-11 bg-brand-hover flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-60"
-              >
-                <RefreshCw size={15} className={isResending ? 'animate-spin' : ''} />
-                {isResending ? 'Sending...' : 'Send a new verification email'}
-              </button>
+                {isResending ? 'Sending…' : offer.submit}
+              </Button>
             </form>
-          )}
+          ) : null}
 
-          <Link
-            to="/login"
-            className="text-brand-hover flex items-center justify-center gap-2 text-sm font-medium underline"
-          >
-            <ArrowLeft size={14} />
-            Back to login
-          </Link>
+          <div className="flex justify-center">
+            <Link
+              to="/login"
+              className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back to login
+            </Link>
+          </div>
         </div>
       </AuthLayout>
     )
   }
 
   return (
-    <AuthLayout title="Verifying your email...">
-      <div className="flex flex-col items-center gap-4 py-8">
-        <Loader2 size={40} className="text-brand-hover animate-spin" />
+    <AuthLayout title="Verifying your email">
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-8">
+        <Loader2 size={40} className="text-brand animate-spin" aria-hidden="true" />
         <p className="text-text-muted text-center text-sm">
           Please wait while we verify your email address and set up your account.
         </p>

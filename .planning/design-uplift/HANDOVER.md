@@ -225,4 +225,5 @@ Do not replace or deploy the production homepage until the operator has picked t
 | 2026-12-09 | 0 | Done. DECISIONS.md written; committed with Phase 1 |
 | 2026-12-09 | 1 | Done. Canon v3.0, Satoshi fetch, 5 gates, plants watched red. Committed in one commit |
 | 2026-12-09 | 2 | Done. P2-0 recorded; tracker in `docs/agents/`; 7 audit files (561 findings, 23 verified by the orchestrator, the rest reported); 2 research files. Seeker screens and job pages uncaptured (no seeker session, no live job) |
-| — | 3 | Next: Wave 1 from `waves/wave-1/` |
+| 2026-12-10 | 3 · W1 | Done. Auth, 8 tickets; full gate green fresh (vitest 148/1326, lint 45, contrast 0 fails); keyboard and reduced-motion checked in Chrome; one commit, not pushed. See `waves/wave-1/handoff.md` |
+| — | 3 | Next: Wave 2 by the 1→7 order. Pulling the P0 bug fixes forward is proposed, not decided |

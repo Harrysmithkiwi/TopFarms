@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, waitFor, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { VerifyEmail } from '@/pages/auth/VerifyEmail'
 
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   })),
   maybeSingle: vi.fn(),
   navigate: vi.fn(),
+  resend: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -35,7 +37,7 @@ vi.mock('@/lib/supabase', () => ({
     auth: {
       getSession: mocks.getSession,
       onAuthStateChange: mocks.onAuthStateChange,
-      resend: vi.fn(),
+      resend: mocks.resend,
     },
     from: () => ({
       select: () => ({
@@ -66,6 +68,7 @@ beforeEach(() => {
   mocks.onAuthStateChange.mockReturnValue({
     data: { subscription: { unsubscribe: vi.fn() } },
   })
+  mocks.resend.mockResolvedValue({ error: null })
 })
 
 describe('VerifyEmail — F-12b: the session that already exists must still route', () => {
@@ -175,5 +178,89 @@ describe('VerifyEmail — F-12: a failed role read must never be answered with a
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith('/auth/select-role', { replace: true }),
     )
+  })
+})
+
+// W1-verify-01 and W1-verify-03 — the resend that could not work on the main path.
+//
+// The button read the address out of `getSession()`. An email sign-up with confirmation
+// required returns NO session, so on the path most people take the read came back empty and
+// the button toasted "Unable to resend. Please try signing up again." — on the one screen
+// whose entire job is to resend. Sign-up now hands the address over in router state; the page
+// names it and resends with it, and asks for it when it was never given one.
+describe('VerifyEmail — W1-verify-01: resend works without a session', () => {
+  function renderWithState(email?: string) {
+    return render(
+      <MemoryRouter initialEntries={[{ pathname: '/auth/verify', state: email ? { email } : null }]}>
+        <VerifyEmail />
+      </MemoryRouter>,
+    )
+  }
+
+  it('resends to the address sign-up passed, with no session at all', async () => {
+    const user = userEvent.setup()
+    mocks.getSession.mockResolvedValue(NO_SESSION)
+
+    renderWithState('grower@example.com')
+
+    await user.click(screen.getByRole('button', { name: /resend verification email/i }))
+
+    await waitFor(() =>
+      expect(mocks.resend).toHaveBeenCalledWith({
+        type: 'signup',
+        email: 'grower@example.com',
+      }),
+    )
+  })
+
+  it('names the address so a typo is visible', async () => {
+    mocks.getSession.mockResolvedValue(NO_SESSION)
+
+    renderWithState('grower@example.com')
+
+    await waitFor(() => expect(screen.getByText('grower@example.com')).toBeInTheDocument())
+  })
+
+  it('asks for the address when it was never given one, and resends to what was typed', async () => {
+    const user = userEvent.setup()
+    mocks.getSession.mockResolvedValue(NO_SESSION)
+
+    renderWithState()
+
+    const field = await screen.findByLabelText(/email address/i)
+    await user.type(field, 'typed@example.com')
+    await user.click(screen.getByRole('button', { name: /resend verification email/i }))
+
+    await waitFor(() =>
+      expect(mocks.resend).toHaveBeenCalledWith({ type: 'signup', email: 'typed@example.com' }),
+    )
+  })
+
+  it('does not ask for an address it already knows', async () => {
+    mocks.getSession.mockResolvedValue(NO_SESSION)
+
+    renderWithState('grower@example.com')
+
+    await waitFor(() => expect(mocks.getSession).toHaveBeenCalled())
+    expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument()
+  })
+
+  it('announces the wait while the confirmation is being processed', async () => {
+    mocks.getSession.mockResolvedValue(SESSION)
+    // Hold the role read open so the processing state stays on screen to be inspected.
+    mocks.maybeSingle.mockReturnValue(new Promise(() => {}))
+
+    renderWithState()
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent(/verify/i)
+  })
+
+  it('sets its own document title', async () => {
+    mocks.getSession.mockResolvedValue(NO_SESSION)
+
+    renderWithState('grower@example.com')
+
+    await waitFor(() => expect(document.title).toMatch(/verif|inbox/i))
   })
 })

@@ -28,9 +28,20 @@ const SRC = resolve(__dirname, '..', 'src')
 const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']
 
 // ponytail: count pins, not a per-site list. Lower them as Phase 3 ports each wave.
-const PIN_BELOW_FLOOR = 6
+//
+// Wave 1 ticket 02 (AuthLayout on concept C) lowered two of the three. AuthLayout held two
+// display sites: a 24px 500 page title and a 500 panel headline. The title is now 30px at 900
+// and the headline left with the stat slab, so below-floor fell 6 -> 5 and off-weight 32 -> 30.
+// The arbitrary pin did not move: AuthLayout never had a text-[Npx] literal, and the new door
+// promise is a clamp, which the arbitrary scan does not read.
+//
+// Ticket 07 (the admin sign-in) lowered each by one. Its single display site was a 24px 500
+// page title and is now 30px at 900, so it left both offender sets at once: below-floor
+// 5 -> 4 and off-weight 30 -> 29. Measured before and after by mirroring this file's own
+// filter, not by hand. The arbitrary pin did not move; that site never had a px literal.
+const PIN_BELOW_FLOOR = 4
 const PIN_ARBITRARY = 8
-const PIN_OFF_WEIGHT = 32
+const PIN_OFF_WEIGHT = 29
 
 function displaySites(): string[] {
   try {

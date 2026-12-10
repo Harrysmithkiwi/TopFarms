@@ -7,6 +7,8 @@ import { z } from 'zod'
 
 import { useAuth } from '@/hooks/useAuth'
 import { AdminLayout } from '@/components/layout/AdminLayout'
+import { Wordmark } from '@/components/layout/AuthLayout'
+import { authErrorMessage } from '@/lib/authErrors'
 import { DailyBriefing } from '@/pages/admin/DailyBriefing'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -30,10 +32,6 @@ function SpinnerBlock() {
   )
 }
 
-// Inline access-denied (NOT redirect — per CONTEXT Q3 + RESEARCH Pitfall 3 Option A).
-// Uses role="alert" div with --color-danger tokens; StatusBanner has a fixed variant
-// enum with no 'error' member, so the planner-recommended pattern from Phase 20-05
-// (ProfileDrawer error-display: inline role="alert" + --color-danger tokens) is reused.
 // Standalone admin login form. Email + password ONLY (CONTEXT GA-1).
 // No OAuth providers. No useNavigate (RESEARCH Pitfall 9 — let AuthContext drive
 // the post-login render via AdminGate's re-render rather than racing the role-load).
@@ -57,25 +55,23 @@ export function AdminLoginPage() {
     setSubmitError(null)
     const result = await signIn(values.email, values.password)
     if (result.error) {
-      setSubmitError(result.error.message || 'Sign in failed. Please try again.')
+      // W1-admin-09: GoTrue's own wording went straight into the box. The map turns the three
+      // causes a person actually hits into a sentence with a next step.
+      setSubmitError(authErrorMessage(result.error.message))
     }
     // On success: do nothing. AuthContext fires SIGNED_IN, AdminGate re-renders.
   }
 
   return (
-    <div className="bg-bg flex min-h-screen items-center justify-center p-6">
+    // Root landmark (W1-admin-05). This page has no shell around it, so without one the admin
+    // sign-in had no main landmark at all — the same gap AuthLayout closed for /login.
+    <main className="bg-bg text-text flex min-h-screen items-center justify-center p-6">
       <div className="flex w-full max-w-md flex-col gap-6">
+        <Wordmark />
+
         <div className="flex flex-col gap-1">
-          <p
-            className="font-body text-xs tracking-wide uppercase"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            Admin login
-          </p>
-          <h1
-            className="font-display text-2xl font-medium"
-            style={{ color: 'var(--color-text)' }}
-          >
+          <p className="font-body text-text-muted text-xs tracking-wide uppercase">Admin login</p>
+          <h1 className="font-display text-3xl font-black tracking-[-0.03em]">
             Sign in to TopFarms admin
           </h1>
         </div>
@@ -98,25 +94,25 @@ export function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center justify-center"
-                style={{ minWidth: 44, minHeight: 44, color: 'var(--color-text-subtle)' }}
+                className="text-text-subtle absolute top-1/2 right-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                {showPassword ? (
+                  <EyeOff size={16} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} aria-hidden="true" />
+                )}
               </button>
             }
           />
 
+          {/* W1-admin-01: the message was the danger fill colour sitting on its own tint. The
+              AA-safe partner is the dedicated red text token. */}
           {submitError && (
             <div
               role="alert"
-              className="font-body rounded-8 border p-3 text-sm"
-              style={{
-                backgroundColor: 'var(--color-danger-bg)',
-                borderColor: 'var(--color-danger)',
-                color: 'var(--color-danger)',
-              }}
+              className="bg-danger-bg border-danger text-danger-text-on-bg font-body rounded-8 border p-3 text-sm"
             >
               {submitError}
             </div>
@@ -127,19 +123,22 @@ export function AdminLoginPage() {
           </Button>
         </form>
 
-        <div
-          className="font-body flex flex-col gap-2 text-sm"
-          style={{ color: 'var(--color-text-muted)' }}
-        >
-          <Link to="/forgot-password" style={{ color: 'var(--color-brand)' }}>
+        {/* W1-admin-07: /login is the wrong door for whoever signs in here, so the reset
+            carries the way back with it and ForgotPassword honours it. */}
+        <div className="font-body flex flex-col items-start gap-2 text-sm">
+          <Link
+            to="/forgot-password"
+            state={{ back: '/admin' }}
+            className="text-brand inline-flex min-h-11 items-center underline"
+          >
             Forgot password?
           </Link>
-          <Link to="/" style={{ color: 'var(--color-brand)' }}>
+          <Link to="/" className="text-brand inline-flex min-h-11 items-center underline">
             Back to main site
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

@@ -1,21 +1,36 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { Mail, RefreshCw, Loader2 } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Input } from '@/components/ui/Input'
 import { supabase } from '@/lib/supabase'
+import { authErrorMessage } from '@/lib/authErrors'
 import { reportError } from '@/lib/observability'
 import { dashboardPathFor } from '@/lib/routing'
 import { consumeReturnTo } from '@/lib/returnTo'
+import { usePageMeta } from '@/lib/usePageMeta'
 import type { UserRole } from '@/types/domain'
 
 export function VerifyEmail() {
+  usePageMeta('Verify your email | TopFarms', 'Confirm your email address to finish signing up.')
   const navigate = useNavigate()
+  const location = useLocation()
   const [isProcessing, setIsProcessing] = useState(false)
   const [isResending, setIsResending] = useState(false)
   const [roleError, setRoleError] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
+
+  // W1-verify-01 and W1-verify-03: the resend read the address out of getSession(), and an
+  // email sign-up with confirmation required has NO session — so on the path most people
+  // take, the one button on this page could not work. Sign-up hands the address over in
+  // router state instead (SignUp.tsx navigates with `{ email }`). A person who reaches this
+  // page some other way is asked for it, as ConfirmEmail already asks.
+  const knownEmail = (location.state as { email?: string } | null)?.email
+  const [typedEmail, setTypedEmail] = useState('')
+  const email = typeof knownEmail === 'string' && knownEmail ? knownEmail : ''
 
   // Audit F-12b: both entry points below can fire for the same confirmation, so the first
   // one to resolve wins and the rest are ignored. Without this the page can navigate twice.
@@ -105,31 +120,22 @@ export function VerifyEmail() {
     )
   }
 
-  const handleResend = async () => {
-    // Get the user's email from the current auth state
-    const {
-      data: { session },
-    } = await supabase.auth.getSession()
-
-    if (!session?.user?.email) {
-      toast.error('Unable to resend. Please try signing up again.')
-      return
-    }
+  const handleResend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const address = email || typedEmail
+    if (!address) return
 
     setIsResending(true)
     try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: session.user.email,
-      })
+      const { error } = await supabase.auth.resend({ type: 'signup', email: address })
 
       if (error) {
-        toast.error(error.message)
+        toast.error(authErrorMessage(error.message))
       } else {
         toast.success('Verification email sent! Check your inbox.')
       }
     } catch {
-      toast.error('Failed to resend. Please try again.')
+      toast.error(authErrorMessage())
     } finally {
       setIsResending(false)
     }
@@ -137,10 +143,10 @@ export function VerifyEmail() {
 
   if (isProcessing) {
     return (
-      <AuthLayout title="Verifying your email...">
-        <div className="flex flex-col items-center gap-4 py-8">
-          <Loader2 size={40} className="animate-spin text-brand-hover" />
-          <p className="text-center text-sm text-text-muted">
+      <AuthLayout title="Verifying your email">
+        <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-8">
+          <Loader2 size={40} className="text-brand animate-spin" aria-hidden="true" />
+          <p className="text-text-muted text-center text-sm">
             Please wait while we verify your email address and set up your account.
           </p>
         </div>
@@ -151,36 +157,59 @@ export function VerifyEmail() {
   return (
     <AuthLayout title="Check your inbox" subtitle="We've sent you a verification link">
       <div className="space-y-6">
-        {/* Email icon */}
         <div className="flex justify-center">
-          <div
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-50"
-          >
-            <Mail size={32} className="text-warn-text-on-bg" />
+          <div className="bg-brand-50 flex h-16 w-16 items-center justify-center rounded-full">
+            {/* The deep green, not the bright accent. The accent on this tint measures
+                2.94:1, under the 3:1 floor for a non-text mark (W1-verify-02). */}
+            <Mail size={32} className="text-brand" aria-hidden="true" />
           </div>
         </div>
 
-        {/* Instruction */}
         <div className="space-y-2 text-center">
-          <p className="text-sm text-text-muted">
-            We've sent a verification link to your email address. Click the link in that email to
-            activate your account.
+          <p className="text-text-muted text-sm">
+            {email ? (
+              <>
+                We&rsquo;ve sent a verification link to{' '}
+                <span className="text-text font-medium break-words">{email}</span>. Click the link
+                in that email to activate your account.
+              </>
+            ) : (
+              <>
+                We&rsquo;ve sent a verification link to your email address. Click the link in that
+                email to activate your account.
+              </>
+            )}
           </p>
-          <p className="text-xs text-text-muted">
-            The link expires after 24 hours. Check your spam folder if you don't see it.
+          <p className="text-text-muted text-xs">
+            The link expires after 24 hours. Check your spam folder if you don&rsquo;t see it.
           </p>
         </div>
 
-        {/* Resend button */}
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={isResending}
-          className="min-h-11 border-border text-brand-hover bg-surface flex w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-opacity disabled:opacity-60"
-        >
-          <RefreshCw size={15} className={isResending ? 'animate-spin' : ''} />
-          {isResending ? 'Resending...' : 'Resend verification email'}
-        </button>
+        <form onSubmit={handleResend} className="space-y-4">
+          {/* Asked for only when nobody told us. Naming the address is what lets someone
+              catch their own typo, and typing it again is what lets them fix it. */}
+          {!email && (
+            <Input
+              id="verify-email"
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              required
+              value={typedEmail}
+              onChange={(e) => setTypedEmail(e.target.value)}
+            />
+          )}
+
+          <Button type="submit" variant="outline" disabled={isResending} className="w-full gap-2">
+            <RefreshCw
+              size={15}
+              aria-hidden="true"
+              className={isResending ? 'animate-spin' : ''}
+            />
+            {isResending ? 'Resending…' : 'Resend verification email'}
+          </Button>
+        </form>
       </div>
     </AuthLayout>
   )

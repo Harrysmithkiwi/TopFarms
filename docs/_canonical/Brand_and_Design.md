@@ -52,7 +52,7 @@ Ratios are computed by `scripts/contrast.mjs` (`docs/design/contrast.md`), not q
 |---|---|---|
 | `--color-bg` | `#FAF8F1` | cream ground, every surface |
 | `--color-surface` | `#FFFFFF` | cards, panels, sheets, popovers, inputs |
-| `--color-surface-2` | `#F3F5F0` | inputs at rest, table headers, meta chips |
+| `--color-surface-2` | `#F3F5F0` | table headers, meta chips (inputs are white, D4) |
 | `--color-border` | `#E5E8E2` | 1px borders, and the input edge |
 | `--color-border-strong` | `#D0D5CC` | hover borders on interactive surfaces |
 | `--color-divider` | `#DFDCCF` | dividers only, **never an input boundary** · 1.29:1 on cream |

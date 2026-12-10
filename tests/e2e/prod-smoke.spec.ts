@@ -53,7 +53,7 @@ test('SIGNUP-01: signup error toast persists >=10s', async ({ page }) => {
   await page.goto('/signup')
   // Explicit role click + terms acceptance — both block submit silently if
   // missed (the UAT doc predates the Terms checkbox; discovered porting it).
-  await page.getByRole('button', { name: /Seeker Find farm work/ }).click()
+  await page.getByRole('button', { name: /^Seeker/ }).click()
   // Valid format on purpose: client validation must PASS so the request is attempted
   // and the intercepted failure reaches the app's error path.
   await page.getByRole('textbox', { name: /email/i }).fill('signup-01-guard@example.com')

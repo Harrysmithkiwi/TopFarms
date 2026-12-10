@@ -350,3 +350,37 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* The one authored moment per marketing/auth page (DECISIONS D5): 480ms, staggered by a
+   per-child animation-delay. */
+@keyframes tf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.motion-rise {
+  animation: tf-rise 480ms var(--ease-out) both;
+}
+
+/* D5 says reduced motion is a 200ms opacity fade, not a 0.01ms jump. The class selector and
+   !important together outrank the global rule above, which stays untouched (Phase 4). */
+@media (prefers-reduced-motion: reduce) {
+  .motion-rise {
+    animation: tf-fade 200ms linear both !important;
+  }
+}

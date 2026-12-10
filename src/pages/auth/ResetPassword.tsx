@@ -4,15 +4,22 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useNavigate, Link } from 'react-router'
 import { toast } from 'sonner'
-import { Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
+import { authErrorMessage } from '@/lib/authErrors'
+import { passwordPolicy } from '@/lib/passwordPolicy'
+import { usePageMeta } from '@/lib/usePageMeta'
 
 const schema = z
   .object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    // W1-reset-01: this used to be a local `min(8)` with no letter or number rule, so a
+    // reset could set a password sign-up would have refused. The rules live in one module
+    // now and this form declares none of its own.
+    password: passwordPolicy,
     confirmPassword: z.string().min(1, 'Please confirm your password'),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -22,7 +29,11 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>
 
+/** The grace window for the token exchange, measured from the moment the read comes back. */
+const GRACE_MS = 5000
+
 export function ResetPassword() {
+  usePageMeta('Set a new password | TopFarms', 'Choose a new password for your TopFarms account.')
   const navigate = useNavigate()
   const { updatePassword } = useAuth()
   const [recoveryReady, setRecoveryReady] = useState(false)
@@ -56,186 +67,178 @@ export function ResetPassword() {
     // exchanged is still a valid authorisation to set a new password, and
     // updateUser() accepts it. This doubles as the account-level "change my
     // password" surface, which the product otherwise has nowhere.
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setRecoveryReady(true)
-    })
+    let cancelled = false
+    let timeout: ReturnType<typeof setTimeout> | undefined
 
-    // Listen for PASSWORD_RECOVERY event from Supabase
+    // Subscribed BEFORE the read, so an event that lands while the read is in flight is not
+    // missed in the gap between the two calls.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setRecoveryReady(true)
-      }
+      if (event === 'PASSWORD_RECOVERY') setRecoveryReady(true)
     })
 
-    // If no PASSWORD_RECOVERY event after 5 seconds, show invalid link message
-    const timeout = setTimeout(() => {
-      setTimedOut((prev) => {
-        if (!prev) {
-          // Only time out if recovery is still not ready
-          return true
-        }
-        return prev
+    // W1-reset-02: the grace window used to start at MOUNT, so it was not waiting for
+    // anything in particular — on a slow connection it expired while the exchange this page
+    // depends on was still in flight, and a valid link showed "Link expired" before
+    // correcting itself. It now starts only once the read has come back with no session,
+    // which is the first moment the link's silence means anything.
+    const startGrace = () => {
+      if (cancelled) return
+      timeout = setTimeout(() => setTimedOut(true), GRACE_MS)
+    }
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return
+        if (data.session) setRecoveryReady(true)
+        else startGrace()
       })
-    }, 5000)
+      // A read that rejects is as uninformative as one that returns nothing, and leaving it
+      // uncaught would hold the page on the spinner for good.
+      .catch(startGrace)
 
     return () => {
+      cancelled = true
       subscription.unsubscribe()
-      clearTimeout(timeout)
+      if (timeout) clearTimeout(timeout)
     }
   }, [])
-
-  // If recovery becomes ready, clear the timeout state
-  useEffect(() => {
-    if (recoveryReady) {
-      setTimedOut(false)
-    }
-  }, [recoveryReady])
 
   const onSubmit = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       const result = await updatePassword(data.password)
       if (result.error) {
-        toast.error(result.error.message)
+        toast.error(authErrorMessage(result.error.message))
       } else {
         toast.success('Password updated successfully! Please log in with your new password.')
         navigate('/login')
       }
     } catch {
-      toast.error('An unexpected error occurred. Please try again.')
+      toast.error(authErrorMessage())
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  // Timed out without PASSWORD_RECOVERY — invalid or expired link
+  const backToLogin = (
+    <Link
+      to="/login"
+      className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
+    >
+      <ArrowLeft size={14} aria-hidden="true" />
+      Back to login
+    </Link>
+  )
+
+  // The grace window closed with no session and no event — an invalid or expired link.
   if (timedOut && !recoveryReady) {
     return (
       <AuthLayout title="Link expired" subtitle="This reset link is no longer valid">
         <div className="space-y-6">
           <div className="flex justify-center">
-            <div
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-danger-bg"
-            >
-              <AlertCircle className="text-danger-text-on-bg" size={32} />
+            <div className="bg-danger-bg flex h-16 w-16 items-center justify-center rounded-full">
+              <AlertCircle className="text-danger-text-on-bg" size={32} aria-hidden="true" />
             </div>
           </div>
 
-          <p className="text-center text-sm text-text-muted">
+          <p className="text-text-muted text-center text-sm">
             This password reset link is invalid or has expired. Reset links are valid for 1 hour.
           </p>
 
           <Link
             to="/forgot-password"
-            className="min-h-11 bg-brand-hover text-white block w-full rounded-full px-4 py-2.5 text-center text-sm font-semibold"
+            className="bg-brand-hover hover:bg-brand-900 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-center text-sm font-bold text-white transition-[background-color,border-color,scale] duration-150 ease-out motion-safe:active:scale-[0.97]"
           >
             Request a new reset link
           </Link>
+
+          {/* W1-reset-04: the only way on used to be a fresh reset. Someone who clicked an
+              old link out of a mail archive wants the door they already know. */}
+          <div className="flex justify-center">{backToLogin}</div>
         </div>
       </AuthLayout>
     )
   }
 
-  // Waiting for PASSWORD_RECOVERY event
+  // The read or the event has not resolved yet.
   if (!recoveryReady) {
     return (
-      <AuthLayout title="Verifying reset link...">
-        <div className="flex flex-col items-center gap-4 py-8">
-          <div
-            className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent border-brand"
-          />
-          <p className="text-center text-sm text-text-muted">
-            Verifying your reset link...
-          </p>
+      <AuthLayout title="Verifying your reset link">
+        {/* role and aria-live together, as src/components/ui/Skeleton.tsx does: the role is
+            what a test and a screen reader can both find, the attribute is what the canon
+            asks for by name. The spinner itself is decoration. */}
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center gap-4 py-8"
+        >
+          <Loader2 size={40} className="text-brand animate-spin" aria-hidden="true" />
+          <p className="text-text-muted text-center text-sm">Verifying your reset link&hellip;</p>
         </div>
       </AuthLayout>
     )
   }
 
-  // PASSWORD_RECOVERY event received — show new password form
+  // Authorised to set a new password.
   return (
     <AuthLayout title="Set new password" subtitle="Choose a strong password for your account">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* New password */}
-        <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-sm font-medium text-text"
-          >
-            New password
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              {...register('password')}
-              className={cn(
-                'bg-surface text-text w-full rounded-8 border px-3.5 py-2.5 pr-10 text-sm transition-colors',
-                errors.password ? 'border-danger' : 'border-border',
-              )}
-            />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <Input
+          id="password"
+          label="New password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          {...register('password')}
+          error={errors.password?.message}
+          endAdornment={
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="min-h-11 min-w-11 absolute top-1/2 right-3 -translate-y-1/2 text-text-muted"
+              onClick={() => setShowPassword((s) => !s)}
+              // Sits at the inner edge of the padding the input reserves for it, so a 44px
+              // target does not cover the last character of a long password (W1-login-12).
+              className="text-text-subtle absolute top-1/2 right-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
             >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="mt-1 text-xs text-danger-text-on-bg">
-              {errors.password.message}
-            </p>
-          )}
-        </div>
-
-        {/* Confirm password */}
-        <div>
-          <label
-            htmlFor="confirmPassword"
-            className="mb-1.5 block text-sm font-medium text-text"
-          >
-            Confirm new password
-          </label>
-          <div className="relative">
-            <input
-              id="confirmPassword"
-              type={showConfirm ? 'text' : 'password'}
-              autoComplete="new-password"
-              {...register('confirmPassword')}
-              className={cn(
-                'bg-surface text-text w-full rounded-8 border px-3.5 py-2.5 pr-10 text-sm transition-colors',
-                errors.confirmPassword ? 'border-danger' : 'border-border',
+              {showPassword ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
               )}
-            />
+            </button>
+          }
+        />
+
+        <Input
+          id="confirmPassword"
+          label="Confirm new password"
+          type={showConfirm ? 'text' : 'password'}
+          autoComplete="new-password"
+          {...register('confirmPassword')}
+          error={errors.confirmPassword?.message}
+          endAdornment={
             <button
               type="button"
-              onClick={() => setShowConfirm(!showConfirm)}
-              className="min-h-11 min-w-11 absolute top-1/2 right-3 -translate-y-1/2 text-text-muted"
+              onClick={() => setShowConfirm((s) => !s)}
+              className="text-text-subtle absolute top-1/2 right-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center"
               aria-label={showConfirm ? 'Hide password' : 'Show password'}
+              aria-pressed={showConfirm}
             >
-              {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showConfirm ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
             </button>
-          </div>
-          {errors.confirmPassword && (
-            <p className="mt-1 text-xs text-danger-text-on-bg">
-              {errors.confirmPassword.message}
-            </p>
-          )}
-        </div>
+          }
+        />
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="min-h-11 bg-brand-hover text-white w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
-        >
-          {isSubmitting ? 'Updating password...' : 'Update password'}
-        </button>
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          {isSubmitting ? 'Updating password…' : 'Update password'}
+        </Button>
       </form>
     </AuthLayout>
   )

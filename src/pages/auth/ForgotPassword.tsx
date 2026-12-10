@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { Mail, ArrowLeft } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
-import { cn } from '@/lib/utils'
+import { authErrorMessage } from '@/lib/authErrors'
+import { usePageMeta } from '@/lib/usePageMeta'
+import { sanitizeReturnTo } from '@/lib/returnTo'
 
 const schema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -16,10 +20,16 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function ForgotPassword() {
+  usePageMeta('Forgot password | TopFarms', 'Send yourself a TopFarms password reset link.')
   const { resetPassword } = useAuth()
+  const location = useLocation()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [sentTo, setSentTo] = useState('')
+
+  // The admin sign-in sends people here with `{ back: '/admin' }`, because /login is the wrong
+  // door for them. Sanitised, so a crafted link cannot aim the way out off-site.
+  const back = sanitizeReturnTo((location.state as { back?: string } | null)?.back) ?? '/login'
 
   const {
     register,
@@ -34,51 +44,54 @@ export function ForgotPassword() {
     try {
       const result = await resetPassword(data.email)
       if (result.error) {
-        toast.error(result.error.message)
+        toast.error(authErrorMessage(result.error.message))
       } else {
         setSentTo(data.email)
         setEmailSent(true)
       }
     } catch {
-      toast.error('An unexpected error occurred. Please try again.')
+      toast.error(authErrorMessage())
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const backToLogin = (
+    <Link
+      to={back}
+      className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
+    >
+      <ArrowLeft size={14} aria-hidden="true" />
+      Back to login
+    </Link>
+  )
+
   if (emailSent) {
     return (
       <AuthLayout title="Check your email" subtitle="Password reset link sent">
         <div className="space-y-6">
-          {/* Mail icon */}
           <div className="flex justify-center">
-            <div
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-50"
-            >
-              <Mail size={32} className="text-warn-text-on-bg" />
+            <div className="bg-brand-50 flex h-16 w-16 items-center justify-center rounded-full">
+              {/* The deep green, not the bright accent. The accent on this tint measures
+                  2.94:1, under the 3:1 floor for a non-text mark. */}
+              <Mail size={32} className="text-brand" aria-hidden="true" />
             </div>
           </div>
 
-          <div className="space-y-2 text-center">
-            <p className="text-sm text-text-muted">
-              We've sent a password reset link to{' '}
-              <span className="font-medium text-text">
-                {sentTo}
-              </span>
-              . Click the link to set a new password.
+          {/* The whole view swaps for the form, and a screen reader was given no way to
+              notice. The region is the message, not the icon or the way out. */}
+          <div className="space-y-2 text-center" role="status">
+            <p className="text-text-muted text-sm">
+              We&rsquo;ve sent a password reset link to{' '}
+              <span className="text-text font-medium break-words">{sentTo}</span>. Click the link to
+              set a new password.
             </p>
-            <p className="text-xs text-text-muted">
-              The link expires after 1 hour. Check your spam folder if you don't see it.
+            <p className="text-text-muted text-xs">
+              The link expires after 1 hour. Check your spam folder if you don&rsquo;t see it.
             </p>
           </div>
 
-          <Link
-            to="/login"
-            className="flex items-center justify-center gap-2 text-sm font-medium underline text-brand-hover"
-          >
-            <ArrowLeft size={14} />
-            Back to login
-          </Link>
+          <div className="flex justify-center">{backToLogin}</div>
         </div>
       </AuthLayout>
     )
@@ -87,51 +100,24 @@ export function ForgotPassword() {
   return (
     <AuthLayout
       title="Forgot your password?"
-      subtitle="Enter your email and we'll send a reset link"
+      subtitle="Enter your email and we’ll send a reset link"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Email */}
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1.5 block text-sm font-medium text-text"
-          >
-            Email address
-          </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            {...register('email')}
-            className={cn(
-              'bg-surface text-text w-full rounded-8 border px-3.5 py-2.5 text-sm transition-colors',
-              errors.email ? 'border-danger' : 'border-border',
-            )}
-          />
-          {errors.email && (
-            <p className="mt-1 text-xs text-danger-text-on-bg">
-              {errors.email.message}
-            </p>
-          )}
-        </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <Input
+          id="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          spellCheck={false}
+          {...register('email')}
+          error={errors.email?.message}
+        />
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="min-h-11 bg-brand-hover text-white w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-60"
-        >
-          {isSubmitting ? 'Sending...' : 'Send reset link'}
-        </button>
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          {isSubmitting ? 'Sending…' : 'Send reset link'}
+        </Button>
 
-        {/* Back to login */}
-        <Link
-          to="/login"
-          className="flex items-center justify-center gap-2 text-sm font-medium underline text-brand-hover"
-        >
-          <ArrowLeft size={14} />
-          Back to login
-        </Link>
+        <div className="flex justify-center">{backToLogin}</div>
       </form>
     </AuthLayout>
   )

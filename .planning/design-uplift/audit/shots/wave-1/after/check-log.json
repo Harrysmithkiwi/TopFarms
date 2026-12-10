@@ -1,0 +1,1778 @@
+{
+  "login_1440": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": [],
+    "h1": "Welcome back",
+    "h1Bottom": 234,
+    "fieldTop": 414,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Sign up",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup_1440": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 285.75,
+    "fieldTop": 484.25,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-seeker_1440": {
+    "path": "/signup?role=seeker",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 110.25,
+    "fieldTop": 308.75,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-employer_1440": {
+    "path": "/signup?role=employer",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 110.25,
+    "fieldTop": 308.75,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "forgot-password_1440": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": [],
+    "h1": "Forgot your password?",
+    "h1Bottom": 341,
+    "fieldTop": 425,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to login",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "reset_1440": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": [],
+    "h1": "Verifying your reset link",
+    "h1Bottom": 384,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "verify_1440": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": [],
+    "h1": "Check your inbox",
+    "h1Bottom": 287,
+    "fieldTop": 547,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "admin-login_1440": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": [],
+    "h1": "Sign in to TopFarms admin",
+    "h1Bottom": 334,
+    "fieldTop": 382,
+    "riseAnim": null,
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to main site",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "login_390": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": [],
+    "h1": "Welcome back",
+    "h1Bottom": 253.1875,
+    "fieldTop": 437.1875,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Sign up",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup_390": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 253.1875,
+    "fieldTop": 455.6875,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-seeker_390": {
+    "path": "/signup?role=seeker",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 323.78125,
+    "fieldTop": 526.28125,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-employer_390": {
+    "path": "/signup?role=employer",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 323.78125,
+    "fieldTop": 526.28125,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "forgot-password_390": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": [],
+    "h1": "Forgot your password?",
+    "h1Bottom": 253.1875,
+    "fieldTop": 337.1875,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to login",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "reset_390": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": [],
+    "h1": "Verifying your reset link",
+    "h1Bottom": 253.1875,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "verify_390": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": [],
+    "h1": "Check your inbox",
+    "h1Bottom": 253.1875,
+    "fieldTop": 529.1875,
+    "riseAnim": "tf-rise",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "admin-login_390": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": [],
+    "h1": "Sign in to TopFarms admin",
+    "h1Bottom": 322,
+    "fieldTop": 370,
+    "riseAnim": null,
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to main site",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "login_1440_reduced": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": [],
+    "h1": "Welcome back",
+    "h1Bottom": 234,
+    "fieldTop": 414,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Sign up",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup_1440_reduced": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 285.75,
+    "fieldTop": 484.25,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-seeker_1440_reduced": {
+    "path": "/signup?role=seeker",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 110.25,
+    "fieldTop": 308.75,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-employer_1440_reduced": {
+    "path": "/signup?role=employer",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 110.25,
+    "fieldTop": 308.75,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "forgot-password_1440_reduced": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": [],
+    "h1": "Forgot your password?",
+    "h1Bottom": 341,
+    "fieldTop": 425,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to login",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "reset_1440_reduced": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": [],
+    "h1": "Verifying your reset link",
+    "h1Bottom": 384,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "verify_1440_reduced": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": [],
+    "h1": "Check your inbox",
+    "h1Bottom": 287,
+    "fieldTop": 547,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "admin-login_1440_reduced": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": [],
+    "h1": "Sign in to TopFarms admin",
+    "h1Bottom": 334,
+    "fieldTop": 382,
+    "riseAnim": null,
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to main site",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "login_390_reduced": {
+    "path": "/login",
+    "finalUrl": "/login",
+    "errors": [],
+    "h1": "Welcome back",
+    "h1Bottom": 253.1875,
+    "fieldTop": 437.1875,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Sign up",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup_390_reduced": {
+    "path": "/signup",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 253.1875,
+    "fieldTop": 455.6875,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Log in",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-seeker_390_reduced": {
+    "path": "/signup?role=seeker",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 323.78125,
+    "fieldTop": 526.28125,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "signup-employer_390_reduced": {
+    "path": "/signup?role=employer",
+    "finalUrl": "/signup",
+    "errors": [],
+    "h1": "Create your account",
+    "h1Bottom": 323.78125,
+    "fieldTop": 526.28125,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Continue with Google",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "EmployerI’m looking for staff",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "SeekerI’m looking for work",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "terms",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "forgot-password_390_reduced": {
+    "path": "/forgot-password",
+    "finalUrl": "/forgot-password",
+    "errors": [],
+    "h1": "Forgot your password?",
+    "h1Bottom": 253.1875,
+    "fieldTop": 337.1875,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to login",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Send reset link",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "reset_390_reduced": {
+    "path": "/auth/reset",
+    "finalUrl": "/auth/reset",
+    "errors": [],
+    "h1": "Verifying your reset link",
+    "h1Bottom": 253.1875,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  },
+  "verify_390_reduced": {
+    "path": "/auth/verify",
+    "finalUrl": "/auth/verify",
+    "errors": [],
+    "h1": "Check your inbox",
+    "h1Bottom": 253.1875,
+    "fieldTop": 529.1875,
+    "riseAnim": "tf-fade",
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      null,
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Resend verification email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      }
+    ]
+  },
+  "admin-login_390_reduced": {
+    "path": "/admin",
+    "finalUrl": "/admin",
+    "errors": [],
+    "h1": "Sign in to TopFarms admin",
+    "h1Bottom": 322,
+    "fieldTop": 370,
+    "riseAnim": null,
+    "nz": false,
+    "focus": [
+      {
+        "tag": "A",
+        "text": "TopFarms.",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "email",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "INPUT",
+        "text": "password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Show password",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign in",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Forgot password?",
+        "outline": true,
+        "boxShadow": false
+      },
+      {
+        "tag": "A",
+        "text": "Back to main site",
+        "outline": true,
+        "boxShadow": false
+      },
+      null
+    ]
+  }
+}

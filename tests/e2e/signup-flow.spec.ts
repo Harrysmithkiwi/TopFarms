@@ -34,7 +34,7 @@ test('signup creates an account through the real UI (handle_new_user path)', asy
   testInfo.annotations.push({ type: 'test-user-email', description: email })
 
   await page.goto('/signup')
-  await page.getByRole('button', { name: /Seeker Find farm work/ }).click()
+  await page.getByRole('button', { name: /^Seeker/ }).click()
   await page.getByRole('textbox', { name: /email/i }).fill(email)
   await page.getByRole('textbox', { name: /^password/i }).fill(`E2e!${Date.now()}aB`)
   await page.getByRole('checkbox', { name: /I agree to the Terms/ }).check()

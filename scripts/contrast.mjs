@@ -103,6 +103,10 @@ const PAIRS = [
   ['text', 'straw', 'info', 'ink focus ring on straw'],
   ['divider', 'bg', 'info', 'divider on cream — dividers only, never an input edge'],
   ['border', 'bg', 'info', 'input edge on cream'],
+  // Wave 1 (Auth, 2026-12-10): the selected employer door and the inline auth errors.
+  ['brand', 'brand-50', 'info', 'icon on the brand-50 tint (ForgotPassword, VerifyEmail); the selected door uses ink'],
+  ['brand-hover', 'brand-50', 'info', 'RECORD: green text on brand-50 is 4.47, under 4.5, so no text there'],
+  ['danger-text-on-bg', 'bg', 'text', 'inline field and form errors on the cream ground'],
 ]
 
 const rows = []

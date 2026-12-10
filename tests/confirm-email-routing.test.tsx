@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, waitFor, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { ConfirmEmail } from '@/pages/auth/ConfirmEmail'
 
@@ -146,5 +147,112 @@ describe('ConfirmEmail — failure states', () => {
 
     await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
     expect(mocks.verifyOtp).not.toHaveBeenCalled()
+  })
+})
+
+// W1-confirm-02 — the resend sent the wrong kind of email.
+//
+// The link-error state always called `resend({ type: 'signup' })`, whatever link had expired.
+// An expired email-change link therefore offered "Send a new verification email" and asked
+// GoTrue to re-send a SIGNUP confirmation for an address that already has an account. And
+// `resend` has no type for an invite or a magic link at all (ResendParams accepts only
+// 'signup' and 'email_change'), so those two were offering a button that could not work.
+// The resend type now comes from the link type, and a link with no resend path says so and
+// offers the way back instead.
+describe('ConfirmEmail — W1-confirm-02: the resend matches the link', () => {
+  it('an expired email_change link resends an email_change, not a signup', async () => {
+    const user = userEvent.setup()
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+    mocks.resend.mockResolvedValue({ error: null })
+
+    renderAt('/auth/confirm/email_change/stale')
+
+    const field = await screen.findByLabelText(/email address/i)
+    await user.type(field, 'new@example.com')
+    await user.click(screen.getByRole('button', { name: /send a new/i }))
+
+    await waitFor(() =>
+      expect(mocks.resend).toHaveBeenCalledWith({
+        type: 'email_change',
+        email: 'new@example.com',
+      }),
+    )
+  })
+
+  it('an expired signup link still resends a signup', async () => {
+    const user = userEvent.setup()
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+    mocks.resend.mockResolvedValue({ error: null })
+
+    renderAt('/auth/confirm/signup/stale')
+
+    await user.type(await screen.findByLabelText(/email address/i), 'me@example.com')
+    await user.click(screen.getByRole('button', { name: /send a new verification email/i }))
+
+    await waitFor(() =>
+      expect(mocks.resend).toHaveBeenCalledWith({ type: 'signup', email: 'me@example.com' }),
+    )
+  })
+
+  it('an expired invite offers no resend, only the way back to login', async () => {
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+
+    renderAt('/auth/confirm/invite/stale')
+
+    await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
+    expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /send a new/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/login')
+    // It must not promise an email it cannot send.
+    expect(screen.queryByText(/we will send a fresh one/i)).not.toBeInTheDocument()
+  })
+
+  it('an expired magic link offers no resend either', async () => {
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+
+    renderAt('/auth/confirm/magiclink/stale')
+
+    await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /send a new/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to login/i })).toBeInTheDocument()
+  })
+
+  it('an unknown type offers no resend', async () => {
+    renderAt('/auth/confirm/bogus/abc123')
+
+    await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /send a new/i })).not.toBeInTheDocument()
+  })
+})
+
+// W1-confirm-03 and W1-confirm-04.
+describe('ConfirmEmail — the states a person can land in', () => {
+  it('announces the wait while the token is being exchanged', async () => {
+    mocks.verifyOtp.mockReturnValue(new Promise(() => {}))
+
+    renderAt('/auth/confirm/signup/abc123')
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent(/verify/i)
+    // Three dots are not an ellipsis, in the region or in the page's own title.
+    expect(status.textContent).not.toMatch(/\.\.\./)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toMatch(/\.\.\./)
+  })
+
+  it('does not ask the browser to spellcheck an email address', async () => {
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+
+    renderAt('/auth/confirm/signup/stale')
+
+    const field = await screen.findByLabelText(/email address/i)
+    expect(field).toHaveAttribute('spellcheck', 'false')
+  })
+
+  it('sets its own document title', async () => {
+    mocks.verifyOtp.mockResolvedValue(EXPIRED)
+
+    renderAt('/auth/confirm/signup/stale')
+
+    await waitFor(() => expect(document.title).toMatch(/confirm|email/i))
   })
 })

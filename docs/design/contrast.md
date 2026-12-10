@@ -52,5 +52,8 @@ Rows marked `n/a (not text)` are fills/borders recorded for the audit trail — 
 | `text` #12241a | `straw` #f0d679 | 11.29 | — | n/a (not text) | ink focus ring on straw |
 | `divider` #dfdccf | `bg` #faf8f1 | 1.29 | — | n/a (not text) | divider on cream — dividers only, never an input edge |
 | `border` #e5e8e2 | `bg` #faf8f1 | 1.16 | — | n/a (not text) | input edge on cream |
+| `brand` #15803d | `brand-50` #e8f5ec | 4.47 | — | n/a (not text) | icon on the brand-50 tint (ForgotPassword, VerifyEmail); the selected door uses ink |
+| `brand-hover` #15803d | `brand-50` #e8f5ec | 4.47 | — | n/a (not text) | RECORD: green text on brand-50 is 4.47, under 4.5, so no text there |
+| `danger-text-on-bg` #991b1b | `bg` #faf8f1 | 7.82 | 4.5 | PASS | inline field and form errors on the cream ground |
 
 Text pairs failing: 0

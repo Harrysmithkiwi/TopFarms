@@ -122,8 +122,11 @@ test.describe('password recovery routing (Phase 5.0e)', () => {
     // Either the form or the expired-link surface is acceptable — a stub token
     // cannot establish a session. What must NOT happen is silently staying on
     // the landing page with the token spent.
+    // Wave 1 ticket 06 reworded two of the three: the waiting state is now "Verifying your
+    // reset link" and the form's title is "Set new password". UNVERIFIED — Playwright cannot
+    // be run from the implementing session.
     await expect(
-      page.getByText(/Verifying reset link|Set a new password|Link expired/i).first(),
+      page.getByText(/Verifying your reset link|Set new password|Link expired/i).first(),
     ).toBeVisible({ timeout: 10_000 })
   })
 

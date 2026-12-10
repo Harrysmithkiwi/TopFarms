@@ -136,3 +136,11 @@ Standing authorisation for Phases 2, 3 and 4, recorded before any Phase 2 work.
   commit nothing; the wave commits once). `ready-for-agent` labels live in file frontmatter
   only.
 - **Remote Control:** every closing message stands alone.
+
+## P2-1 NZ positioning (operator, 2026-12-09)
+
+Neutralise New Zealand-specific brand positioning in product copy: the auth panel, sign-up,
+public pages, meta descriptions and email ("New Zealand's agriculture job marketplace",
+"NZ regions covered", "NZ-only site"). Facts a user needs to act stay where they are needed:
+the region list, NZBN, visa and immigration terms. `docs/PRODUCT.md`'s market description is
+unchanged.

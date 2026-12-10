@@ -27,7 +27,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'font-body text-text placeholder:text-text-subtle bg-surface-2 min-h-[44px] w-full rounded-8 border-[1.5px] px-3 py-2 text-[15px]',
+          'font-body text-text placeholder:text-text-subtle bg-surface min-h-11.5 w-full rounded-8 border px-3 py-2 text-[15px]',
           'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
           'transition-colors duration-150',
           error ? 'border-danger focus:border-danger' : 'border-border focus:border-brand',
@@ -43,14 +43,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <Label.Root
             htmlFor={inputId}
-            className="font-body text-text mb-1 block text-[13px] font-medium"
+            className="font-body text-text mb-1 block text-sm font-medium"
           >
             {label}
             {/* aria-hidden: `required` on the input already announces the field as required.
                 Rendering the marker here is what keeps the glyph and the attribute from drifting —
                 before this, seven fields were labelled "… *" and none of them set required. */}
             {required && (
-              <span className="text-danger ml-0.5" aria-hidden="true">
+              <span className="text-danger-text-on-bg ml-0.5" aria-hidden="true">
                 *
               </span>
             )}
@@ -65,7 +65,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           inputEl
         )}
         {error && (
-          <p id={errorId} className="text-danger font-body mt-1 text-[12px]">
+          <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-[12px]">
             {error}
           </p>
         )}

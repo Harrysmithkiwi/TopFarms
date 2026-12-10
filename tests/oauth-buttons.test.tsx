@@ -5,6 +5,7 @@ import { Login } from '@/pages/auth/Login'
 import { SignUp } from '@/pages/auth/SignUp'
 
 const mockSignInWithOAuth = vi.fn().mockResolvedValue(undefined)
+const mockSignIn = vi.fn().mockResolvedValue({ error: null })
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -23,7 +24,7 @@ vi.mock('@/hooks/useAuth', () => ({
     loading: false,
     signInWithOAuth: mockSignInWithOAuth,
     signUpWithRole: vi.fn().mockResolvedValue({ error: null }),
-    signIn: vi.fn().mockResolvedValue({ error: null }),
+    signIn: mockSignIn,
     signOut: vi.fn(),
     resetPassword: vi.fn(),
     updatePassword: vi.fn(),
@@ -38,7 +39,7 @@ describe('OAuth Buttons', () => {
         <Login />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('button', { name: /sign in with google/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument()
   })
 
   // INVERTED 2026-08-17. These three asserted the Facebook button rendered and called
@@ -57,13 +58,27 @@ describe('OAuth Buttons', () => {
     expect(screen.queryByRole('button', { name: /facebook/i })).not.toBeInTheDocument()
   })
 
+  // W1-signup-11. Both pages said "Sign in with Google" — on the sign-up page that named
+  // the wrong action, and the same provider button now carries the same label on both.
   it('SignUp page renders Google OAuth button', () => {
     render(
       <MemoryRouter>
         <SignUp />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('button', { name: /sign in with google/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /sign in with google/i })).not.toBeInTheDocument()
+  })
+
+  it('SignUp Google button says it is connecting while it works', async () => {
+    mockSignInWithOAuth.mockImplementationOnce(() => new Promise(() => {}))
+    render(
+      <MemoryRouter>
+        <SignUp />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }))
+    expect(await screen.findByRole('button', { name: /connecting to google…/i })).toBeDisabled()
   })
 
   it('SignUp page does not offer Facebook — the provider is not enabled', () => {
@@ -82,8 +97,50 @@ describe('OAuth Buttons', () => {
         <Login />
       </MemoryRouter>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }))
     expect(mockSignInWithOAuth).toHaveBeenCalledWith('google')
+  })
+
+  // W1-login-15. The button used to go dim and say nothing while the OAuth redirect was
+  // being negotiated, so a slow connection looked like a dead button.
+  it('Google button says it is connecting while it works', async () => {
+    mockSignInWithOAuth.mockImplementationOnce(() => new Promise(() => {}))
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }))
+    expect(await screen.findByRole('button', { name: /connecting to google…/i })).toBeDisabled()
+  })
+
+  // W1-login-14. `toast.error(result.error.message)` put GoTrue's own wording in a toast that
+  // left the screen. The message now sits beside the form, and the raw string never shows.
+  it('a failed login shows a plain inline message, not the raw error', async () => {
+    mockSignIn.mockResolvedValueOnce({ error: { message: 'Invalid login credentials' } })
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    )
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'someone@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
+    fireEvent.click(screen.getByRole('button', { name: /^log in$/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).not.toHaveTextContent(/invalid login credentials/i)
+    expect(alert).toHaveTextContent(/reset/i)
+  })
+
+  it('shows no inline error before anything has failed', () => {
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('no OAuth control anywhere asks for a provider other than google', () => {

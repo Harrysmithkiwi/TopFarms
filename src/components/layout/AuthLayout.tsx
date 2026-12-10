@@ -1,89 +1,131 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { IconLeaf } from '@/components/landing/LandingIcons'
+
+// Concept C's "door, continued" (design-lab/src/SignUpC.tsx), ported into the one layout all
+// seven auth routes share. You walked through a door to get here; half the screen keeps that
+// door's colour and its promise, half is the form. On a phone it is a strip on top.
+// No country positioning (P2-1); tests/auth-layout.test.tsx holds that out.
+
+export type AuthRole = 'seeker' | 'employer'
+
+/** The leaf lockup that links home. Shared with the admin sign-in, which had no mark. */
+export function Wordmark() {
+  return (
+    <Link
+      to="/"
+      aria-label="TopFarms home"
+      className="inline-flex min-h-11 items-center gap-1.5 self-start text-xl font-bold tracking-tight"
+    >
+      <IconLeaf className="text-brand-accent h-5 w-5" />
+      <span>
+        TopFarms<span className="text-brand-accent">.</span>
+      </span>
+    </Link>
+  )
+}
+
 interface AuthLayoutProps {
   children: React.ReactNode
   title?: string
   subtitle?: string
+  /** Continues the door the person came through. Sign-up and select-role pass it. */
+  role?: AuthRole | null
 }
 
-// v13 port, stage 3a (directive 1.17a). Restyled in place rather than wrapped in
-// PublicShell: auth is a deliberately chrome-less surface (no nav, no footer),
-// and this layout is shared by all seven auth routes -- porting only /login and
-// /signup would step between design eras inside one flow.
-// v13-shell carries the ink focus ring; v13-dark flips the ring to white on the
-// green panel. The "16 / 5 / Free" value points are a TF-003 truth-pass artefact
-// (they replaced fabricated 500+/2,000+ stats) and survive verbatim.
-//
-// Design-system sync row 3, 2026-08-25: Archivo is gone. This one className was the
-// entire Archivo fork — the "24 Archivo nodes on /signup" the audit measured are all
-// downstream of it, and no auth page has a heading of its own. The two display lines
-// take Newsreader 500 (the spec's display face, and both sit above its 20px floor);
-// everything else falls through to Inter. font-extrabold went with Archivo: Newsreader
-// is loaded at 400/500/600 and the spec sets display at 500, so extrabold would have
-// silently synthesised a weight that does not exist.
+/**
+ * Only k / promise / next / after come from concept C's DOOR. Its submit and other.label
+ * strings ("Create a profile", "Post a job" used as a switch) are near-miss action labels and
+ * stay behind. `next` is the real onboarding sequence in plain words: SeekerOnboarding's
+ * STEP_LABELS minus Complete, and EmployerOnboarding's minus Complete — Preview included,
+ * which concept C dropped.
+ */
+const DOOR = {
+  seeker: {
+    ground: 'bg-straw text-text [&_:focus-visible]:outline-text',
+    k: 'I’m looking for work',
+    promise: 'Build your profile now and apply the day a farm posts.',
+    next: [
+      'The farm work you want',
+      'Your experience',
+      'Qualifications',
+      'Skills',
+      'Your situation: house, family, dogs',
+      'Visa',
+    ],
+    after: 'Then farms that post a job that fits can see you.',
+  },
+  employer: {
+    ground: 'bg-brand-900 text-white [&_:focus-visible]:outline-white',
+    k: 'I’m looking for staff',
+    promise: 'Post the job free and meet people whose experience fits your farm.',
+    next: [
+      'Your type of farm',
+      'Farm details',
+      'How the farm runs',
+      'Accommodation',
+      'Verification',
+      'Pricing',
+      'Preview',
+    ],
+    after: 'Then post your first job. Listing is free.',
+  },
+} as const
 
-export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
+const NO_ROLE = {
+  ground: 'bg-bg text-text',
+  promise: 'The right people. The right farm.',
+} as const
+
+export function AuthLayout({ children, title, subtitle, role = null }: AuthLayoutProps) {
+  const d = role ? DOOR[role] : null
+  // The authored moment is one rise on mount (D5). The promise node is never remounted, so it
+  // rises once whatever happens to the role afterwards. The role-only copy rises only when a
+  // role was already known at mount: picking a role later swaps copy inside nodes that are
+  // already there, which is why both of them are mounted (and class-hidden) from the start.
+  const [roseWithRole] = useState(role !== null)
+  const riseWithRole = roseWithRole ? 'motion-rise' : ''
+
   return (
-    <div className="v13-shell bg-bg text-text flex min-h-screen [font-variant-numeric:tabular-nums]">
-      {/* Left panel: brand surface, hidden on mobile */}
-      <div className="v13-dark bg-brand-900 relative hidden flex-col justify-between overflow-hidden p-12 md:flex md:w-1/2 lg:w-3/5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-50 [background:repeating-linear-gradient(96deg,rgba(255,255,255,.035)_0_1px,transparent_1px_54px)]"
-        />
-        <div className="relative z-10">
-          <span className="text-2xl font-bold tracking-tight text-white">
-            TopFarms<span className="text-brand-lite">.</span>
-          </span>
-        </div>
+    <div
+      data-role={role ?? 'none'}
+      className="bg-bg text-text flex min-h-screen flex-col [font-variant-numeric:tabular-nums] md:flex-row"
+    >
+      <aside
+        aria-label={d ? d.k : 'TopFarms'}
+        className={`flex flex-col gap-7 px-5 pt-4 pb-7 transition-[background-color,color] duration-[240ms] ease-out md:w-1/2 md:justify-between md:p-12 ${d ? d.ground : NO_ROLE.ground}`}
+      >
+        <Wordmark />
 
-        <div className="relative z-10">
-          <h2 className="font-serif mb-5 text-4xl leading-[1.05] font-medium tracking-[-.02em] text-white lg:text-5xl">
-            New Zealand's agriculture job marketplace
-          </h2>
-          <p className="max-w-[52ch] text-lg text-white/80">
-            Connecting farm employers with skilled workers across all 16 regions. Job type,
-            roster, stock class, visa type and housing, all in one place.
+        <div className="grid max-w-[34rem] gap-4">
+          <p className={`text-base font-bold ${d ? '' : 'hidden'} ${riseWithRole}`}>{d?.k}</p>
+          <p className="motion-rise font-display text-3xl leading-[1.02] font-black tracking-[-0.03em] text-balance md:text-[clamp(30px,3.6vw,52px)]" style={{ animationDelay: '80ms' }}>
+            {d ? d.promise : NO_ROLE.promise}
           </p>
-        </div>
-
-        {/* Honest value points. Replaced fabricated stats in the TF-003 truth pass. */}
-        <div className="relative z-10 flex gap-10">
-          <div>
-            <p className="text-brand-lite text-3xl font-extrabold tracking-[-.03em]">16</p>
-            <p className="mt-1 text-sm text-white/80">NZ regions covered</p>
-          </div>
-          <div>
-            <p className="text-brand-lite text-3xl font-extrabold tracking-[-.03em]">5</p>
-            <p className="mt-1 text-sm text-white/80">Farm sectors</p>
-          </div>
-          <div>
-            <p className="text-brand-lite text-3xl font-extrabold tracking-[-.03em]">Free</p>
-            <p className="mt-1 text-sm text-white/80">To join as a worker</p>
+          {/* The phone strip is the wordmark, the k line and the promise only, so the form's
+              first field stays above the fold. */}
+          <div
+            className={`mt-3 border-t-2 border-current pt-5 ${d ? 'hidden md:block' : 'hidden'} ${riseWithRole}`}
+            style={{ animationDelay: '160ms' }}
+          >
+            <p className="text-base font-bold">What you&rsquo;ll add next</p>
+            <ol className="mt-3 grid list-decimal gap-1.5 pl-6 text-base font-medium">
+              {d?.next.map((n) => <li key={n}>{n}</li>)}
+            </ol>
+            <p className="mt-3.5 text-base font-bold text-pretty">{d?.after}</p>
           </div>
         </div>
-      </div>
+      </aside>
 
-      {/* Right panel: form area */}
-      <div className="bg-bg flex flex-1 flex-col items-center justify-center px-6 py-12">
-        {/* <main>, not a div: this layout has no shell around it, so /login and
-            /signup had no main landmark at all — nothing for a screen-reader
-            user to skip to. DashboardLayout and AdminLayout both provide one. */}
+      {/* <main>, not a div: this layout has no shell around it, so /login and /signup had no
+          main landmark at all. DashboardLayout and AdminLayout both provide one. */}
+      {/* Top-aligned under the strip on a phone so the first field stays above the fold;
+          centred beside the door on a wide screen. */}
+      <div className="flex flex-1 flex-col items-center px-6 py-10 md:justify-center md:py-12">
         <main className="w-full max-w-md">
-          <div className="mb-8 text-center md:hidden">
-            <span className="text-3xl font-bold tracking-tight">
-              {/* brand-hover, not brand. The lockup in Brand_and_Design.md puts the full
-                  stop on the accent green #16A34A, but this one is a text glyph and #16A34A
-                  is 3.30:1 on white — scripts/contrast.mjs rejected it by name. Same ruling
-                  as the five spec values that lost to the shipped ones: contrast wins.
-                  #15803D is 5.02:1 and the same hue. */}
-              TopFarms<span className="text-brand-hover">.</span>
-            </span>
-          </div>
-
           {(title || subtitle) && (
             <div className="mb-7">
-              {title && (
-                <h1 className="font-serif mb-2 text-2xl font-medium tracking-[-.01em]">{title}</h1>
-              )}
+              {title && <h1 className="font-display mb-2 text-3xl font-black tracking-[-0.03em]">{title}</h1>}
               {subtitle && <p className="text-text-muted text-base">{subtitle}</p>}
             </div>
           )}
