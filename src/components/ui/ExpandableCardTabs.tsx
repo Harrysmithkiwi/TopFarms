@@ -16,6 +16,14 @@ interface ExpandableCardTabsProps {
   isLoggedIn: boolean
   appliedStatus: ApplicationStatus | null
   onApply: (coverNote: string) => Promise<void>
+  /**
+   * Who is reading this. Same gate, same default, same reason as
+   * `MatchBreakdown` — v11-DIRECTIVE §1.4 permits the number for employers and
+   * forbids it for workers, and this card is the seeker-facing sibling of that
+   * breakdown. 'worker' is the default so a call site that forgets to say gets
+   * the safe one; the number has to be asked for.
+   */
+  audience?: 'worker' | 'employer'
 }
 
 export function ExpandableCardTabs({
@@ -25,7 +33,9 @@ export function ExpandableCardTabs({
   isLoggedIn,
   appliedStatus,
   onApply,
+  audience = 'worker',
 }: ExpandableCardTabsProps) {
+  const showNumbers = audience === 'employer'
   // Apply tab is hidden only when an ACTIVE application exists.
   // Terminal statuses (declined / withdrawn / hired) re-enable the Apply tab — re-apply allowed.
   const hasActiveApplication = appliedStatus !== null && ACTIVE_STATUSES.includes(appliedStatus)
@@ -53,9 +63,19 @@ export function ExpandableCardTabs({
     }
   }
 
-  // Top 3 strongest dimensions for simplified My Match view
+  // Top 3 strongest dimensions for simplified My Match view.
+  //
+  // Only the numeric entries are dimensions. `breakdown` also carries the
+  // `gates` and `_meta` objects, and because the column is jsonb
+  // (001_initial_schema.sql:179) Postgres returns keys shortest-first, so those
+  // two arrive second and third — not last, where a hand-written fixture puts
+  // them. They survived the sort, because `b - a` on an object is NaN and
+  // SortCompare reads NaN as "equal": the worker got rows labelled `_meta` and
+  // `gates`, and the employer render threw on an object child.
   const dimensionEntries = matchBreakdown
-    ? Object.entries(matchBreakdown).sort(([, a], [, b]) => b - a)
+    ? Object.entries(matchBreakdown)
+        .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+        .sort(([, a], [, b]) => b - a)
     : []
   const maxScores: Record<string, number> = {
     shed_type: 25,
@@ -147,9 +167,11 @@ export function ExpandableCardTabs({
                     }}
                   />
                 </div>
-                <span className="font-body text-text-subtle w-10 text-right text-[12px]">
-                  {score}/{maxScores[dim] ?? 25}
-                </span>
+                {showNumbers && (
+                  <span className="font-body text-text-subtle w-10 text-right text-[12px]">
+                    {score}/{maxScores[dim] ?? 25}
+                  </span>
+                )}
               </div>
             ))}
             <Link

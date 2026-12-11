@@ -24,6 +24,7 @@ import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { SavedTabs } from '@/components/ui/SavedTabs'
+import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
@@ -163,7 +164,20 @@ export function SavedSearches() {
   const navigate = useNavigate()
   const [rows, setRows] = useState<SavedSearch[]>([])
   const [loading, setLoading] = useState(true)
-  /** Holds rows soft-deleted client-side; restored on Undo. Keyed by id. */
+  /**
+   * A failed load used to fire a toast and fall through to the empty state,
+   * telling the seeker their saved searches do not exist (W4-search-01). The
+   * inline ErrorState replaces that toast — one error idiom, and it keeps
+   * loading, empty and failed distinct (ErrorState.tsx:13-16).
+   *
+   * There is no unauthorised branch here on purpose: the route is wrapped in
+   * ProtectedRoute requiredRole="seeker", which holds on loading and redirects
+   * a sessionless visitor to /login (ProtectedRoute.tsx:24-35), so these
+   * children never render without a session.
+   */
+  const [loadError, setLoadError] = useState(false)
+  /** Bumped by Retry to re-run the load effect. */
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   useEffect(() => {
     if (!session?.user?.id) {
@@ -179,7 +193,7 @@ export function SavedSearches() {
         .order('created_at', { ascending: false })
       if (cancelled) return
       if (error) {
-        toast.error('Could not load saved searches')
+        setLoadError(true)
         setLoading(false)
         return
       }
@@ -189,7 +203,15 @@ export function SavedSearches() {
     return () => {
       cancelled = true
     }
-  }, [session?.user?.id])
+  }, [session?.user?.id, reloadNonce])
+
+  // Clearing the error without setting loading back to true would flash the
+  // empty copy through the refetch — the W4-dash-01 shape.
+  const handleRetry = useCallback(() => {
+    setLoadError(false)
+    setLoading(true)
+    setReloadNonce((n) => n + 1)
+  }, [])
 
   const handleLoad = useCallback(
     (params: string) => {
@@ -292,7 +314,11 @@ export function SavedSearches() {
           </div>
         )}
 
-        {!loading && rows.length === 0 && (
+        {!loading && loadError && (
+          <ErrorState message="We couldn't load your saved searches" onRetry={handleRetry} />
+        )}
+
+        {!loading && !loadError && rows.length === 0 && (
           <div
             className="rounded-12 p-12 text-center bg-surface-2"
           >
@@ -305,12 +331,12 @@ export function SavedSearches() {
               Save your filters on the job search page to come back to them later.
             </p>
             <Link to="/jobs" className="font-body text-brand-hover text-sm font-semibold hover:underline">
-              Browse jobs
+              Find work
             </Link>
           </div>
         )}
 
-        {!loading && rows.length > 0 && (
+        {!loading && !loadError && rows.length > 0 && (
           <div className="space-y-3">
             {rows.map((row) => (
               <SavedSearchRow
