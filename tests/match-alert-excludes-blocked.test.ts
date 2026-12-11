@@ -68,7 +68,7 @@ describe('C5 — the email shows what they asked for', () => {
   it('fetches and renders the terms', () => {
     expect(FN).toMatch(/role_type_pref, contract_type_pref/)
     expect(FN).toMatch(/terms: string/)
-    expect(FN).toMatch(/\$\{m\.terms\}/)
+    expect(FN).toMatch(/\$\{escapeHtml\(m\.terms\)\}/) // escaped at the sink (W7-shell-07)
   })
 
   it('shows the words the posts use, not the DB tokens', () => {

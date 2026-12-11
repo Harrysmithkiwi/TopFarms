@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as jose from 'https://esm.sh/jose@5'
+import { ensureFooter } from './footer.ts'
 
 // lead-draft-email — Lane-A outreach loop (Admin Portal v2 stretch #1).
 //
@@ -21,6 +22,15 @@ import * as jose from 'https://esm.sh/jose@5'
 const DRAFT_MODEL = 'claude-sonnet-4-6' // voice-critical, low volume — same as Lane B
 const DRAFT_TEMPERATURE = 1.0
 const appUrl = () => Deno.env.get('APP_URL') ?? 'https://topfarms.co.nz'
+
+// UEMA 2007 ss 10-11 — the one copy of the mandated footer (W7-lead-draft-01).
+// Rule 11 of SYSTEM_PROMPT interpolates these two lines, and ensureFooter() puts
+// them on the stored body, so neither a dropped model line nor the template
+// fallback can ship a draft without sender identification and an opt-out.
+const UEMA_FOOTER_LINES = [
+  'Harry Smith · TopFarms · hello@topfarms.co.nz · topfarms.co.nz',
+  'Not interested? Reply "no thanks" and I won\'t contact you again.',
+] as const
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,8 +59,8 @@ const SYSTEM_PROMPT = [
   '11. LEGAL — NON-NEGOTIABLE. This is a commercial electronic message under the NZ Unsolicited',
   '    Electronic Messages Act 2007 (no B2B or low-volume exemption). After the "Harry" sign-off you',
   '    MUST end with exactly these two lines, verbatim, on their own lines:',
-  '      Harry Smith · TopFarms · hello@topfarms.co.nz · topfarms.co.nz',
-  '      Not interested? Reply "no thanks" and I won\'t contact you again.',
+  `      ${UEMA_FOOTER_LINES[0]}`,
+  `      ${UEMA_FOOTER_LINES[1]}`,
   '    Sender identification and a working unsubscribe are required in EVERY message. Never omit,',
   '    reword or "improve" them, and never move them above the sign-off.',
   '',
@@ -106,7 +116,6 @@ function templateDraft(l: LeadRow): { subject: string; body: string } {
       'Worth a go?',
       '',
       'Harry',
-      'topfarms.co.nz',
     ].join('\n'),
   }
 }
@@ -243,7 +252,9 @@ Deno.serve(async (req) => {
   }
 
   const draft = await draftWithClaude(lead as LeadRow)
-  const emailJson = { subject: draft.subject, body: draft.body }
+  // One chokepoint for every path out of draftWithClaude: the model's own output
+  // and all four template fallbacks.
+  const emailJson = { subject: draft.subject, body: ensureFooter(draft.body, UEMA_FOOTER_LINES) }
   const { error: upErr } = await db
     .from('leads')
     .update({ drafted_email: emailJson, draft_model: draft.model })
