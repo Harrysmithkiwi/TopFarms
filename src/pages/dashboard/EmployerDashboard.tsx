@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Plus, AlertCircle, Wheat, Pin } from 'lucide-react'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useVerifications } from '@/hooks/useVerifications'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import type { JobListing, JobStatus } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { SectionSkeleton } from '@/components/ui/Skeleton'
@@ -70,6 +71,10 @@ export function EmployerDashboard() {
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null)
+  // Same overlay contract as MarkFilledModal below: dialog semantics in the
+  // markup, keyboard contract in the shared hook.
+  const archiveDialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(archiveDialogRef, confirmArchiveId !== null)
 
   const [markFilledJobId, setMarkFilledJobId] = useState<string | null>(null)
   const [isMarkFilledOpen, setIsMarkFilledOpen] = useState(false)
@@ -378,7 +383,7 @@ export function EmployerDashboard() {
                 )}
               >
                 <Plus className="h-4 w-4" />
-                Post a Job
+                Post a job
               </Link>
             </div>
 
@@ -537,7 +542,7 @@ export function EmployerDashboard() {
                     )}
                   >
                     <Plus className="h-4 w-4" />
-                    Post Your First Job
+                    Post a job
                   </Link>
                 </Card>
               ) : filteredJobs.filter((j) => j.status !== 'draft').length === 0 &&
@@ -635,12 +640,22 @@ export function EmployerDashboard() {
             onClick={() => setConfirmArchiveId(null)}
             aria-hidden="true"
           />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="archive-confirm-heading"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          >
             <div
+              ref={archiveDialogRef}
               className="bg-surface border-border w-full max-w-sm rounded-16 border-[1.5px] p-6 shadow-xl"
               onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setConfirmArchiveId(null)
+              }}
             >
               <h3
+                id="archive-confirm-heading"
                 className="font-body mb-2 text-[16px] font-bold"
                 style={{ color: 'var(--color-text)' }}
               >

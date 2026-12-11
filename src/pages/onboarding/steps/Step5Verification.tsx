@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Building2, Camera, FileText, type LucideIcon, Mail, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -68,6 +69,10 @@ function VerificationCard({
 }
 
 export function Step5Verification({ onComplete, onBack }: Step5Props) {
+  // The three verification routes already exist and are not gated on onboarding
+  // being finished (legacyRoutes.tsx:303-315); onboarding_step is persisted per
+  // step, so the wizard resumes here.
+  const navigate = useNavigate()
   const [showPhoneInput, setShowPhoneInput] = useState(false)
   const [phoneNumber, setPhoneNumber] = useState('')
 
@@ -121,21 +126,21 @@ export function Step5Verification({ onComplete, onBack }: Step5Props) {
           icon={Building2}
           title="NZBN"
           description="Verify with your New Zealand Business Number for full employer verification"
-          onStart={() => {}}
+          onStart={() => navigate('/dashboard/employer/verification')}
         />
 
         <VerificationCard
           icon={FileText}
           title="Documents"
           description="Upload farm ownership documents or lease agreement"
-          onStart={() => {}}
+          onStart={() => navigate('/dashboard/employer/verification/documents')}
         />
 
         <VerificationCard
           icon={Camera}
           title="Farm Photos"
           description="Upload photos of your farm to build authenticity with candidates"
-          onStart={() => {}}
+          onStart={() => navigate('/dashboard/employer/verification/photos')}
         />
       </div>
 

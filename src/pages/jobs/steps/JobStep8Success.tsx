@@ -112,7 +112,7 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
           to="/jobs/new"
           className="font-body border-border text-text-muted hover:border-border-strong flex w-full items-center justify-center gap-2 rounded-8 border px-6 py-3 text-[14px] font-bold transition-all duration-200"
         >
-          Post another job
+          Post a job
         </Link>
 
         <Link

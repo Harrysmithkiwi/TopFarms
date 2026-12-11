@@ -95,8 +95,7 @@ export function PlacementFeeModal({
             {/* Fee tier badge + fee amount */}
             <div className="space-y-2">
               <span
-                className="font-body inline-block rounded-full px-2 py-1 text-[11px] font-semibold tracking-wide uppercase"
-                style={{ backgroundColor: 'rgba(245,158,11,0.1)', color: 'var(--color-warn)' }}
+                className="font-body bg-warn-bg text-warn-text-on-bg inline-block rounded-full px-2 py-1 text-[11px] font-semibold tracking-wide uppercase"
               >
                 {feeTierLabel}
               </span>
