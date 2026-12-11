@@ -176,3 +176,10 @@ Harry, in chat (relayed by the landing-page session): "Yeah let's go with all of
 2. **Fixed-term:** the Terms say "fixed-term roles (listed as 'Fixed term / contract')", matching `src/lib/constants.ts:68`. The FAQ's "no subscriptions, no contracts" stays.
 3. **Remedy:** replacement first: rematch and relist free, with no fee for the replacement. If no replacement is shortlisted within 60 days, the original fee becomes a credit against the employer's next placement fee. No cash refund, except where the law requires otherwise.
 4. **Exclusions:** the guarantee does not apply if the invoice is not paid within 14 days, if the role is made redundant, restructured or materially changed, or if the employer ends the employment for reasons other than performance or conduct.
+
+## P3-5 · GST confirmed; seeker test account (2026-12-11)
+
+Harry, in chat: "Yes gst registered and also you can create a test account for us".
+
+1. **GST:** TopFarms is GST-registered. P3-4 §1 stands without its "Harry to confirm" caveat.
+2. **Seeker test account:** created on prod through the real signup endpoint (role `seeker`), email confirmed by one `UPDATE`. User id and email recorded in `.env` only, display name "E2E test seeker". Password generated and written only to `.env` (`E2E_SEEKER_*`); password login verified (200). The old `E2E_SEEKER_*` values, which are an employer, are kept as `E2E_OLD_SEEKER_IS_EMPLOYER_*`. Seeker onboarding is NOT done: Wave 3 drives it through the app on `localhost:4173`, saving a storageState before onboarding. Never run the Playwright setup project. Delete this account after Phase 3, asking Harry first.

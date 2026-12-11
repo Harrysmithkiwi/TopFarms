@@ -2,7 +2,7 @@
 
 **Status:** ruled (DECISIONS P3-4). Wave 2 applies it; nothing on the live pages has changed yet.
 **Source of truth for the facts:** `src/pages/Pricing.tsx:27-66` and its FAQ (pricing v3), as amended by P3-4.
-**To confirm (Harry):** that TopFarms is GST-registered. The "+ GST" wording below assumes it is.
+**GST:** TopFarms is GST-registered (Harry, 2026-12-11), so the "+ GST" wording below stands.
 
 ## Terms of Service: replace §5 (`src/pages/legal/Terms.tsx:61-69`)
 
