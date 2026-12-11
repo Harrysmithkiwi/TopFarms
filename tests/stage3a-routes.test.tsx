@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { AudienceProvider } from '@/contexts/AudienceContext'
 import { Pricing } from '@/pages/Pricing'
 import { ForEmployers } from '@/pages/ForEmployers'
 import { NotFound } from '@/pages/NotFound'
 import { LegalLayout } from '@/pages/legal/LegalLayout'
+import { usePageMeta } from '@/lib/usePageMeta'
 
 // v13 stage 3a. Pins the decisions in directive 1.17 so a later pass cannot
 // quietly undo them.
@@ -74,7 +75,7 @@ describe('stage 3a: /pricing is one route, two audience views (1.17c)', () => {
     // Directive 1.19 retired the ladder: listings are free and unlimited, so the
     // table is now the three facts that are actually true.
     expect(screen.getByText('Free')).toBeInTheDocument()
-    expect(screen.getByText('$200-800')).toBeInTheDocument()
+    expect(screen.getByText('$200–800')).toHaveTextContent('$200–800 + GST')
     expect(screen.getByText('Included')).toBeInTheDocument()
     // The retired listing prices must not reappear anywhere on the page.
     expect(screen.queryByText('$100')).not.toBeInTheDocument()
@@ -113,8 +114,25 @@ describe('stage 3a: NotFound keeps the 404-vs-error split (1.17f)', () => {
     renderRouted(<NotFound />)
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(screen.getByText(/© 2026 TopFarms/)).toBeInTheDocument()
-    expect(screen.getByText("This paddock's empty")).toBeInTheDocument()
+    expect(screen.getByText('This paddock’s empty')).toBeInTheDocument()
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
+  })
+
+  // Wave 2 ticket 01: the 404 is the one page a lost visitor is guaranteed to see, so it
+  // speaks the sanctioned labels and carries no NZ positioning.
+  it('offers Find work and Go home, and says nothing about New Zealand', () => {
+    const { container } = renderRouted(<NotFound />)
+    const section = screen.getByRole('heading', { level: 1 }).parentElement!
+    expect(within(section).getByText('Find work')).toHaveAttribute('href', '/jobs')
+    expect(within(section).getByText('Go home')).toHaveAttribute('href', '/')
+    expect(within(section).queryByText('Open roles')).not.toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/New Zealand|NZ\b/)
+    // usePageMeta is mocked at the top of this file, so the declared description is the
+    // only seam here. The rendered value is covered where the hook is real.
+    expect(usePageMeta).toHaveBeenCalledWith(
+      'Page not found | TopFarms',
+      'TopFarms, farm jobs and farm staff.',
+    )
   })
 })
 

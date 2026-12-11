@@ -23,22 +23,31 @@ export function Breadcrumb({ items, onSave, onShare, className, ...props }: Brea
       )}
       {...props}
     >
-      <ol className="flex items-center gap-2">
+      {/* min-w-0 all the way down, or truncate on the last label does nothing: a flex item's
+          default min-width is auto, so the job title pushes the Save/Share buttons off a
+          phone instead of being clipped. */}
+      <ol className="flex min-w-0 items-center gap-2">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
 
           return (
-            <li key={index} className="flex items-center gap-2">
+            <li key={index} className={cn('flex items-center gap-2', isLast && 'min-w-0')}>
               {index > 0 && (
-                <ChevronRight size={14} className="text-text-subtle" aria-hidden="true" />
+                <ChevronRight
+                  size={14}
+                  className="text-text-subtle flex-shrink-0"
+                  aria-hidden="true"
+                />
               )}
               {isLast || !item.href ? (
-                <span className="font-body text-text text-[13px] font-medium">{item.label}</span>
+                <span className="font-body text-text min-w-0 truncate text-[13px] font-medium">
+                  {item.label}
+                </span>
               ) : (
                 <a
                   href={item.href}
                   className={cn(
-                    'font-body text-text-subtle hover:text-text rounded-8 text-[13px] hover:underline',
+                    'font-body text-text-subtle hover:text-text flex-shrink-0 rounded-8 text-[13px] hover:underline',
                     'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
                   )}
                 >
@@ -50,7 +59,7 @@ export function Breadcrumb({ items, onSave, onShare, className, ...props }: Brea
         })}
       </ol>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex flex-shrink-0 items-center gap-1">
         {onSave && (
           <button
             type="button"

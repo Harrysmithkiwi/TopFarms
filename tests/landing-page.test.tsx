@@ -115,6 +115,15 @@ describe('v12 landing — routes are real', () => {
 })
 
 describe('v12 landing — product rules carried forward from v11', () => {
+  // P2-1, Wave 2 ticket 01. The interim sweep: the eyebrow, the lede, the feature strip and
+  // the preview's region row all positioned the product as New Zealand-only. The region
+  // FILTER is a fact and stays; a country in the brand voice does not.
+  it('P2-1: carries no New Zealand positioning', () => {
+    const { container } = renderHome()
+    expect(container.textContent ?? '').not.toMatch(/New Zealand|NZ\b/)
+    expect(screen.getByText('Workers never pay')).toBeInTheDocument()
+  })
+
   it('1.4: never shows a worker a personal score', () => {
     const { container } = renderHome()
     // Any "87%" style figure on the marketing page would be a personal number.

@@ -29,7 +29,7 @@ test.describe('visitor (anonymous) marketplace', () => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
     await page.goto('/jobs')
-    await expect(page.getByRole('button', { name: 'Search Jobs' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Find work' })).toBeVisible()
     await expect(page.getByRole('checkbox', { name: 'Couples welcome' })).toBeVisible()
     expect(errors).toEqual([])
   })

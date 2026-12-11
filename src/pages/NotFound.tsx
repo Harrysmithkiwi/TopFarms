@@ -1,5 +1,6 @@
-import { Link, isRouteErrorResponse } from 'react-router'
+import { isRouteErrorResponse } from 'react-router'
 import { PublicShell } from '@/components/shell/PublicShell'
+import { Btn } from '@/components/landing/v12/V12Kit'
 import { usePageMeta } from '@/lib/usePageMeta'
 
 /**
@@ -25,33 +26,25 @@ export function NotFound({ error }: { error?: unknown } = {}) {
 
   usePageMeta(
     is404 ? 'Page not found | TopFarms' : 'Something went wrong | TopFarms',
-    'TopFarms, New Zealand agricultural jobs.',
+    'TopFarms, farm jobs and farm staff.',
   )
 
   return (
     <PublicShell>
       <section className="mx-auto flex max-w-[46ch] flex-col items-center px-5 py-20 text-center">
-        <h1 className="text-4xl font-extrabold tracking-[-.04em] md:text-5xl">
-          {is404 ? "This paddock's empty" : 'Something went wrong'}
+        <h1 className="text-4xl font-black tracking-[-0.03em] md:text-5xl">
+          {is404 ? 'This paddock\u2019s empty' : 'Something went wrong'}
         </h1>
         <p className="text-text-muted mt-4 text-base">
           {is404
-            ? "The page you're looking for doesn't exist or has moved."
+            ? 'The page you\u2019re looking for doesn\u2019t exist or has moved.'
             : 'An unexpected error occurred. Please try again. If it keeps happening, contact hello@topfarms.co.nz.'}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-          <Link
-            to="/"
-            className="bg-brand-hover hover:bg-brand-900 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white transition-colors"
-          >
+          <Btn to="/jobs">Find work</Btn>
+          <Btn to="/" variant="outline">
             Go home
-          </Link>
-          <Link
-            to="/jobs"
-            className="border-text hover:bg-text hover:text-bg inline-flex min-h-11 items-center rounded-full border-[1.5px] px-5 text-[15px] font-semibold transition-colors"
-          >
-            Open roles
-          </Link>
+          </Btn>
         </div>
       </section>
     </PublicShell>

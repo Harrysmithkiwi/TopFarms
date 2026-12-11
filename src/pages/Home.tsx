@@ -14,7 +14,7 @@ import { V12Roles } from '@/components/landing/v12/V12Roles'
 // draft.png (2026-08-24), brief-pinned.
 //
 // THESIS — Marketing and product are one material now. The comp's palette IS the portal
-// system (one green around #16A34A, Inter, near-white canvas), so a farmer sees the same
+// system (one green, Satoshi, the cream ground), so a farmer sees the same
 // world before and after signing up, and the hero can honestly preview the product in the
 // product's own tokens instead of illustrating around it.
 //

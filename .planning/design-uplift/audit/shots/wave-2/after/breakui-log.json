@@ -1,0 +1,173 @@
+[
+  {
+    "w": 390,
+    "errors": [],
+    "jobs": {
+      "overflow": false,
+      "found": "3 jobs found",
+      "hasLong": true,
+      "wide": []
+    },
+    "detail": {
+      "h1": "Senior Dairy Farm Assistant Herd Manager",
+      "h1Weight": "900",
+      "overflow": false,
+      "barH": 109,
+      "mainPadBottom": "144px",
+      "buttons": [
+        "Jobs",
+        "Unverified",
+        "Create a profile",
+        "Sign in",
+        "Create a profile"
+      ],
+      "salary": "$9,999,999",
+      "stickyCrumb": {
+        "navBottom": 61,
+        "crumbTop": null,
+        "crumbW": null
+      }
+    },
+    "pricing": [
+      {
+        "w": 442,
+        "sw": 440,
+        "overflow": false
+      },
+      {
+        "w": 442,
+        "sw": 440,
+        "overflow": false
+      },
+      {
+        "w": 442,
+        "sw": 440,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      },
+      {
+        "w": 359,
+        "sw": 359,
+        "overflow": false
+      }
+    ]
+  },
+  {
+    "w": 1440,
+    "errors": [],
+    "jobs": {
+      "overflow": false,
+      "found": "3 jobs found",
+      "hasLong": true,
+      "wide": [],
+      "rail": {
+        "navBottom": 61,
+        "railTop": 0
+      }
+    },
+    "detail": {
+      "h1": "Senior Dairy Farm Assistant Herd Manager",
+      "h1Weight": "900",
+      "overflow": false,
+      "barH": 73,
+      "mainPadBottom": "96px",
+      "buttons": [
+        "Jobs",
+        "Unverified",
+        "Create a profile",
+        "Save",
+        "Share",
+        "Senior Dairy Farm Assistant Herd Manager and Relief Milker for Large Rotary Shed Operation NorthxxxxŌhinewai Riverside Dairy Partnership Holdings Limited 🐄 Te Awamutu Station · Waikato$10000k – $10000k",
+        "Sign in",
+        "Create a profile"
+      ],
+      "salary": "$9,999,999",
+      "stickyCrumb": {
+        "navBottom": 61,
+        "crumbTop": null,
+        "crumbW": null
+      }
+    },
+    "pricing": [
+      {
+        "w": 357,
+        "sw": 412,
+        "overflow": true
+      },
+      {
+        "w": 357,
+        "sw": 412,
+        "overflow": true
+      },
+      {
+        "w": 357,
+        "sw": 412,
+        "overflow": true
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      },
+      {
+        "w": 536,
+        "sw": 536,
+        "overflow": false
+      }
+    ]
+  }
+]

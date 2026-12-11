@@ -3,11 +3,11 @@ import { usePageMeta } from '@/lib/usePageMeta'
 
 export function Privacy() {
   usePageMeta(
-    'Privacy Policy — TopFarms',
+    'Privacy policy — TopFarms',
     'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
   )
   return (
-    <LegalLayout title="Privacy Policy" updated="23 July 2026">
+    <LegalLayout title="Privacy policy" updated="11 December 2026">
       <p>
         TopFarms ("we", "us") operates topfarms.co.nz, a recruitment marketplace connecting
         agricultural employers and job seekers in New Zealand. This policy explains how we collect,
@@ -31,8 +31,8 @@ export function Privacy() {
           searches, messages sent through the platform, and match preferences.
         </li>
         <li>
-          <strong>Payment information</strong> — payments for job listings are processed by Stripe.
-          We do not store your full card details; Stripe provides us a payment record.
+          <strong>Payment information</strong> — placement fee invoices are issued and paid through
+          Stripe. We do not store your full card details; Stripe provides us a payment record.
         </li>
         <li>
           <strong>Technical information</strong> — standard log data such as IP address, browser
@@ -48,7 +48,7 @@ export function Privacy() {
           showing an employer the profile of a seeker who applies to their listing.
         </li>
         <li>To verify employer and seeker documents where verification features are used.</li>
-        <li>To process listing payments and send service emails (verification, notifications).</li>
+        <li>To invoice placement fees and send service emails (verification, notifications).</li>
         <li>To improve the platform, prevent abuse, and meet our legal obligations.</li>
       </ul>
       <p>
@@ -80,9 +80,7 @@ export function Privacy() {
         stored files themselves, not just the database records — except where we are required to
         retain records (e.g. payment records for tax purposes).
       </p>
-      <p>
-        Some things we delete without being asked:
-      </p>
+      <p>Some things we delete without being asked:</p>
       <ul>
         <li>
           <strong>Identity documents</strong> — a passport or ID scan is deleted as soon as we have

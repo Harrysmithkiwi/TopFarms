@@ -292,6 +292,10 @@
   --font-serif: var(--font-display);
 }
 
+/* ShellNav's height (44px content + py-2 + 1px rule). The one source for sticky elements
+   under it. Outside @theme: a layout constant is not a brand token. */
+:root { --header-h: 61px; }
+
 /* Phase 4.4 — global keyboard-focus ring. Lives in the base layer so Tailwind
    utilities (outline-none, focus-visible:outline-*) can still override it where
    a component supplies its own ring. Sites suppressing focus without a

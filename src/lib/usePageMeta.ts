@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const DEFAULT_TITLE = 'TopFarms — NZ Agricultural Jobs'
+const DEFAULT_TITLE = 'TopFarms — farm jobs and farm staff'
 
 /**
  * Per-route document title + meta description for the SPA (TF-005).

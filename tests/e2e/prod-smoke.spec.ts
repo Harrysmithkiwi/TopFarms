@@ -126,7 +126,9 @@ test('HOMEBUG-03: accommodation filter produces 200 (no PostgREST 400)', async (
 test('S1: an unknown URL answers 404 and still renders the branded page', async ({ page }) => {
   const res = await page.goto('/definitely-not-a-page')
   expect(res?.status()).toBe(404)
-  await expect(page.getByText(/this paddock's empty/i)).toBeVisible()
+  // Apostrophe-agnostic: the copy went curly in Wave 2 and this runs against whatever is
+  // deployed, which may still be the straight version.
+  await expect(page.getByText(/this paddock.s empty/i)).toBeVisible()
   await expect(page.getByRole('link', { name: /go home/i })).toBeVisible()
 })
 

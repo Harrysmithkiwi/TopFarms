@@ -2,12 +2,15 @@ import { PublicShell } from '@/components/shell/PublicShell'
 import { usePageMeta } from '@/lib/usePageMeta'
 import { Container, Display, Btn } from '@/components/landing/v12/V12Kit'
 
-// v12 port (docs/design/v12-DIRECTIVE.md §0 scope line). Costume change only: ONE route,
-// audience-switched view, and every price, band, boundary and sentence below is byte-for-byte
-// what the v13 page carried. Pricing model v3 (directive 1.19) is a COMMERCIAL fact, not a
-// design decision — 1.19 is listed in §0 as carried forward, unchanged — so a port that
-// "tidied" a number would be changing the business, and `tests/pricing-parity.test.ts` guards
-// the client copy against the server derivation regardless.
+// v12 port (docs/design/v12-DIRECTIVE.md §0 scope line): ONE route, audience-switched view.
+// Pricing model v3 (directive 1.19) is a COMMERCIAL fact, not a design decision, so a port
+// that "tidied" a number would be changing the business, and `tests/pricing-parity.test.ts`
+// guards the client copy against the server derivation regardless.
+//
+// Wave 2 ticket 02 (P3-4) changed the WORDING of the fees, not the amounts: TopFarms is
+// GST-registered, so every fee figure carries "+ GST", the range takes an en dash, and the
+// unsourced agency statistic in the recruiter answer is gone. The guarantee and recruiter
+// answers are verbatim from `.planning/design-uplift/waves/wave-2/legal-draft.md`.
 //
 // Carried forward from the v13 page, deliberately and unchanged:
 //   1.12 — pricing lives at /pricing; pinned by test.
@@ -28,32 +31,35 @@ const tiers = [
   {
     name: 'Listing',
     price: 'Free',
+    gst: false,
     period: 'every listing, always',
     description: 'Post every role you have. No card, no catch, no limit.',
     highlight: false,
     features: [
       'Unlimited listings',
       '30-day listing',
-      'Scored applicants, ordered by fit',
+      'Applicants matched to the job',
       'Applications to your inbox',
     ],
   },
   {
     name: 'Placement',
-    price: '$200-800',
+    price: '$200–800',
+    gst: true,
     period: 'once, only if you hire',
     description: 'Set by the salary band on your listing. You know it before anyone applies.',
     highlight: true,
     features: [
-      'Under $55k: $200',
-      '$55k to $80k: $400',
-      '$80k and above, and managers: $800',
+      'Under $55k: $200 + GST',
+      '$55k to $80k: $400 + GST',
+      '$80k and above, and managers: $800 + GST',
       'Invoiced Net-14 on confirmed hire',
     ],
   },
   {
     name: 'Guarantee',
     price: 'Included',
+    gst: false,
     period: 'with every placement fee',
     description: 'If the hire does not last, you do not pay twice for the same seat.',
     highlight: false,
@@ -73,11 +79,11 @@ const faqs = [
   },
   {
     q: 'Is there a fee when I hire someone?',
-    a: 'Yes, one. A one-off placement fee of $200, $400 or $800 NZD, set by the salary band on your listing. You accept it when you shortlist a candidate, which is what unlocks their phone, email and CV, and it is invoiced on Net-14 terms when you confirm the hire. Until you shortlist, you see their full profile, match breakdown and summary free.',
+    a: 'Yes, one. A one-off placement fee of $200, $400 or $800 + GST, set by the salary band on your listing. You accept it when you shortlist a candidate, which is what unlocks their phone, email and CV, and it is invoiced on Net-14 terms when you confirm the hire. Until you shortlist, you see their full profile, match breakdown and summary free.',
   },
   {
     q: 'What happens if the person does not work out?',
-    a: 'Every placement fee includes a replacement guarantee. On permanent roles it runs 90 days, the same window as the trial period in your employment agreement. On fixed term roles it runs 30 days. If they leave inside that window we rematch the role and relist it free, and you pay no placement fee for the replacement. Casual and relief work carries no guarantee, because the window would outlive most of those jobs.',
+    a: 'Every placement fee includes a replacement guarantee. On permanent roles it runs 90 days, the same window as the trial period in your employment agreement. On fixed term roles it runs 30 days. If they leave inside that window we rematch the role and relist it free, and you pay no placement fee for the replacement. If we have not found you a replacement to shortlist within 60 days, your fee becomes a credit against your next placement. The guarantee does not apply if the invoice was not paid within 14 days, if the role is made redundant, restructured or materially changed, or if you end the employment for reasons other than performance or conduct. Casual and relief work carries no guarantee, because the window would outlive most of those jobs.',
   },
   {
     q: 'How long does a listing stay active?',
@@ -85,7 +91,7 @@ const faqs = [
   },
   {
     q: 'How does this compare to a recruiter?',
-    a: 'A recruitment agency in New Zealand typically charges 15 to 20 percent of first-year salary. On a $70,000 herd manager that is over $10,000. Ours is $400, published on this page, with a guarantee attached.',
+    a: 'Ours is a fixed fee of $200 to $800 + GST, published on this page before anyone applies, with a guarantee attached.',
   },
   {
     q: 'What payment methods do you accept?',
@@ -113,7 +119,7 @@ const SEEKER_FREE: [string, string][] = [
 export function Pricing() {
   usePageMeta(
     'Pricing | TopFarms',
-    'Published pricing for NZ farm job ads. Every listing free and unlimited, one placement fee only if you hire, with a replacement guarantee. Workers never pay.',
+    'Published pricing for farm job ads. Every listing free and unlimited, one placement fee of $200 to $800 + GST only if you hire, with a replacement guarantee. Workers never pay.',
   )
 
   return (
@@ -133,8 +139,8 @@ export function Pricing() {
             if you hire, and workers never pay.
           </p>
           <p className="seek-only text-text/80 mx-auto mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed sm:text-[1.1875rem]">
-            Not to apply, not to match, not ever. Employers pay to list a job. You do not pay to
-            find one.
+            Not to apply, not to match, not ever. Employers list for free and pay only when they
+            hire. You do not pay to find work.
           </p>
           {/* The wrapper carries seek-only, not the Btn: the toggle forces display:block,
               which would stretch the pill to the full container width if it sat on the link. */}
@@ -162,11 +168,20 @@ export function Pricing() {
                   }`}
                 >
                   <p className="text-brand-900 text-[0.875rem] font-semibold">{tier.name}</p>
-                  {/* clamp(), not a fixed size: v12 §2 is "display sizes are clamp()
-                      throughout", and "$200-800" is the longest string of the three — at a
-                      fixed 2.6rem it is the one that would wrap on a narrow card. */}
-                  <p className="font-serif text-brand-900 mt-3 text-[clamp(2.1rem,3.6vw,2.6rem)] leading-none font-medium tracking-[-0.02em]">
+                  {/* The range is the longest figure and sets the size. The 3-up grid is
+                      tightest at 768 (161px inside the card), so the clamp minimum is the
+                      28px display floor and GST takes its own line. Estimate and arithmetic
+                      in ticket 02 Comments; worth one browser check at 768. */}
+                  <p className="font-serif text-brand-900 mt-3 text-[clamp(1.75rem,3.6vw,2.6rem)] leading-none font-black tracking-[-0.03em] whitespace-nowrap">
                     {tier.price}
+                    {tier.gst && (
+                      // The leading space is explicit: JSX drops the newline, which would
+                      // leave a screen reader with "800+ GST".
+                      <span className="text-text-muted mt-1 block text-[0.875rem] font-normal tracking-normal">
+                        {' '}
+                        + GST
+                      </span>
+                    )}
                   </p>
                   <p className="text-text-muted mt-2 text-[0.875rem]">{tier.period}</p>
                   <p className="text-text-muted mt-4 text-[0.9375rem] leading-relaxed">
@@ -190,7 +205,7 @@ export function Pricing() {
 
         <section aria-labelledby="faq-h2" className="bg-surface py-20 sm:py-24">
           <Container>
-            <Display className="text-[clamp(1.7rem,3.2vw,2.3rem)]">
+            <Display className="text-[clamp(1.75rem,3.2vw,2.3rem)]">
               <span id="faq-h2">Questions</span>
             </Display>
             <div className="mt-10 grid gap-x-12 gap-y-9 md:grid-cols-2">
@@ -213,7 +228,7 @@ export function Pricing() {
       <div className="seek-only">
         <section aria-labelledby="free-h2" className="bg-surface py-20 sm:py-24">
           <Container>
-            <Display className="text-[clamp(1.7rem,3.2vw,2.3rem)]">
+            <Display className="text-[clamp(1.75rem,3.2vw,2.3rem)]">
               <span id="free-h2">What free actually covers</span>
             </Display>
             <div className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -230,8 +245,7 @@ export function Pricing() {
               ))}
             </div>
             <p className="text-text-muted mt-6 text-[0.875rem]">
-              Employers pay per listing, published on this page when you switch to the employer
-              view.
+              Employers list for free and pay a one-off fee only when they hire.
             </p>
           </Container>
         </section>
@@ -248,7 +262,7 @@ export function Pricing() {
               <Btn to="/signup?role=employer" size="lg">
                 Post a job
               </Btn>
-              <Btn to="/signup?role=seeker" variant="onScene" size="lg">
+              <Btn to="/signup?role=seeker" variant="outline" size="lg">
                 Create a profile
               </Btn>
             </div>

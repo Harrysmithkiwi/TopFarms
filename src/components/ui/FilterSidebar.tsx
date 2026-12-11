@@ -132,7 +132,12 @@ export function FilterSidebar({
 
   return (
     <div
-      className={cn('bg-surface flex flex-col', isMobile ? 'h-full' : 'sticky top-4 h-fit pl-6')}
+      // The rail clears the sticky ShellNav, then keeps the 1rem gap it always had.
+      // --header-h is the one source; JobSearch's mobile Filters row reads the same.
+      className={cn(
+        'bg-surface flex flex-col',
+        isMobile ? 'h-full' : 'sticky top-[calc(var(--header-h)+1rem)] h-fit pl-6',
+      )}
     >
       {/* Mobile header */}
       {isMobile && (
@@ -154,7 +159,7 @@ export function FilterSidebar({
         {/* 1. Role Type */}
         <details open className="border-border border-t py-4 first:border-t-0">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Role Type" />
+            <SectionHeader title="Role type" />
           </summary>
           <div className="flex flex-col gap-2">
             {ROLE_TYPE_OPTIONS.map((type) => (
@@ -188,7 +193,7 @@ export function FilterSidebar({
         {/* 3. Shed Type */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Shed Type" />
+            <SectionHeader title="Shed type" />
           </summary>
           <div className="flex flex-col gap-2">
             {SHED_TYPES.map((type) => (
@@ -231,7 +236,7 @@ export function FilterSidebar({
         {/* 5. Contract Type */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Contract Type" />
+            <SectionHeader title="Contract type" />
           </summary>
           <div className="flex flex-col gap-2">
             {CONTRACT_TYPES.map((type) => (
@@ -250,7 +255,7 @@ export function FilterSidebar({
         {/* 6. Salary Range */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Salary Range" />
+            <SectionHeader title="Salary range" />
           </summary>
           <div className="px-1">
             <div className="font-body text-text-muted mb-3 text-[13px]">
@@ -284,7 +289,7 @@ export function FilterSidebar({
         {/* herd_size: multi-select with OR semantics. See KNOWN_QUIRKS.md QUIRK-01. */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Herd Size" />
+            <SectionHeader title="Herd size" />
           </summary>
           <div className="flex flex-col gap-2">
             {HERD_SIZE_BUCKETS.map((bucket) => (
@@ -322,7 +327,7 @@ export function FilterSidebar({
         {/* 9. Visa Sponsorship */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Visa Sponsorship" />
+            <SectionHeader title="Visa sponsorship" />
           </summary>
           <Toggle
             label="Visa sponsorship offered"

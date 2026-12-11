@@ -1,20 +1,20 @@
 # TopFarms
 
-> New Zealand's agricultural recruitment marketplace. TopFarms matches skilled farm workers with quality employers across dairy, sheep & beef, cropping, deer and mixed operations in all 16 NZ regions.
+> The agricultural recruitment marketplace. TopFarms matches skilled farm workers with quality employers across dairy, sheep & beef, cropping, deer and mixed operations.
 
-TopFarms connects farm employers and job seekers with skills-based matching, agriculture-specific job listings (shed type, herd size, accommodation, DairyNZ qualifications), and a per-listing pricing model. The first job listing is free.
+TopFarms connects farm employers and job seekers with skills-based matching, agriculture-specific job listings (shed type, herd size, accommodation, DairyNZ qualifications), and published pricing: every listing is free, and employers pay a one-off placement fee of $200 to $800 + GST only when they hire.
 
 ## Key pages
 
-- [Browse farm jobs](https://www.topfarms.co.nz/jobs): Search agricultural jobs across New Zealand.
+- [Browse farm jobs](https://www.topfarms.co.nz/jobs): Search agricultural jobs.
 - [For employers](https://www.topfarms.co.nz/for-employers): How employers post jobs and hire.
-- [Pricing](https://www.topfarms.co.nz/pricing): Per-listing pricing; first listing free, no subscriptions.
+- [Pricing](https://www.topfarms.co.nz/pricing): Free listings; a placement fee only on hire, with a replacement guarantee; no subscriptions.
 - [Sign up](https://www.topfarms.co.nz/signup): Create a free account as an employer or job seeker.
 
 ## Legal
 
-- [Privacy Policy](https://www.topfarms.co.nz/privacy)
-- [Terms of Service](https://www.topfarms.co.nz/terms)
+- [Privacy policy](https://www.topfarms.co.nz/privacy)
+- [Terms of service](https://www.topfarms.co.nz/terms)
 
 ## Contact
 

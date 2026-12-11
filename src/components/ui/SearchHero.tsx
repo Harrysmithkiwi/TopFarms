@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Select'
 import { NZ_REGIONS, type RoleType } from '@/lib/constants'
 
@@ -69,84 +70,68 @@ export function SearchHero({
 
   return (
     <div
-      className={cn('relative overflow-hidden px-4 py-12', className)}
+      className={cn('px-4 py-12', className)}
       // ponytail: flat, not a gradient. The v13 original ran #123324 -> #0c2419, a
       // luminance delta of 0.012 — below what anyone sees on a hero panel — and those were
       // the last two references to the retired v13 green tokens anywhere in the product.
       // Deriving a second stop to preserve an invisible gradient would have cost a
       // color-mix() and bought nothing. If a real gradient is wanted here, add a
       // --color-brand-950 to the token file first; do not reach for a literal.
+      // The radial glow and its two positioning wrappers left with v3.0 (wave-2 spec, pass 4).
       style={{ background: 'var(--color-brand-900)' }}
     >
-      {/* Radial glow overlay */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          // The glow was a 25%-alpha fill of the retired v13 fern, a colour in no token
-          // set. color-mix keeps the token as the source rather than re-spelling it as a
-          // literal with an alpha baked in.
-          background:
-            'radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--color-brand) 25%, transparent) 0%, transparent 60%)',
-        }}
-      />
+      <h1 className="mb-8 text-center text-3xl leading-[1.2] font-black tracking-[-0.03em] text-white">
+        Find your next farming opportunity
+      </h1>
 
-      {/* Content */}
-      <div className="relative z-10">
-        <h1 className="mb-8 text-center text-[28px] leading-[1.2] font-normal text-white">
-          Find your next farming opportunity
-        </h1>
+      {/* Search bar */}
+      <div className="bg-surface mx-auto flex max-w-[680px] flex-wrap items-center gap-2 rounded-12 p-2 shadow-lg sm:flex-nowrap">
+        <input
+          type="search"
+          aria-label="Search jobs, roles and farms"
+          placeholder="Search jobs, roles, farms…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          // Enter submits. The button is not the only way in: typing a query and pressing
+          // Return is what a search box teaches people to expect, and a box that swallows it
+          // is the same silent no-op this component was fixed for.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              handleSearch()
+            }
+          }}
+          // 16px below md (R1): under it, iOS zooms the page on focus and the seeker loses
+          // their place.
+          className={cn(
+            'text-text placeholder:text-text-muted min-w-0 flex-1 basis-full border-0 bg-transparent px-3 py-2 text-base sm:basis-0 md:text-[15px]',
+          )}
+        />
+        <Select
+          placeholder="All Regions"
+          ariaLabel="Filter by region"
+          options={REGION_OPTIONS}
+          value={region || 'all'}
+          onValueChange={(v) => onRegionChange?.(v === 'all' ? '' : v)}
+          className="min-w-0 flex-1 sm:w-[160px] sm:flex-none sm:shrink-0"
+        />
+        <Button type="button" onClick={handleSearch} className="whitespace-nowrap">
+          Find work
+        </Button>
+      </div>
 
-        {/* Search bar */}
-        <div className="bg-surface mx-auto flex max-w-[680px] flex-wrap items-center gap-2 rounded-12 p-2 shadow-lg sm:flex-nowrap">
-          <input
-            type="search"
-            aria-label="Search jobs, roles and farms"
-            placeholder="Search jobs, roles, farms..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            // Enter submits. The button is not the only way in: typing a query and pressing
-            // Return is what a search box teaches people to expect, and a box that swallows it
-            // is the same silent no-op this component was fixed for.
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleSearch()
-              }
-            }}
-            className={cn(
-              'text-text placeholder:text-text-muted min-w-0 flex-1 basis-full border-0 bg-transparent px-3 py-2 text-[14px] sm:basis-0',
-            )}
-          />
-          <Select
-            placeholder="All Regions"
-            ariaLabel="Filter by region"
-            options={REGION_OPTIONS}
-            value={region || 'all'}
-            onValueChange={(v) => onRegionChange?.(v === 'all' ? '' : v)}
-            className="min-w-0 flex-1 sm:w-[160px] sm:flex-none sm:shrink-0"
-          />
+      {/* Quick-filter pills */}
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {pills.map((pill) => (
           <button
+            key={pill}
             type="button"
-            onClick={handleSearch}
-            className="bg-brand-hover hover:bg-brand-900 rounded-8 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white transition-colors"
+            onClick={() => onPillClick?.(pill)}
+            className="bg-white/15 hover:bg-white/25 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/30 px-3 text-[13px] text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            Search Jobs
+            {pill}
           </button>
-        </div>
-
-        {/* Quick-filter pills */}
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {pills.map((pill) => (
-            <button
-              key={pill}
-              type="button"
-              onClick={() => onPillClick?.(pill)}
-              className="bg-white/15 hover:bg-white/25 cursor-pointer rounded-full border border-white/30 px-3 py-1 text-[13px] text-white transition-colors"
-            >
-              {pill}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   )

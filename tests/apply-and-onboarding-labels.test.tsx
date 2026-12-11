@@ -130,7 +130,7 @@ describe('apply form cover note has an accessible name', () => {
   it('names the textarea by something other than its placeholder', async () => {
     renderJobDetail()
 
-    const applyButton = await screen.findByRole('button', { name: /apply now/i })
+    const applyButton = await screen.findByRole('button', { name: 'Apply' })
     fireEvent.click(applyButton)
 
     const note = await waitFor(() => screen.getByLabelText(/cover note/i))
@@ -141,7 +141,7 @@ describe('apply form cover note has an accessible name', () => {
 
   it('leaves no textarea in the apply dialog without an accessible name', async () => {
     const { baseElement } = renderJobDetail()
-    fireEvent.click(await screen.findByRole('button', { name: /apply now/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(baseElement.querySelector('textarea')).toBeTruthy())
 
     const orphans = [...baseElement.querySelectorAll('textarea')].filter((t) => {
@@ -162,7 +162,7 @@ describe('JobDetail renders no retired design tokens', () => {
 
   it('no rendered element carries a v13 token class', async () => {
     const { baseElement } = renderJobDetail()
-    await screen.findByRole('button', { name: /apply now/i })
+    await screen.findByRole('button', { name: 'Apply' })
     const offenders = [...baseElement.querySelectorAll('[class]')]
       .map((el) => el.getAttribute('class') ?? '')
       .flatMap((c) => c.split(/\s+/))
@@ -172,7 +172,7 @@ describe('JobDetail renders no retired design tokens', () => {
 
   it('no rendered element carries an arbitrary colour literal', async () => {
     const { baseElement } = renderJobDetail()
-    await screen.findByRole('button', { name: /apply now/i })
+    await screen.findByRole('button', { name: 'Apply' })
     const offenders = [...baseElement.querySelectorAll('[class]')]
       .map((el) => el.getAttribute('class') ?? '')
       .flatMap((c) => c.split(/\s+/))

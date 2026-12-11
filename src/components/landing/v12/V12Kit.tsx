@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 import { IconArrowRight } from '@/components/landing/LandingIcons'
+import { cn } from '@/lib/utils'
 
 // Shared primitives for the v12 landing world (docs/design/v12-DIRECTIVE.md).
 //
@@ -20,11 +21,14 @@ export function Container({
 }
 
 /**
- * Display heading. Cormorant Garamond, pinned by the approved comp.
+ * Display heading. Satoshi 900 at −0.03em, never under 28px (v3.0, DECISIONS D2).
  *
  * `text-balance` matters more than usual here: the comp's headlines break at deliberate
- * points ("The right people. / The right farm.") and a serif at this size with a ragged
- * two-word last line looks broken rather than editorial.
+ * points ("The right people. / The right farm.") and a heavy face at this size with a
+ * ragged two-word last line looks broken rather than editorial.
+ *
+ * The tracking is set HERE and must not be overridden at a call site: className is
+ * concatenated, not merged, so two tracking classes leave stylesheet order to decide.
  */
 export function Display({
   as: Tag = 'h2',
@@ -37,7 +41,7 @@ export function Display({
 }) {
   return (
     <Tag
-      className={`font-serif text-brand-900 font-medium tracking-[-0.01em] text-balance ${className}`}
+      className={cn('font-serif text-brand-900 font-black tracking-[-0.03em] text-balance', className)}
     >
       {children}
     </Tag>
@@ -47,7 +51,7 @@ export function Display({
 type BtnProps = {
   to: string
   children: ReactNode
-  variant?: 'primary' | 'outline' | 'onScene'
+  variant?: 'primary' | 'outline'
   size?: 'md' | 'lg'
   className?: string
 }
@@ -55,26 +59,18 @@ type BtnProps = {
 /**
  * The one action component. Pill, because the comp is pills throughout.
  *
- * `onScene` is the outline variant sitting on the illustration: it takes a solid white fill
- * rather than a transparent one, because a transparent outline button over a painted sky
- * fails contrast against whichever cloud happens to be behind it. Measured: white-on-brand
- * 5.02:1, and white-on-brand-900 9.11:1 on hover — the hover was 7.13:1 while it pointed at
- * the v14 fern-800, and the token rename moved it up. The transparent version was
- * unmeasurable by definition, which is the reason it does not exist.
- *
- * `outline` is the comp's quiet secondary: a white surface with the hairline border, not a
- * green-outlined button, so the primary is the only green object in a CTA pair.
+ * v3.0: the secondary is white on `border-border-strong`, so it always has a shape on cream
+ * as well as on white.
  */
 export function Btn({ to, children, variant = 'primary', size = 'md', className = '' }: BtnProps) {
   const base =
-    'group inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors duration-200 border'
-  const sizing = size === 'lg' ? 'px-7 py-3.5 text-base' : 'px-5 py-2.5 text-[0.9375rem]'
+    'group inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap border transition-[color,background-color,border-color,scale] duration-200 motion-safe:active:scale-[0.97]'
+  const sizing =
+    size === 'lg' ? 'min-h-13.5 px-7 py-3.5 text-base' : 'min-h-11 px-5 py-2.5 text-[0.9375rem]'
   const skin =
     variant === 'primary'
       ? 'bg-brand border-brand text-white hover:bg-brand-900 hover:border-brand-900'
-      : variant === 'onScene'
-        ? 'bg-white border-white text-brand-900 hover:bg-brand-50 hover:border-brand-50'
-        : 'bg-white border-border text-text hover:bg-brand-50 hover:border-brand-accent/40'
+      : 'bg-white border-border-strong text-text hover:bg-brand-50 hover:border-brand-accent/40'
 
   return (
     <Link to={to} className={`${base} ${sizing} ${skin} ${className}`}>

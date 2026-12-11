@@ -12,7 +12,9 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 const SRC = resolve(__dirname, '..', 'src')
-const PIN_TRANSITION_ALL = 32
+// Wave 2 ticket 05 lowered it 32 -> 28. JobDetail held four, all of them on a hand-rolled
+// button; every one went through buttonClasses(), which names its properties.
+const PIN_TRANSITION_ALL = 28
 
 function sites(): string[] {
   try {

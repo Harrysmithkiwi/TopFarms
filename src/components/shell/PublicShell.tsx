@@ -20,12 +20,23 @@ import { ShellFooter } from './ShellFooter'
 export function PublicShell({ children }: { children: ReactNode }) {
   const { audience } = useAudience()
   return (
+    // v3.0: cream ground, and a flex column so <main> grows and the footer sits at the
+    // bottom of a short page (404, legal) instead of leaving a bare band under it.
     <div
-      className="v13-shell bg-surface-2 text-text font-body min-h-screen [font-variant-numeric:tabular-nums]"
+      className="v13-shell bg-bg text-text font-body relative flex min-h-screen flex-col [font-variant-numeric:tabular-nums]"
       data-aud={audience}
     >
+      {/* First focusable element on every public route. */}
+      <a
+        href="#main"
+        className="focus-visible:outline-brand border-border text-text sr-only rounded-full border bg-white px-4 py-2 text-[15px] font-bold focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Skip to content
+      </a>
       <ShellNav />
-      <main>{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1">
+        {children}
+      </main>
       <ShellFooter />
     </div>
   )

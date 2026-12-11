@@ -41,13 +41,13 @@ export const links: LinksFunction = () => [
 // SPA shell made invisible. Canonical is now per-route: routes that have one
 // declare it, and the rest are self-canonical, which is correct.
 export function meta(): MetaDescriptor[] {
-  const title = 'TopFarms — NZ Agricultural Jobs'
+  const title = 'TopFarms — farm jobs and farm staff'
   return [
     { title },
     {
       name: 'description',
       content:
-        'TopFarms matches skilled farm workers with quality agricultural employers across New Zealand — dairy, sheep & beef, cropping, deer and mixed.',
+        'TopFarms matches skilled farm workers with quality agricultural employers — dairy, sheep & beef, cropping, deer and mixed.',
     },
     { property: 'og:type', content: 'website' },
     { property: 'og:site_name', content: 'TopFarms' },
@@ -55,7 +55,7 @@ export function meta(): MetaDescriptor[] {
     {
       property: 'og:description',
       content:
-        "New Zealand's agricultural recruitment marketplace. Find farm work or post farm jobs — dairy, sheep & beef, cropping, deer and mixed.",
+        'The agricultural recruitment marketplace. Find farm work or post farm jobs — dairy, sheep & beef, cropping, deer and mixed.',
     },
     { name: 'twitter:card', content: 'summary' },
   ]

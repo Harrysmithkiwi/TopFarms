@@ -1,24 +1,28 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { dashboardPathFor } from '@/lib/routing'
 import { SEEKER_NAV_PRIMARY } from '@/lib/seekerNav'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { IconLeaf } from '@/components/landing/LandingIcons'
 
-// v14 shell nav (docs/design/MARKETING-DESIGN.md, comp of 2026-08-24): ONE bar, per the
-// comp. The old two-bar shell (utility bar with an audience toggle + a pill nav) spent
-// ~120px of the first viewport on chrome and made the visitor configure the page before
-// reading it. The comp shows both audiences at once instead: "Find work" in the links,
-// "Post a job" as the one green action, so neither farmer nor worker has to flip a switch
-// to see their door.
+// v3.0 shell nav (concept C). ONE row at every width: wordmark, links, Sign in, the green
+// seeker action and the secondary employer action. Below lg the links and both actions move
+// into a Menu disclosure, so the page starts within the first screen on a phone — the v14
+// bar wrapped to three rows there.
 //
-// Signed in, the ROLE link sets from the old Nav are preserved verbatim — role-aware nav
-// is on the port's must-not-lose list, as are the avatar menu, sign-out, and the mobile
-// states. Old Nav.tsx stays untouched until every consumer has moved to the shell.
+// Signed in, the ROLE link sets, the avatar menu and sign-out are preserved verbatim; they
+// are on the port's must-not-lose list. Old Nav.tsx stays untouched until every consumer
+// has moved to the shell.
 //
-// ONE LABEL PER INTENT: "Post a job" is the page's only employer CTA label; "For
-// employers" is a learn destination, not an action, so the two coexist. Sign in is a
-// quiet link — returning users know where they're going.
+// ONE LABEL PER INTENT: "Post a job" is the page's only employer action label; "For
+// employers" is a learn destination, not an action, so the two coexist. "Create a profile"
+// is the sanctioned seeker sign-up label (P3-3). Sign in is a quiet link.
+
+const MENU_ID = 'shell-menu'
+
+// The bar's rendered height (44px row + py-2 + 1px rule) is mirrored in src/index.css as
+// --header-h, which the sticky rows on /jobs and job detail offset by. Change both together.
 
 const publicLinks = [
   { to: '/jobs', label: 'Find work' },
@@ -32,9 +36,45 @@ const publicLinks = [
 const authedEmployerLinks = [{ to: '/dashboard/employer', label: 'Dashboard' }]
 const authedSeekerLinks = SEEKER_NAV_PRIMARY.map(({ to, label }) => ({ to, label }))
 
+/**
+ * The Menu disclosure, re-implemented from concept C's useMenu. A disclosure, not a dialog:
+ * no focus trap and no scroll lock. Escape closes it and returns focus to the button, and
+ * crossing lg closes it so it cannot sit open underneath the desktop nav.
+ *
+ * matchMedia is only touched while the panel is open, which is also what keeps every suite
+ * that renders the shell closed free of a polyfill.
+ */
+function useMenu() {
+  const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      btn.current?.focus()
+    }
+    const mq = window.matchMedia('(min-width: 64rem)')
+    const onMq = () => mq.matches && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    mq.addEventListener('change', onMq)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      mq.removeEventListener('change', onMq)
+    }
+  }, [open])
+  return {
+    open,
+    btn,
+    toggle: () => setOpen((o) => !o),
+    close: useCallback(() => setOpen(false), []),
+  }
+}
+
 export function ShellNav() {
   const { session, role, signOut } = useAuth()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const { open, btn, toggle, close } = useMenu()
 
   const navLinks = session
     ? role === 'employer'
@@ -46,16 +86,19 @@ export function ShellNav() {
 
   const linkClass = (isActive: boolean) =>
     [
-      'inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-sm font-medium transition-colors md:min-h-9',
+      'inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-[15px] font-medium transition-colors',
       isActive ? 'bg-brand-50 text-text' : 'text-text-muted hover:text-text',
     ].join(' ')
 
   return (
-    <nav className="border-border bg-surface-2 border-b" aria-label="Main">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-2 gap-y-0 px-5 py-3">
+    // z-40, not z-30: /jobs/:id pins its own breadcrumb bar at top-0 z-30 and would paint
+    // over the header. Radix overlays portal after the shell at the same z, so a dialog
+    // still covers this.
+    <nav className="border-divider bg-bg sticky top-0 z-40 border-b" aria-label="Main">
+      <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-5 py-2 lg:gap-10">
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-xl font-extrabold tracking-tight"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xl font-bold tracking-tight"
           aria-label="TopFarms"
         >
           <IconLeaf className="text-brand-accent h-5 w-5" aria-hidden="true" />
@@ -64,9 +107,8 @@ export function ShellNav() {
           </span>
         </Link>
 
-        {/* Section links. One row on md+; below md they wrap to a scrollable second row
-            with an edge fade so a clipped link reads as scrollable, not broken. */}
-        <div className="border-border order-last -mx-1 flex w-full basis-full items-center gap-1 overflow-x-auto border-t px-1 pt-1.5 [mask-image:linear-gradient(90deg,#000_calc(100%-28px),transparent)] [scrollbar-width:none] md:order-none md:mx-0 md:ml-6 md:w-auto md:flex-none md:basis-auto md:border-t-0 md:px-0 md:pt-0 md:[mask-image:none]">
+        {/* Section links, desktop only. Below lg they live in the Menu panel. */}
+        <div className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => (
             <NavLink key={link.to} to={link.to} className={({ isActive }) => linkClass(isActive)}>
               {link.label}
@@ -74,73 +116,125 @@ export function ShellNav() {
           ))}
         </div>
 
-        {/* Right side. Signed out: Sign in + the one green action. Signed in: avatar menu
-            (preserved states: menu open/closed, dashboard link, sign out). */}
-        {session ? (
-          <div className="relative ml-auto">
-            <button
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="bg-brand flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-85"
-              aria-label="User menu"
-              aria-expanded={userMenuOpen}
-            >
-              {avatarLetter}
-            </button>
-            {userMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
-                <div className="bg-white border-border absolute top-11 right-0 z-20 w-48 rounded-16 border py-1 shadow-lg">
-                  {role && (
-                    <Link
-                      to={dashboardPathFor(role)}
-                      onClick={() => setUserMenuOpen(false)}
-                      className="text-text hover:bg-surface-2 block px-4 py-2.5 text-sm transition-colors"
+        <div className="ml-auto flex items-center gap-2">
+          {session ? (
+            <div className="relative">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="bg-brand flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold text-white transition-opacity hover:opacity-85"
+                aria-label="User menu"
+                aria-expanded={userMenuOpen}
+              >
+                {avatarLetter}
+              </button>
+              {userMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
+                  <div className="border-border absolute top-12 right-0 z-20 w-48 rounded-16 border bg-white py-1 shadow-lg">
+                    {role && (
+                      <Link
+                        to={dashboardPathFor(role)}
+                        onClick={() => setUserMenuOpen(false)}
+                        className="text-text hover:bg-surface-2 block px-4 py-2.5 text-sm transition-colors"
+                      >
+                        Dashboard
+                      </Link>
+                    )}
+                    {role && <hr className="border-border my-1" />}
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false)
+                        signOut()
+                      }}
+                      className="text-danger-text-on-bg hover:bg-surface-2 w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-colors"
                     >
-                      Dashboard
-                    </Link>
-                  )}
-                  {role && <hr className="border-border my-1" />}
-                  <button
-                    onClick={() => {
-                      setUserMenuOpen(false)
-                      signOut()
-                    }}
-                    className="text-danger-text-on-bg hover:bg-surface-2 w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-colors"
-                  >
-                    Sign Out
-                  </button>
-                </div>
+                      Sign Out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            // Both audiences can create an account from the top of any page. Until
+            // 2026-08-29 the only signup action here was the employer's, and seeker signup
+            // lived in the footer alone — wrong for a seeker-first launch. Weighting
+            // mirrors the hero: seeker action green, employer action secondary.
+            <>
+              <Link
+                to="/login"
+                className="text-text hover:text-brand-900 inline-flex min-h-11 items-center px-3 text-[15px] font-bold underline decoration-2 underline-offset-4"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/signup?role=seeker"
+                className={buttonClasses({ className: 'hidden md:h-11 lg:inline-flex' })}
+              >
+                Create a profile
+              </Link>
+              <Link
+                to="/signup?role=employer"
+                className={buttonClasses({
+                  variant: 'outline',
+                  className: 'hidden md:h-11 lg:inline-flex',
+                })}
+              >
+                Post a job
+              </Link>
+            </>
+          )}
+
+          <button
+            type="button"
+            ref={btn}
+            onClick={toggle}
+            aria-expanded={open}
+            aria-controls={MENU_ID}
+            className={buttonClasses({ variant: 'outline', className: 'md:h-11 lg:hidden' })}
+          >
+            {open ? 'Close' : 'Menu'}
+          </button>
+        </div>
+      </div>
+
+      {/* The disclosure panel. No display utility below lg, so the hidden attribute is what
+          closes it; the children only mount while it is open, which keeps a label from
+          appearing twice in the document. */}
+      <div id={MENU_ID} hidden={!open} className="border-divider border-t px-5 lg:hidden">
+        {open && (
+          <div className="mx-auto max-w-[1200px] pb-5">
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={close}
+                className="border-divider text-text flex min-h-13.5 items-center border-b text-[20px] font-bold"
+              >
+                {link.label}
+              </Link>
+            ))}
+            {!session && (
+              <>
+                <Link
+                  to="/signup?role=seeker"
+                  onClick={close}
+                  className={buttonClasses({ size: 'lg', className: 'mt-3 w-full' })}
+                >
+                  Create a profile
+                </Link>
+                <Link
+                  to="/signup?role=employer"
+                  onClick={close}
+                  className={buttonClasses({
+                    variant: 'outline',
+                    size: 'lg',
+                    className: 'mt-2 w-full',
+                  })}
+                >
+                  Post a job
+                </Link>
               </>
             )}
-          </div>
-        ) : (
-          // Both audiences can now create an account from the top of any page.
-          // Until 2026-08-29 the only signup action up here was the employer's,
-          // and seeker signup lived in the FOOTER alone — fine when the site was
-          // employer-acquisition led, wrong for a seeker-first launch where the
-          // first cohort arrives intending to join.
-          //
-          // Weighting mirrors the hero exactly: seeker action green, employer
-          // action outlined. One green action per surface still holds.
-          <div className="ml-auto flex items-center gap-1">
-            <Link
-              to="/login"
-              className="text-text hover:text-brand-900 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline decoration-[1.5px] underline-offset-4"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/signup?role=seeker"
-              className="bg-brand hover:bg-brand-900 inline-flex min-h-11 items-center rounded-full px-4.5 text-sm font-semibold text-white transition-colors"
-            >
-              Create a profile
-            </Link>
-            <Link
-              to="/signup?role=employer"
-              className="border-border text-text hover:border-brand hover:text-brand-900 inline-flex min-h-11 items-center rounded-full border-[1.5px] px-4.5 text-sm font-semibold transition-colors"
-            >
-              Post a job
-            </Link>
           </div>
         )}
       </div>

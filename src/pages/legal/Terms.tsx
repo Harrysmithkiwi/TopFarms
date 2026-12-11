@@ -2,12 +2,9 @@ import { LegalLayout } from './LegalLayout'
 import { usePageMeta } from '@/lib/usePageMeta'
 
 export function Terms() {
-  usePageMeta(
-    'Terms of Service — TopFarms',
-    'The terms that govern use of TopFarms, the New Zealand agricultural recruitment marketplace.',
-  )
+  usePageMeta('Terms of service — TopFarms', 'The terms that govern use of TopFarms.')
   return (
-    <LegalLayout title="Terms of Service" updated="23 July 2026">
+    <LegalLayout title="Terms of service" updated="11 December 2026">
       <p>
         These terms govern your use of topfarms.co.nz ("TopFarms", "we", "us"). By creating an
         account or using the site you agree to these terms. If you are using TopFarms on behalf of a
@@ -58,16 +55,46 @@ export function Terms() {
         <li>Apply only to roles you genuinely intend to pursue.</li>
       </ul>
 
+      {/* P3-4 ruled this section word for word. The draft is
+          .planning/design-uplift/waves/wave-2/legal-draft.md and tests/legal-pages.test.tsx
+          holds it to the letter. Do not reword it without the operator. */}
       <h2>5. Fees and payments</h2>
       <p>
-        Posting standard listings is priced per listing as shown on our{' '}
+        Posting job listings is free, with no limit on the number of listings. Creating an account
+        and browsing is free for job seekers.
+      </p>
+      <p>
+        Employers pay a one-off placement fee only when they hire through TopFarms. The fee is set
+        by the salary band on the listing, as shown on our{' '}
         <a href="/pricing" style={{ textDecoration: 'underline' }}>
           pricing page
         </a>
-        ; prices are in NZD and include GST unless stated otherwise. Payments are processed by
-        Stripe. Except where required by law, listing fees are non-refundable once a listing is
-        published. Creating an account and browsing is free for job seekers.
+        : $200 + GST for roles under $55,000, $400 + GST for $55,000 to $80,000, and $800 + GST for
+        $80,000 and above and for manager roles. All fees are in NZD and exclude GST, which is added
+        to the invoice. The employer accepts the fee when they shortlist a candidate, which is when
+        the candidate's contact details and CV are released. The fee is invoiced when the employer
+        confirms the hire and is payable within 14 days. Invoices are issued and paid through
+        Stripe.
       </p>
+      <p>
+        <strong>Replacement guarantee.</strong> Every placement fee includes a replacement
+        guarantee: 90 days for permanent roles and 30 days for fixed-term roles (listed as "Fixed
+        term / contract"). Casual and relief roles carry no guarantee. If the person hired leaves
+        within that period, we will rematch and relist the role free of charge, and no placement fee
+        is payable for the replacement. If no replacement is shortlisted within 60 days of the
+        person leaving, the original placement fee becomes a credit against the employer's next
+        placement fee. The guarantee does not give a cash refund, except where the law requires
+        otherwise.
+      </p>
+      <p>The guarantee does not apply if:</p>
+      <ul>
+        <li>the placement fee invoice was not paid within 14 days;</li>
+        <li>the role is made redundant, restructured or materially changed; or</li>
+        <li>
+          the employer ends the employment for reasons other than the person's performance or
+          conduct.
+        </li>
+      </ul>
 
       <h2>6. Content</h2>
       <p>

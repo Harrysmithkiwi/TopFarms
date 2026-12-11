@@ -1,13 +1,14 @@
 import { PublicShell } from '@/components/shell/PublicShell'
 import { usePageMeta } from '@/lib/usePageMeta'
-import { Container, Display, Btn, TextLink, IconPlate } from '@/components/landing/v12/V12Kit'
+import { Container, Display, Btn, IconPlate } from '@/components/landing/v12/V12Kit'
 import { IconCheck, IconLeaf, IconShield, IconTag } from '@/components/landing/LandingIcons'
 
 // v12 port (docs/design/v12-DIRECTIVE.md §0 scope line: this route was explicitly left on
 // v13 when Home landed, so "See pricing" from the new landing dropped the visitor into the
-// old world mid-journey). The route, the IA and every sentence of copy are UNCHANGED — this
-// is a costume change, not a rewrite. What the page says is still the v13 port's narrowing
-// (directive 1.17d): not a second landing page, but "what happens after you post".
+// old world mid-journey). What the page says is still the v13 port's narrowing (directive
+// 1.17d): not a second landing page, but "what happens after you post". Wave 2 ticket 06
+// changed two sentences only: the applicant list is MATCHED, never sorted, and the verified
+// documents title now matches the hedge in its body.
 //
 // Three v12 rules bite here and are worth naming, because each removes something the v13
 // page had:
@@ -16,9 +17,8 @@ import { IconCheck, IconLeaf, IconShield, IconTag } from '@/components/landing/L
 //      piece of text that goes, and it goes because the directive bans the device on this
 //      surface, not because the words were wrong; the h1 and the page title still say it.
 //   v11 §1.6-1.8, retired — no dark green panel, no repeating-gradient grille, no bar
-//      treatment. The sequence numerals survive in a different role: they are step ORDER,
-//      which is semantic, so they sit inside the v12 IconPlate rather than as the display
-//      device 1.8 retired.
+//      treatment. The sequence numerals survive because they are step ORDER, which is
+//      semantic, not the display device 1.8 retired.
 //   §2 FORM — pills for every action, 1rem card radius, the one shadow. No second button
 //      shape is introduced; if one were needed that would be a gap in V12Kit, not an
 //      exception to it.
@@ -54,7 +54,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
   {
     icon: <IconCheck className="h-[22px] w-[22px]" />,
     h: 'Scored applicants throughout',
-    p: 'Not a one-off ranking at close: the list stays ordered as people apply.',
+    p: 'Applicants are matched as they apply, not once when the listing closes.',
   },
   {
     icon: <IconLeaf className="h-[22px] w-[22px]" />,
@@ -63,7 +63,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
   },
   {
     icon: <IconShield className="h-[22px] w-[22px]" />,
-    h: 'Documents already verified',
+    h: 'Verified documents shown',
     p: 'Where an applicant has uploaded and verified documents, you see that status.',
   },
 ]
@@ -92,7 +92,7 @@ export function ForEmployers() {
             <Btn to="/signup?role=employer" size="lg">
               Post a job
             </Btn>
-            <Btn to="/pricing" variant="onScene" size="lg">
+            <Btn to="/pricing" variant="outline" size="lg">
               See pricing
             </Btn>
           </div>
@@ -102,14 +102,19 @@ export function ForEmployers() {
       {/* ── How posting works ── */}
       <section aria-labelledby="seq-h2" className="py-20 sm:py-24">
         <Container>
-          <Display className="text-[clamp(1.7rem,3.2vw,2.3rem)]">
+          <Display className="text-[clamp(1.75rem,3.2vw,2.3rem)]">
             <span id="seq-h2">How posting works</span>
           </Display>
           <div className="mt-10 grid gap-9 md:grid-cols-3">
             {SEQUENCE.map((s) => (
               <div key={s.n}>
-                <IconPlate className="font-semibold">{s.n}</IconPlate>
-                <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-semibold">
+                {/* Step ORDER, so the numeral stays. It is a plain display numeral now: the
+                    tile it used to sit in added a row of identical plates above every
+                    heading (for-employers-04). */}
+                <p className="text-brand text-[1.75rem] leading-none font-black tracking-[-0.03em] tabular-nums">
+                  {s.n}
+                </p>
+                <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-bold">
                   {s.h}
                 </h3>
                 <p className="text-text-muted mt-2.5 max-w-[42ch] text-[0.9375rem] leading-relaxed">
@@ -124,7 +129,7 @@ export function ForEmployers() {
       {/* ── What a listing includes ── */}
       <section aria-labelledby="incl-h2" className="bg-surface py-20 sm:py-24">
         <Container>
-          <Display className="text-[clamp(1.7rem,3.2vw,2.3rem)]">
+          <Display className="text-[clamp(1.75rem,3.2vw,2.3rem)]">
             <span id="incl-h2">What a listing includes</span>
           </Display>
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -134,7 +139,7 @@ export function ForEmployers() {
                 className="border-border rounded-16 border bg-white p-7 shadow-lg"
               >
                 <IconPlate>{item.icon}</IconPlate>
-                <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-semibold">
+                <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-bold">
                   {item.h}
                 </h3>
                 <p className="text-text-muted mt-2.5 max-w-[46ch] text-[0.9375rem] leading-relaxed">
@@ -146,21 +151,21 @@ export function ForEmployers() {
         </Container>
       </section>
 
-      {/* ── Close ── the V12Banner idiom: fern-100 panel, scene bleeding off its right edge. */}
+      {/* ── Close ── one panel. The second cell was a leftover photo slot: empty, and at 390
+          it stacked into a tall blank green slab under the copy (for-employers-01). */}
       <Container className="py-20 sm:py-24">
-        <div className="border-border relative isolate grid overflow-hidden rounded-16 border md:grid-cols-[1fr_1.1fr]">
-          <div className="bg-brand-50 relative z-10 flex flex-col justify-center px-8 py-12 sm:px-11">
-            <Display className="text-[clamp(1.6rem,3vw,2.1rem)] leading-[1.16]">
-              Every listing free. Workers never pay.
-            </Display>
-            <p className="text-text-muted mt-4 max-w-[24rem] text-[1.0625rem] leading-relaxed">
-              Prices published, no calls, no quotes.
-            </p>
-            <div className="mt-6">
-              <TextLink to="/pricing">See pricing</TextLink>
-            </div>
+        <div className="bg-brand-50 border-border rounded-16 border px-8 py-12 sm:px-11">
+          <Display className="max-w-[34ch] text-[clamp(1.75rem,3vw,2.1rem)] leading-[1.16]">
+            Every listing free. Workers never pay.
+          </Display>
+          <p className="text-text-muted mt-4 max-w-[24rem] text-[1.0625rem] leading-relaxed">
+            Prices published, no calls, no quotes.
+          </p>
+          <div className="mt-6">
+            <Btn to="/pricing" variant="outline">
+              See pricing
+            </Btn>
           </div>
-          <div className="bg-brand-50 relative min-h-[13rem]" aria-hidden="true" />
         </div>
       </Container>
     </PublicShell>

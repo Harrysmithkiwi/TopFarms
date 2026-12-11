@@ -309,7 +309,7 @@ export function SignUp() {
                 <span>
                   I agree to the{' '}
                   <Link to="/terms" target="_blank" rel="noopener" className="text-brand underline">
-                    Terms of Service
+                    Terms of service
                     <span className="sr-only"> (opens in a new tab)</span>
                   </Link>{' '}
                   and{' '}
@@ -319,7 +319,7 @@ export function SignUp() {
                     rel="noopener"
                     className="text-brand underline"
                   >
-                    Privacy Policy
+                    Privacy policy
                     <span className="sr-only"> (opens in a new tab)</span>
                   </Link>
                 </span>

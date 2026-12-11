@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { IconLeaf } from '@/components/landing/LandingIcons'
 
 // v14 shell footer, per the 2026-08-24 comp: brand column + three link columns. Every
 // target is a registered route (dead-link gate) — the comp's "Job Alerts", "Career
@@ -34,14 +35,24 @@ const COLUMNS: { h: string; links: { to: string; label: string }[] }[] = [
 
 export function ShellFooter() {
   return (
-    <footer className="border-border border-t bg-white px-5 py-12">
+    // Cream, not white: the ground runs from header to footer (D4). The divider token
+    // carries the top rule.
+    <footer className="border-divider bg-bg border-t px-5 py-12">
       <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-5 md:gap-8">
         <div className="space-y-3 md:col-span-2">
-          <Link to="/" className="text-text inline-flex min-h-11 items-center text-xl font-extrabold tracking-tight">
-            TopFarms<span className="text-brand-accent">.</span>
+          {/* Same lockup as the header: the leaf, the wordmark at 700, the accent stop. */}
+          <Link
+            to="/"
+            className="text-text inline-flex min-h-11 items-center gap-1.5 text-xl font-bold tracking-tight"
+            aria-label="TopFarms"
+          >
+            <IconLeaf className="text-brand-accent h-5 w-5" aria-hidden="true" />
+            <span>
+              TopFarms<span className="text-brand-accent">.</span>
+            </span>
           </Link>
           <p className="text-text-muted max-w-[36ch] text-sm leading-relaxed">
-            Connecting agricultural employers with people looking for work across New Zealand.
+            Connecting agricultural employers with people looking for work.
           </p>
           <p className="text-text-muted text-xs">
             &copy; 2026 TopFarms &middot;{' '}
@@ -57,7 +68,7 @@ export function ShellFooter() {
               {col.links.map((l) => (
                 <li key={l.to + l.label}>
                   <Link
-                    className="text-text-muted hover:text-text inline-flex min-h-9 items-center text-sm transition-colors"
+                    className="text-text-muted hover:text-text inline-flex min-h-11 items-center text-sm transition-colors"
                     to={l.to}
                   >
                     {l.label}

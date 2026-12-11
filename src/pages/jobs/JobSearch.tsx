@@ -20,6 +20,7 @@ import { SaveSearchModal } from '@/components/saved-search/SaveSearchModal'
 import { ReplaceOldestModal } from '@/components/saved-search/ReplaceOldestModal'
 import { SavedSearchesDropdown } from '@/components/saved-search/SavedSearchesDropdown'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import type {
   JobListing,
   MatchScore,
@@ -109,8 +110,8 @@ function SkeletonCard() {
 
 export function JobSearch() {
   usePageMeta(
-    'Browse farm jobs NZ | TopFarms',
-    'Search agricultural jobs across New Zealand: dairy, sheep & beef, cropping, deer and mixed farming roles.',
+    'Farm jobs — TopFarms',
+    'Search agricultural jobs: dairy, sheep & beef, cropping, deer and mixed farming roles.',
   )
   const [searchParams, setSearchParams] = useSearchParams()
   const { session, role, loading: authLoading } = useAuth()
@@ -584,16 +585,16 @@ export function JobSearch() {
 
       <div className="mx-auto max-w-[1200px] px-4 py-6">
         {/* Mobile: sticky header with filter icon */}
-        <div className="bg-bg sticky top-0 z-10 mb-4 flex items-center justify-between py-2 md:hidden">
+        {/* top-[var(--header-h)]: ShellNav is sticky at top-0, so a second sticky row at
+            top-0 sits underneath it and never appears. One variable, two call sites — the
+            other is FilterSidebar's desktop rail. */}
+        <div className="bg-bg sticky top-[var(--header-h)] z-10 mb-4 flex items-center justify-between py-2 md:hidden">
           {/* h2, not h1: SearchHero above already owns the page h1. */}
-          <h2 className="text-text text-[18px] font-bold">Find Farm Jobs</h2>
+          <h2 className="text-text text-lg font-bold">Farm jobs</h2>
           <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
             <Dialog.Trigger asChild>
-              <button
-                type="button"
-                className="border-border bg-surface text-text-muted hover:border-border flex items-center gap-2 rounded-8 border px-3 py-2 text-[13px] transition-colors"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
+              <button type="button" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
                 Filters
               </button>
             </Dialog.Trigger>
@@ -833,9 +834,11 @@ function ResultsArea({
             value={sortParam}
             aria-label="Sort results"
             onChange={(e) => onSortChange(e.target.value)}
-            className="text-text border-border bg-surface focus:border-brand cursor-pointer rounded-8 border px-2 py-1 text-[12px]"
+            // 16px below md (R1), and a 44px target. The value stays `match`; only the
+            // label changes — a seeker is never shown a number for themselves (§1.4).
+            className="text-text border-border bg-surface focus:border-brand min-h-11 cursor-pointer rounded-8 border px-2 py-1 text-base md:text-[15px]"
           >
-            {isLoggedIn && <option value="match">Match Score</option>}
+            {isLoggedIn && <option value="match">Best match</option>}
             <option value="recent">Most Recent</option>
             <option value="salary_desc">Salary: High to Low</option>
             <option value="location_nearest">Location: Nearest</option>
@@ -885,21 +888,20 @@ function ResultsArea({
                 onto an empty board was handed an EMPLOYER call to action and had
                 nowhere to go. That is the state production sits in until employers
                 arrive, and it is the state the first seeker cohort lands in, so the
-                seeker's next step leads and the employer line follows it. */}
+                seeker's next step leads and the employer line follows it.
+                The copy also promised a match "the moment they land", and that alert is
+                MANUAL by design — a promise the product cannot keep. */}
             <p className="text-text-muted max-w-[340px] text-[14px]">
-              New farm roles are posted as employers join. Create a profile now and we'll match
-              you to roles the moment they land — you don't need to keep checking back.
+              New farm roles are posted as employers join. Create a profile so employers can
+              find you when they do.
             </p>
-            <Link
-              to="/signup?role=seeker"
-              className="font-body bg-brand-hover hover:bg-brand-900 mt-4 inline-flex min-h-11 items-center justify-center rounded-8 px-4 text-label font-semibold text-white transition-colors"
-            >
+            <Link to="/signup?role=seeker" className={buttonClasses({ className: 'mt-4' })}>
               Create a profile
             </Link>
             <p className="text-text-subtle mt-4 text-[13px]">
               Hiring instead?{' '}
               <Link to="/signup?role=employer" className="text-brand-hover underline">
-                Post the first job free
+                Post a job
               </Link>
               .
             </p>

@@ -11,19 +11,16 @@ interface LegalLayoutProps {
 /**
  * Shared container for /privacy and /terms.
  *
- * v12 port (docs/design/v12-DIRECTIVE.md). The CONTAINER is restyled; the legal
- * text inside is never touched. Per directive 1.17b — CARRIED FORWARD in v12 §0 —
- * legal pages are the one exemption to the zero-dash gate, because replacing an em
- * dash with a comma is editing legal wording. /privacy carries 18 visible em dashes
- * and they stay until a lawyer revises the text.
+ * The CONTAINER is styled here; the legal text inside is never edited for style. Legal
+ * pages are the one exemption to the zero-dash gate (directive 1.17b), because replacing
+ * an em dash with a comma is editing legal wording.
  *
- * The type and the fern ramp carry the world here; there is no scene work on any public
- * route as of 2026-08-24.
+ * v3.0 (Wave 2 ticket 03): the h1 is the 900 display voice, the clause h2s are 700 and
+ * sit under the 28px display floor by design, and the body uses the ink TOKENS. Alpha ink
+ * on cream is not the same colour as `text-text-muted` and only one of them is measured.
  *
- * lining-nums on the h2 is not cosmetic. Cormorant Garamond ships old-style figures by
- * default, so /terms rendered "1. What TopFarms is" with the 1 hanging below the
- * baseline, reading as a lowercase letter. Clause numbers are the one place on this
- * surface where a numeral has to be unambiguous.
+ * lining-nums on the h2 is belt and braces for clause numbers: a numeral in "1. What
+ * TopFarms is" must never read as a lowercase letter.
  */
 export function LegalLayout({ title, updated, children }: LegalLayoutProps) {
   return (
@@ -34,8 +31,8 @@ export function LegalLayout({ title, updated, children }: LegalLayoutProps) {
         <Display as="h1" className="text-[clamp(2rem,4.4vw,2.9rem)] leading-[1.08]">
           {title}
         </Display>
-        <p className="text-text/60 mt-3 text-[0.9375rem] font-medium">Last updated: {updated}</p>
-        <div className="text-text/85 mt-9 space-y-6 text-[1.0625rem] leading-relaxed [&_a]:text-brand [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-brand-900 [&_h2]:font-serif [&_h2]:[font-variant-numeric:lining-nums] [&_h2]:text-brand-900 [&_h2]:mt-11 [&_h2]:mb-3 [&_h2]:text-[clamp(1.35rem,2.2vw,1.6rem)] [&_h2]:font-medium [&_h2]:tracking-[-0.02em] [&_li]:ml-5 [&_li]:list-disc [&_p]:text-text/85 [&_ul]:space-y-1.5">
+        <p className="text-text-muted mt-3 text-[0.9375rem] font-medium">Last updated: {updated}</p>
+        <div className="text-text [&_a]:text-brand [&_a:hover]:text-brand-900 [&_h2]:text-brand-900 mt-9 space-y-6 text-[1.0625rem] leading-relaxed [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-11 [&_h2]:mb-3 [&_h2]:text-[clamp(1.35rem,2.2vw,1.6rem)] [&_h2]:font-bold [&_h2]:tracking-[-0.02em] [&_h2]:[font-variant-numeric:lining-nums] [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">
           {children}
         </div>
       </article>

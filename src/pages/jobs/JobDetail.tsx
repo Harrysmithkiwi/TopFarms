@@ -27,6 +27,8 @@ import { VerificationBadge } from '@/components/ui/VerificationBadge'
 import { MatchBreakdown } from '@/components/ui/MatchBreakdown'
 import { MatchBand } from '@/components/ui/MatchBand'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
+import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { StatsStrip } from '@/components/ui/StatsStrip'
 import { Timeline } from '@/components/ui/Timeline'
 import { JobDetailSidebar } from '@/components/ui/JobDetailSidebar'
@@ -107,9 +109,9 @@ function MatchTeaser({ jobPath }: { jobPath: string }) {
       </p>
       <Link
         to={`/signup?role=seeker&next=${encodeURIComponent(jobPath)}`}
-        className="font-body bg-brand-hover text-text-on-brand hover:bg-brand-900 focus-visible:outline-brand mt-4 inline-flex items-center justify-center rounded-8 px-4 py-2 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className={buttonClasses({ size: 'sm', className: 'mt-4' })}
       >
-        Sign up free
+        Create a profile
       </Link>
     </div>
   )
@@ -133,9 +135,12 @@ function computeTrustLevel(verifications: EmployerVerification[]): TrustLevel {
   return 'unverified'
 }
 
+// Both pin their locale, and formatDate its zone. This page is server-rendered, so an
+// unpinned format reads the ambient locale/zone and the server and the browser can disagree
+// — the figure and the date flicker on hydration.
 function formatSalary(min?: number, max?: number): string {
   if (!min && !max) return 'Salary negotiable'
-  const fmt = (n: number) => `$${n.toLocaleString()}`
+  const fmt = (n: number) => `$${n.toLocaleString('en-NZ')}`
   if (min && max) return `${fmt(min)} to ${fmt(max)} per year`
   if (min) return `From ${fmt(min)} per year`
   if (max) return `Up to ${fmt(max)} per year`
@@ -145,7 +150,23 @@ function formatSalary(min?: number, max?: number): string {
 function formatDate(dateStr?: string): string | null {
   if (!dateStr) return null
   const d = new Date(dateStr)
-  return d.toLocaleDateString('en-NZ', { year: 'numeric', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString('en-NZ', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'Pacific/Auckland',
+  })
+}
+
+/** One share handler for the breadcrumb and the sidebar. `writeText` returns a promise and
+ *  both call sites ignored it, so a permission-denied clipboard still said "Link copied". */
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    toast.success('Link copied to clipboard')
+  } catch {
+    toast.error('Could not copy the link. Copy it from the address bar.')
+  }
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -416,22 +437,13 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               aria-hidden="true"
             />
           </div>
-          <h1
-            className="mb-2 text-2xl font-semibold text-brand-900"
-          >
+          <h1 className="mb-2 text-3xl font-black tracking-[-0.03em] text-brand-900">
             Listing not available
           </h1>
           <p className="mb-6 text-sm text-text-muted">
             This job listing is no longer available. It may have been filled, expired, or removed.
           </p>
-          <Link
-            to="/jobs"
-            className={cn(
-              'inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-              'bg-brand-hover hover:bg-brand-900 text-white',
-              'px-4 py-2 text-label',
-            )}
-          >
+          <Link to="/jobs" className={buttonClasses()}>
             Find work
           </Link>
         </div>
@@ -448,9 +460,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           className="flex min-h-[60vh] items-center justify-center bg-bg"
         >
           <div className="max-w-md px-4 text-center">
-            <h1
-              className="mb-2 text-2xl font-semibold text-brand-900"
-            >
+            <h1 className="mb-2 text-3xl font-black tracking-[-0.03em] text-brand-900">
               Listing not available
             </h1>
             <p className="text-sm text-text-muted">
@@ -519,16 +529,17 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
   // ─── Main render ────────────────────────────────────────────────────────────
 
   return (
-    <div className="pb-24 bg-bg">
-      {/* Breadcrumb bar — replaces old minimal nav */}
-      <div className="sticky top-0 z-30">
+    // The bottom pad clears the fixed bar. Wrapped, the visitor bar is ~129px tall, so the
+    // 96px that covered the one-row bar is not enough below sm.
+    <div className={cn('bg-bg', isVisitor ? 'pb-36 sm:pb-24' : 'pb-24')}>
+      {/* Breadcrumb bar, offset by the header's height. ShellNav pins itself to the top of
+          the viewport at a higher z since Wave 2 ticket 01, so with no offset this bar
+          pinned behind it. --header-h is the one source; /jobs reads the same. */}
+      <div className="sticky top-[var(--header-h)] z-30">
         <Breadcrumb
           items={[{ label: 'Jobs', href: '/jobs' }, { label: job.title }]}
           onSave={handleSaveIntent}
-          onShare={() => {
-            navigator.clipboard.writeText(window.location.href)
-            toast.success('Link copied to clipboard')
-          }}
+          onShare={copyLink}
         />
       </div>
 
@@ -559,9 +570,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 </div>
               )}
 
-              <h1
-                className="mb-3 text-3xl leading-tight font-semibold text-brand-900"
-              >
+              <h1 className="mb-3 text-3xl leading-tight font-black tracking-[-0.03em] text-brand-900">
                 {job.title}
               </h1>
 
@@ -969,7 +978,9 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
 
           {/* Right column — match breakdown + full sidebar (JDET-07/08/09) */}
           <div className="hidden lg:block">
-            <div className="sticky top-20 space-y-4">
+            {/* Clears the header AND the breadcrumb bar pinned under it: its 44px, plus 16px
+                of air. At an 80px offset the card tucked under the breadcrumb. */}
+            <div className="sticky top-[calc(var(--header-h)+60px)] space-y-4">
               {/* Match breakdown for seekers */}
               {isSeeker && matchScore && <MatchBreakdown score={matchScore} />}
               {isVisitor && <MatchTeaser jobPath={jobPath} />}
@@ -987,10 +998,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 similarJobs={similarJobs}
                 isSaved={jobId ? isSaved(jobId) : false}
                 onSaveToggle={handleSaveIntent}
-                onShare={() => {
-                  navigator.clipboard.writeText(window.location.href)
-                  toast.success('Link copied to clipboard')
-                }}
+                onShare={copyLink}
               />
             </div>
           </div>
@@ -1006,30 +1014,24 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
         <div
           className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-white"
         >
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
+          {/* Wraps below sm: the sentence takes its own row, the two actions a row under
+              it. Unwrapped, both competed for one row at 390px. */}
+          <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <p className="text-sm font-semibold text-text">
               Sign up to see how you match and apply
             </p>
             <div className="flex flex-shrink-0 items-center gap-2">
               <Link
                 to={`/login?next=${encodeURIComponent(jobPath)}`}
-                className={cn(
-                  'inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                  'bg-surface border-brand text-brand-900 hover:bg-surface-2 border',
-                  'px-3 py-2 text-label',
-                )}
+                className={buttonClasses({ variant: 'outline', className: 'flex-1 sm:flex-none' })}
               >
-                Log In
+                Sign in
               </Link>
               <Link
                 to={`/signup?role=seeker&next=${encodeURIComponent(jobPath)}`}
-                className={cn(
-                  'inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                  'bg-brand-hover hover:bg-brand-900 text-white',
-                  'px-4 py-2 text-label',
-                )}
+                className={buttonClasses({ className: 'flex-1 sm:flex-none' })}
               >
-                Sign Up Free
+                Create a profile
               </Link>
             </div>
           </div>
@@ -1056,8 +1058,9 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 grey button with no explanation and no way forward. Now the
                 click routes them into onboarding with this job parked as the
                 return target (src/lib/returnTo.ts). */}
-            <button
+            <Button
               type="button"
+              size="lg"
               disabled={hasApplied}
               onClick={() => {
                 if (!seekerProfileId) {
@@ -1068,16 +1071,10 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 }
                 setApplyModalOpen(true)
               }}
-              className={cn(
-                'ml-auto inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                hasApplied
-                  ? 'bg-surface-2 text-text-muted cursor-not-allowed'
-                  : 'bg-brand-hover hover:bg-brand-900 text-white',
-                'px-6 py-2.5 text-sm',
-              )}
+              className="ml-auto"
             >
-              {hasApplied ? 'Applied' : 'Apply Now'}
-            </button>
+              {hasApplied ? 'Applied' : 'Apply'}
+            </Button>
           </div>
         </div>
       )}
@@ -1085,7 +1082,8 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
       {/* Apply modal */}
       <Dialog.Root open={applyModalOpen} onOpenChange={setApplyModalOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
+          {/* Ink tint, not black: "no black shadow anywhere" is the same rule for a scrim. */}
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-text/40" />
           <Dialog.Content className="bg-surface fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-16 p-6 shadow-xl">
             <Dialog.Title
               className="mb-1 text-xl font-semibold text-brand-900"
@@ -1111,7 +1109,8 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               rows={4}
               maxLength={500}
               aria-describedby={coverNoteCountId}
-              className="border-border focus:border-brand w-full resize-none rounded-8 border p-3 text-sm"
+              // 16px below md (R1), or iOS Safari zooms the page on focus.
+              className="border-border focus:border-brand w-full resize-none rounded-8 border p-3 text-base md:text-[15px]"
             />
             <p
               id={coverNoteCountId}
@@ -1120,20 +1119,13 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               {coverNote.length}/500
             </p>
             <div className="mt-4 flex gap-3">
-              <Dialog.Close asChild>
-                <button
-                  className="border-border hover:bg-surface-2 flex-1 rounded-8 border px-4 py-2 text-label font-bold transition-colors text-text-muted"
-                >
-                  Cancel
-                </button>
+              {/* No asChild: Button forwards no ref, so Dialog.Close takes the class string. */}
+              <Dialog.Close className={buttonClasses({ variant: 'outline', className: 'flex-1' })}>
+                Cancel
               </Dialog.Close>
-              <button
-                onClick={handleApply}
-                disabled={applying}
-                className="bg-brand-hover hover:bg-brand-900 flex-1 rounded-8 px-4 py-2 text-label font-bold text-white transition-colors disabled:opacity-50"
-              >
-                {applying ? 'Submitting...' : 'Confirm Application'}
-              </button>
+              <Button onClick={handleApply} disabled={applying} className="flex-1">
+                {applying ? 'Submitting…' : 'Confirm application'}
+              </Button>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

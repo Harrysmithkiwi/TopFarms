@@ -14,9 +14,9 @@ import { JobSearch } from '@/pages/jobs/JobSearch'
 const ORIGIN = 'https://www.topfarms.co.nz'
 
 export function meta(): MetaDescriptor[] {
-  const title = 'Farm jobs in New Zealand — TopFarms'
+  const title = 'Farm jobs — TopFarms'
   const description =
-    'Browse farm jobs across New Zealand — dairy, sheep & beef, cropping, deer and mixed. Filter by region, shed type, accommodation and visa sponsorship.'
+    'Browse farm jobs — dairy, sheep & beef, cropping, deer and mixed. Filter by region, shed type, accommodation and visa sponsorship.'
   return [
     { title },
     { name: 'description', content: description },

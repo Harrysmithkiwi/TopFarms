@@ -39,9 +39,15 @@ const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']
 // page title and is now 30px at 900, so it left both offender sets at once: below-floor
 // 5 -> 4 and off-weight 30 -> 29. Measured before and after by mirroring this file's own
 // filter, not by hand. The arbitrary pin did not move; that site never had a px literal.
+//
+// Wave 2 ticket 01 lowered off-weight by one. V12Kit's `Display` is the marketing world's
+// one heading component and it was 500; it is now 900, so every public heading left the
+// offender set through a single line. The other two pins did not move: `Display` sets its
+// size at the call site as a clamp, which neither size scan reads, and the seven call sites
+// whose clamp minimum was under 28px were raised rather than reweighted.
 const PIN_BELOW_FLOOR = 4
 const PIN_ARBITRARY = 8
-const PIN_OFF_WEIGHT = 29
+const PIN_OFF_WEIGHT = 26
 
 function displaySites(): string[] {
   try {

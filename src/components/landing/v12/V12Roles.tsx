@@ -77,7 +77,7 @@ export function V12Roles() {
     <section className="bg-surface border-border border-y py-16 sm:py-20">
       <Container>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <Display className="text-[clamp(1.5rem,2.6vw,1.9rem)]">
+          <Display className="text-[clamp(1.75rem,2.6vw,1.9rem)]">
             Find your next opportunity
           </Display>
           <TextLink to="/jobs">Find work</TextLink>

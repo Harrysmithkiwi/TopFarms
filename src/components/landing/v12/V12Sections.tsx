@@ -7,19 +7,18 @@ import {
   IconHandshake,
   IconHorticulture,
   IconLeaf,
-  IconMap,
   IconPin,
   IconSeeker,
   IconSheepBeef,
+  IconTag,
   IconTractor,
   IconViticulture,
 } from '@/components/landing/LandingIcons'
 
 // v14 landing sections (docs/design/MARKETING-DESIGN.md), in the order of the operator's
 // 2026-08-24 comp "TopFarms landing page final draft.png". The comp's own move is the big
-// one: the marketing surface adopts the PORTAL material (one green around #16A34A, Inter
-// body, near-white canvas, Newsreader display), so the page a farmer lands on and the
-// product they sign into are one world.
+// one: the marketing surface adopts the PORTAL material (one green, Satoshi, the cream
+// ground), so the page a farmer lands on and the product they sign into are one world.
 //
 // Routes are real and were walked on live prod before this build:
 //   Find work    -> /jobs
@@ -105,18 +104,18 @@ export function V12Hero() {
           {/* The page's ONE eyebrow, and it is plain text: the pill, tint, border and icon
               were four pieces of chrome carrying one short line. */}
           <span className="text-text-muted block text-xs font-semibold tracking-[0.14em] uppercase">
-            NZ agricultural recruitment
+            Agricultural recruitment
           </span>
           <Display
             as="h1"
-            className="mt-5 text-[clamp(2.4rem,4.2vw,3.25rem)] leading-[1.12] tracking-[-0.02em]"
+            className="mt-5 text-[clamp(2.4rem,4.2vw,3.25rem)] leading-[1.12]"
           >
             <span className="block">The right people.</span>
-            <span className="text-text-muted block pb-1 italic">The right farm.</span>
+            <span className="text-text-muted block pb-1">The right farm.</span>
           </Display>
           <p className="text-text-muted mt-5 max-w-[27rem] text-[1.0625rem] leading-relaxed sm:text-[1.125rem]">
             TopFarms connects agricultural employers with people looking for their next
-            opportunity across New Zealand.
+            opportunity.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
             <Btn to="/jobs" size="lg">
@@ -148,7 +147,7 @@ export function V12Hero() {
                 <div>
                   <span className="text-text block font-semibold">Region</span>
                   <span className="border-border text-text-muted mt-1 block rounded-8 border bg-white px-2.5 py-1.5">
-                    All of New Zealand
+                    All regions
                   </span>
                 </div>
                 <div>
@@ -216,7 +215,7 @@ export function V12Hero() {
 // The comp's under-hero strip carries the product's four honest claims. This section
 // absorbed the old "Why TopFarms" grid: same claims, one section fewer.
 const STRIP = [
-  { icon: <IconMap className="h-5 w-5" />, label: 'New Zealand only' },
+  { icon: <IconTag className="h-5 w-5" />, label: 'Workers never pay' },
   { icon: <IconLeaf className="h-5 w-5" />, label: 'Every listing free' },
   { icon: <IconHandshake className="h-5 w-5" />, label: 'No agency in between' },
   { icon: <IconTractor className="h-5 w-5" />, label: 'Built for agriculture' },
@@ -438,7 +437,7 @@ export function V12Sectors() {
   return (
     <section className="pb-16 text-center sm:pb-20">
       <Container>
-        <Display className="text-[clamp(1.5rem,2.6vw,1.9rem)]">Roles across every sector</Display>
+        <Display className="text-[clamp(1.75rem,2.6vw,1.9rem)]">Roles across every sector</Display>
         <ul className="mt-10 flex flex-wrap justify-center gap-x-12 gap-y-9">
           {SECTORS.map((s) => (
             <li key={s.label} className="flex w-24 flex-col items-center gap-2.5">

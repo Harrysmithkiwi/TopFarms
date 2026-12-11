@@ -14,9 +14,9 @@ describe('SearchHero', () => {
     expect(screen.getByPlaceholderText(/Search jobs, roles, farms/)).toBeInTheDocument()
   })
 
-  it('renders a Search Jobs button', () => {
+  it('renders a Find work button', () => {
     render(<SearchHero />)
-    expect(screen.getByRole('button', { name: 'Search Jobs' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Find work' })).toBeInTheDocument()
   })
 
   // `Dairy` and `Sheep & Beef` were here until 2026-08-18. They are SECTORS, and `sector` is
@@ -40,12 +40,12 @@ describe('SearchHero', () => {
   // These assertions always passed while `<SearchHero />` was mounted with no props at all —
   // proving the callback fires says nothing about whether anyone supplied one. That gap is
   // what tests/search-hero-wired.test.ts closes.
-  it('calls onSearch with the trimmed query when Search Jobs is clicked', () => {
+  it('calls onSearch with the trimmed query when Find work is clicked', () => {
     const onSearch = vi.fn()
     render(<SearchHero onSearch={onSearch} />)
     const input = screen.getByPlaceholderText(/Search jobs, roles, farms/)
     fireEvent.change(input, { target: { value: '  milker ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Search Jobs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Find work' }))
     expect(onSearch).toHaveBeenCalledWith('milker')
   })
 

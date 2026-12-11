@@ -132,10 +132,45 @@ describe('ForEmployers — content survived the port', () => {
       '30 days live',
       'Scored applicants throughout',
       'Every listing free',
-      'Documents already verified',
+      // Wave 2 ticket 06: the title now matches the hedge in its body.
+      'Verified documents shown',
     ]) {
       expect(screen.getByText(h)).toBeInTheDocument()
     }
+    expect(screen.queryByText('Documents already verified')).not.toBeInTheDocument()
+  })
+
+  it('says applicants are matched, never sorted (ticket 06)', () => {
+    renderPage(<ForEmployers />)
+    expect(
+      screen.getByText('Applicants are matched as they apply, not once when the listing closes.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/stays ordered/)).not.toBeInTheDocument()
+  })
+
+  it('the step numeral is a plain display numeral, not an icon tile', () => {
+    renderPage(<ForEmployers />)
+    for (const n of ['01', '02', '03']) {
+      const el = screen.getByText(n)
+      expect(el.className).not.toMatch(/rounded-full/)
+      expect(el.className).toMatch(/font-black/)
+      expect(el.className).toMatch(/tabular-nums/)
+    }
+  })
+
+  // Both scoped to <main>: the shell is ticket 01's, and a footer change should not fail a
+  // page assertion.
+  it('every step and card title is 700', () => {
+    const { container } = renderPage(<ForEmployers />)
+    const titles = [...container.querySelectorAll('main h3')]
+    expect(titles.length).toBe(7)
+    for (const t of titles) expect(t.className).toMatch(/font-bold/)
+  })
+
+  it('the close panel has no empty decorative half', () => {
+    // for-employers-01: a leftover photo slot that stacked into an empty green slab at 390.
+    const { container } = renderPage(<ForEmployers />)
+    expect([...container.querySelectorAll('main div[aria-hidden="true"]')]).toHaveLength(0)
   })
 
   it('still routes to real destinations only', () => {
@@ -152,12 +187,72 @@ describe('ForEmployers — content survived the port', () => {
 })
 
 describe('Pricing — the numbers are untouched', () => {
-  it('keeps the v3 bands verbatim (1.19, a commercial fact)', () => {
+  // Wave 2 ticket 02 (P3-4): the amounts do not move, but TopFarms is GST-registered, so
+  // every fee figure now carries "+ GST" and the range takes an en dash.
+  it('keeps the v3 bands verbatim, with GST (1.19, a commercial fact)', () => {
     renderPage(<Pricing />)
-    expect(screen.getByText('$200-800')).toBeInTheDocument()
-    expect(screen.getByText('Under $55k: $200')).toBeInTheDocument()
-    expect(screen.getByText('$55k to $80k: $400')).toBeInTheDocument()
-    expect(screen.getByText('$80k and above, and managers: $800')).toBeInTheDocument()
+    // "+ GST" is a block child of the figure, so the figure reads "$200–800 + GST" as one
+    // run to a screen reader while never wrapping mid-figure.
+    expect(screen.getByText('$200–800')).toHaveTextContent('$200–800 + GST')
+    expect(screen.getByText('Under $55k: $200 + GST')).toBeInTheDocument()
+    expect(screen.getByText('$55k to $80k: $400 + GST')).toBeInTheDocument()
+    expect(screen.getByText('$80k and above, and managers: $800 + GST')).toBeInTheDocument()
+  })
+
+  it('shows no fee figure without "+ GST"', () => {
+    const { container } = renderPage(<Pricing />)
+    const employer = [...container.querySelectorAll('.emp-only')]
+    expect(employer.length).toBeGreaterThan(0)
+    // Own text nodes, not textContent: the price element's "+ GST" is a child, and a
+    // parent would otherwise inherit any descendant's GST and pass vacuously.
+    const own = (el: Element) =>
+      [...el.childNodes]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent ?? '')
+        .join(' ')
+    const fees = employer
+      .flatMap((el) => [...el.querySelectorAll('*')])
+      .filter((el) => /\$(200|400|800)(?!\d)/.test(own(el)))
+    expect(fees.length).toBeGreaterThanOrEqual(5)
+    for (const el of fees) expect(el.textContent).toMatch(/\+ GST/)
+  })
+
+  it('the tier price is the 900 display figure, not a 500 serif (pricing-03)', () => {
+    expect(PRICING_SRC).toMatch(/font-black tracking-\[-0\.03em\]/)
+    expect(PRICING_SRC).not.toMatch(/font-medium/)
+  })
+
+  it('quotes no agency statistic (pricing-01)', () => {
+    const { container } = renderPage(<Pricing />)
+    const text = container.textContent ?? ''
+    expect(text).not.toMatch(/15 to 20/)
+    expect(text).not.toMatch(/of first-year salary/)
+    expect(
+      screen.getByText(
+        'Ours is a fixed fee of $200 to $800 + GST, published on this page before anyone applies, with a guarantee attached.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('states the guarantee remedy and its exclusions (P3-4)', () => {
+    renderPage(<Pricing />)
+    const guarantee = screen.getByText(/Every placement fee includes a replacement guarantee/)
+    expect(guarantee).toHaveTextContent('becomes a credit against your next placement')
+    expect(guarantee).toHaveTextContent('if the invoice was not paid within 14 days')
+    expect(guarantee).toHaveTextContent('redundant, restructured or materially changed')
+    expect(guarantee).toHaveTextContent('Casual and relief work carries no guarantee')
+    // The subscription answer is unchanged by P3-4.
+    expect(screen.getByText(/No subscriptions, no contracts/)).toBeInTheDocument()
+  })
+
+  it('tells a seeker the truth: employers list free, and no dead toggle (pricing-02)', () => {
+    const { container } = renderPage(<Pricing />)
+    const seeker = [...container.querySelectorAll('.seek-only')]
+      .map((el) => el.textContent ?? '')
+      .join(' ')
+    expect(seeker).toMatch(/Employers list for free and pay only when they hire/)
+    expect(seeker).toMatch(/Employers list for free and pay a one-off fee only when they hire/)
+    expect(seeker).not.toMatch(/pay to list|per listing|employer view/i)
   })
 
   it('keeps listing free and unlimited, and the guarantee windows', () => {
