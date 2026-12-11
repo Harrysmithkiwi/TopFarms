@@ -27,7 +27,7 @@ Severity: P0 = rule violation, broken, or a11y blocker · P1 = visible canon dri
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W6-shell-01 | Clickable table rows can't be reached by keyboard. `<tr onClick>` has no tabIndex, role or key handler, and the `renderRow` cells on Employers, Seekers and Jobs hold no button or link. A keyboard or screen-reader admin cannot open ProfileDrawer, which is the only place to suspend or reactivate an account. Staging partly makes up for this with j/k/e shortcuts; the other screens have nothing. | src/components/admin/AdminTable.tsx:343-356 | web-design-guidelines, impeccable-audit, gstack-design-review | P0 | verified |
+| W6-shell-01 | Clickable table rows can't be reached by keyboard. `<tr onClick>` has no tabIndex, role or key handler, and the `renderRow` cells on Employers, Seekers and Jobs hold no button or link. A keyboard or screen-reader admin cannot open ProfileDrawer, which is the only place to suspend or reactivate an account. Staging partly makes up for this with j/k/e shortcuts; the other screens have nothing. | src/components/admin/AdminTable.tsx:343-356 | web-design-guidelines, impeccable-audit, gstack-design-review | P0 | fixed cfc2383 |
 | W6-shell-02 | No skip link. AdminLayout renders the sidebar and then `<main>`, with no "skip to content" link, so a keyboard user has to tab through 14 nav links on every page. A case-insensitive grep of `src/` finds no skip link anywhere. AdminLayout does provide the `<main>` landmark. | src/components/layout/AdminLayout.tsx:16 | web-design-guidelines, impeccable-audit | P1 | reported |
 | W6-shell-03 | Every admin button is `rounded-8`. v3.0 says buttons are pill (owed item: "buttons pill in v3.0", flag, don't resolve). DESIGN.md §5 still says 8px. This covers primary and outline buttons, "Capture / Paste post", and Approve/Reject. | src/components/ui/Button.tsx:35 | impeccable-audit, gstack-design-review | P1 | reported |
 | W6-shell-04 | Inputs are filled `bg-surface-2` (grey), and the v3.0 canon says "Cards and inputs stay white." DESIGN.md §5 Inputs still says `Surface 2`, a canon conflict. Visible on every search bar as a grey slab inside a white card. AdminNotesField's textarea has the same issue and also uses `rounded-12`, where inputs take 8. | src/components/ui/Input.tsx:30; src/components/admin/AdminNotesField.tsx:92 | impeccable-audit, gstack-design-review | P1 | reported |
@@ -67,7 +67,7 @@ Severity: P0 = rule violation, broken, or a11y blocker · P1 = visible canon dri
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W6-employers-01 | Rows are keyboard-unreachable, so suspend/reactivate is mouse-only (see W6-shell-01). | src/pages/admin/EmployerList.tsx:73-120 | web-design-guidelines | P0 | reported |
+| W6-employers-01 | Rows are keyboard-unreachable, so suspend/reactivate is mouse-only (see W6-shell-01). | src/pages/admin/EmployerList.tsx:73-120 | web-design-guidelines | P0 | fixed cfc2383 |
 | W6-employers-02 | The name falls back to email with `??`, so the email is shown twice (row 2 in the shot). An empty-string name renders a blank first line; SeekerList uses `||`. | src/pages/admin/EmployerList.tsx:80 | break-ui, gstack-design-review | P2 | reported |
 | W6-employers-03 | Long emails have no `overflow-wrap` or truncation. At 390 they break at the hyphen ("ci-/employer") and push columns off-screen. | src/pages/admin/EmployerList.tsx:81-83 | break-ui | P2 | reported |
 | W6-employers-04 | The tier label "Email" in a blue pill doesn't explain itself; it means "email-verified". | src/pages/admin/EmployerList.tsx:32 | impeccable-critique | P3 | reported |
@@ -76,7 +76,7 @@ Severity: P0 = rule violation, broken, or a11y blocker · P1 = visible canon dri
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W6-seekers-01 | Rows are keyboard-unreachable (see W6-shell-01). | src/pages/admin/SeekerList.tsx:62-118 | web-design-guidelines | P0 | reported |
+| W6-seekers-01 | Rows are keyboard-unreachable (see W6-shell-01). | src/pages/admin/SeekerList.tsx:62-118 | web-design-guidelines | P0 | fixed cfc2383 |
 | W6-seekers-02 | "Step N of 7" is hard-coded. A step of 0 or above 7 renders nonsense, and the 7 drifts if onboarding changes. | src/pages/admin/SeekerList.tsx:78 | break-ui | P2 | reported |
 | W6-seekers-03 | With no name, the email shows twice (same pattern as employers). | src/pages/admin/SeekerList.tsx:69-72 | gstack-design-review | P3 | reported |
 
@@ -84,7 +84,7 @@ Severity: P0 = rule violation, broken, or a11y blocker · P1 = visible canon dri
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W6-jobs-01 | Rows are keyboard-unreachable. The helper copy "Click a row to open the employer." describes a mouse-only action. | src/pages/admin/JobsManagement.tsx:63,81-129 | web-design-guidelines, gstack-design-review | P0 | reported |
+| W6-jobs-01 | Rows are keyboard-unreachable. The helper copy "Click a row to open the employer." describes a mouse-only action. | src/pages/admin/JobsManagement.tsx:63,81-129 | web-design-guidelines, gstack-design-review | P0 | fixed cfc2383 |
 | W6-jobs-02 | The table is not `inCard`, unlike Employers and Seekers. The search and empty state float on cream (jobs_1440.png), so the screen reads as a different framing. | src/pages/admin/JobsManagement.tsx:66-68 | gstack-design-review | P2 | reported |
 | W6-jobs-03 | The status pill shows the raw lowercase slug. Unknown statuses (draft, paused) fall back to grey with the raw text. | src/pages/admin/JobsManagement.tsx:91 | break-ui | P2 | reported |
 | W6-jobs-04 | The title cell has no truncate or wrap rule, so a long listing title widens the table. | src/pages/admin/JobsManagement.tsx:83-89 | break-ui | P3 | reported |
@@ -161,7 +161,7 @@ Severity: P0 = rule violation, broken, or a11y blocker · P1 = visible canon dri
 |---|---|---|---|---|---|
 | W6-leads-seekers-01 | The same job ("counts above a queue") uses a different component than Employer Staging: KPI cards here, icon tiles there (leads-seekers_1440.png vs leads-staging_1440.png). | no line (visual only) | gstack-design-review | P2 | reported |
 | W6-leads-seekers-02 | The title is sentence case ("Seeker staging") where every other admin title is Title Case. | src/pages/admin/AdminSeekerStaging.tsx:236 | gstack-design-review | P3 | reported |
-| W6-leads-seekers-03 | Rows open the drawer by `onRowClick` only, so they are keyboard-unreachable (W6-shell-01). The in-row "Copy link" button is focusable, but the drawer and its opt-out are not reachable by keyboard. The two-step opt-out confirm holds up. | src/pages/admin/AdminSeekerStaging.tsx:264,317 | web-design-guidelines | P0 | reported |
+| W6-leads-seekers-03 | Rows open the drawer by `onRowClick` only, so they are keyboard-unreachable (W6-shell-01). The in-row "Copy link" button is focusable, but the drawer and its opt-out are not reachable by keyboard. The two-step opt-out confirm holds up. | src/pages/admin/AdminSeekerStaging.tsx:264,317 | web-design-guidelines | P0 | fixed cfc2383 |
 
 ## leads-outreach
 

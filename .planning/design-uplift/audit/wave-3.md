@@ -51,7 +51,7 @@
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W3-employer-onboarding-01 | The CTA reads "Post Your First Job". "Post a job" is the only permitted label. | `src/pages/onboarding/steps/Step8Complete.tsx:111` | impeccable-critique, gstack-design-review | P0 | verified |
+| W3-employer-onboarding-01 | The CTA reads "Post Your First Job". "Post a job" is the only permitted label. | `src/pages/onboarding/steps/Step8Complete.tsx:111` | impeccable-critique, gstack-design-review | P0 | fixed d1e3d95 |
 | W3-employer-onboarding-02 | "Edit Profile" never edits anything: a finished employer can only loop back to this screen (detail below). | `src/pages/onboarding/steps/Step8Complete.tsx:126`; `src/pages/onboarding/EmployerOnboarding.tsx:97`, `:113-115` | break-ui | P1 | reported |
 | W3-employer-onboarding-03 | The success tile is amber `--color-warn-bg` (detail below). | `src/pages/onboarding/steps/Step8Complete.tsx:52-54` | impeccable-critique, gstack-design-review, break-ui | P1 | reported |
 | W3-employer-onboarding-04 | The completion state contradicts itself (detail below). | `src/pages/onboarding/steps/Step8Complete.tsx:43`, `:63`, `:177` | gstack-design-review, break-ui, impeccable-critique | P1 | reported |
@@ -136,7 +136,7 @@
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W3-emp-step5-01 | Three "Start now" buttons are no-ops (`onStart={() => {}}`) for NZBN, Documents and Farm Photos. They are dead controls presented as actions. | `src/pages/onboarding/steps/Step5Verification.tsx:124`, `:131`, `:138` | impeccable-critique, break-ui | P0 | verified |
+| W3-emp-step5-01 | Three "Start now" buttons are no-ops (`onStart={() => {}}`) for NZBN, Documents and Farm Photos. They are dead controls presented as actions. | `src/pages/onboarding/steps/Step5Verification.tsx:124`, `:131`, `:138` | impeccable-critique, break-ui | P0 | fixed d1e3d95 |
 | W3-emp-step5-02 | The phone number is collected and then dropped: it lives in local state only, and submit sends `{}`. | `src/pages/onboarding/steps/Step5Verification.tsx:72`, `:74-77`, `:107-113` | break-ui | P1 | reported |
 | W3-emp-step5-03 | The retired moss `rgba(74,124,47,…)` is used for the verified card and the "Verified" pill. | `src/pages/onboarding/steps/Step5Verification.tsx:31`, `:46` | impeccable-audit | P1 | reported |
 | W3-emp-step5-04 | The primary label "Continue — you can complete verification later" is about 330px at 15px. Beside Back inside a 294px card at 390, it wraps inside a fixed `h-11` button or overflows. | `src/pages/onboarding/steps/Step5Verification.tsx:150-158`; `src/components/ui/Button.tsx:21` | break-ui | P1 | reported |
@@ -234,8 +234,8 @@ Step 8 is covered under `employer-onboarding` above.
 
 | ID | Finding | file:line | Source | Severity | Status |
 |---|---|---|---|---|---|
-| W3-seeker-step7-01 | Matched jobs work by mouse only. Each is an `<li onClick>` with no role, `tabIndex` or key handler, so keyboard and switch users cannot open their matches. The axe test never renders this list, because its mock returns `[]`. | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:192-196` | web-design-guidelines, impeccable-audit | P0 | verified |
-| W3-seeker-step7-02 | The action labels read "Browse Jobs" and "Browse all jobs". "Find work" is the only permitted label. | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:186`, `:232`, `:250` | impeccable-critique | P0 | verified |
+| W3-seeker-step7-01 | Matched jobs work by mouse only. Each is an `<li onClick>` with no role, `tabIndex` or key handler, so keyboard and switch users cannot open their matches. The axe test never renders this list, because its mock returns `[]`. | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:192-196` | web-design-guidelines, impeccable-audit | P0 | fixed acf0534 |
+| W3-seeker-step7-02 | The action labels read "Browse Jobs" and "Browse all jobs". "Find work" is the only permitted label. | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:186`, `:232`, `:250` | impeccable-critique | P0 | fixed acf0534 |
 | W3-seeker-step7-03 | The match poll has no error state (detail below). | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:41-45`, `:58-72` | break-ui | P1 | reported |
 | W3-seeker-step7-04 | The success tile is amber `bg-warn-bg`, a semantic warning colour used for success. It has no `shrink-0`, so it squishes to an oval as in the employer capture. On the seeker side the sanctioned fill for a highlight is straw (D3). | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:113-116` | impeccable-critique, break-ui | P1 | reported |
 | W3-seeker-step7-05 | `total_score` is fetched into the seeker's browser. Only `MatchBand`'s word is rendered, which complies with §1.4, but the number is in the payload. Flag for the orchestrator. | `src/pages/onboarding/steps/SeekerStep7Complete.tsx:62`, `:197` | impeccable-critique | P2 | reported |

@@ -144,3 +144,7 @@ public pages, meta descriptions and email ("New Zealand's agriculture job market
 "NZ regions covered", "NZ-only site"). Facts a user needs to act stay where they are needed:
 the region list, NZBN, visa and immigration terms. `docs/PRODUCT.md`'s market description is
 unchanged.
+
+## P3-1 · P0 fixes ahead of the wave order (2026-12-11)
+
+Harry, in chat: "you can do p0 fixed first". The live-risk P0 rows were pulled ahead of Waves 2–7 and committed as four groups, each cherry-pickable onto `origin/main`. Legal and pricing copy (W2-legal-01, W2-pricing-01) stay with Harry. Pushing and redeploying stay with Harry under P2-0.
