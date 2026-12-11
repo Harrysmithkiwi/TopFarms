@@ -152,3 +152,18 @@ Harry, in chat: "you can do p0 fixed first". The live-risk P0 rows were pulled a
 ## P3-2 · States proof cut and craft ratchet (2026-12-11)
 
 Harry, in chat, on whether every screen needs seven states: "shall we do less for this juncture", then "yeah okay go forth". Ruling R5, as cut: every route at 1440 and 390; loading, error and empty only on routes that fetch; long text per component (break-ui); reduced motion only where there is an authored moment. `npm run design:states` captures it. `tests/craft-ratchet.test.ts` pins `transition-all` at 32 (the count may only fall). Routing for skills: `docs/agents/skill-routing.md`. R1 to R4 stay open.
+
+## P3-3 · Rulings before Wave 2 (2026-12-11)
+
+Harry, in chat: "I'm happy to follow your recommendations regarding appropiate best practices for UI UX and DX". The recommendations below are ruled as written.
+
+- **Homepage direction (the P2-0 stop point):** concept C as built in `design-lab/`. The landing page still moves last and least within Wave 2.
+- **R1:** inputs are 16px below `md` so iOS does not zoom, though 16 is off the type ramp. From `md` up they follow the ramp.
+- **R2:** add a short "Craft" section to `Brand_and_Design.md`: concentric radius (outer = inner + padding), spinner show-delay 150–300ms and minimum 300–500ms, no `transition-all`, tabular numbers on figures, a 44px hit area on touch (a 36px `sm` button keeps its look and expands its hit area).
+- **R3:** keep both. The role line above the sign-up headline is concept C; the ban is on Lucide icon spam, not Lucide.
+- **R4:** no `extract-taste`. The canon is locked; concept C is the reference.
+- **W2-pricing-01:** remove the agency-fee statistic. It has no cited source.
+- **Button shape:** already canon (`Brand_and_Design.md` §Buttons: all pill). The `/jobs` drift is raw `<button>`s not using `Button`; fix in-wave.
+- **Shared components:** Dialog, Pending (with the spinner delay) and Textarea primitives land between Wave 2 and Wave 3, with a ratchet on raw dialogs and `animate-spin`. Wave 2 has few of either.
+
+Still Harry's: pushing the P0 commits and redeploying the email functions; the wording of Terms §5 and Privacy (W2-legal-01/02, drafted for his approval in Wave 2); seeding a seeker test account (before Wave 4).
