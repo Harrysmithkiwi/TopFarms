@@ -10,18 +10,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 5538,
-      "docH": 5538,
+      "footerBottom": 5710,
+      "docH": 5710,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 38.4px"
+        "900 36px"
       ]
     },
     {
@@ -201,18 +205,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3860,
-      "docH": 3860,
+      "footerBottom": 4725,
+      "docH": 4725,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 38.4px"
+        "900 45.952px"
       ]
     },
     {
@@ -556,18 +564,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3222,
-      "docH": 3222,
+      "footerBottom": 3683,
+      "docH": 3683,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 43.008px"
+        "900 55.936px"
       ]
     },
     {
@@ -911,18 +923,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3205,
-      "docH": 3205,
+      "footerBottom": 3894,
+      "docH": 3894,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 23
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 52px"
+        "900 72px"
       ]
     },
     {
@@ -1266,18 +1282,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 5538,
-      "docH": 5538,
+      "footerBottom": 5710,
+      "docH": 5710,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 38.4px"
+        "900 36px"
       ]
     },
     {
@@ -1457,18 +1477,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3860,
-      "docH": 3860,
+      "footerBottom": 4725,
+      "docH": 4725,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 38.4px"
+        "900 45.952px"
       ]
     },
     {
@@ -1812,18 +1836,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3222,
-      "docH": 3222,
+      "footerBottom": 3683,
+      "docH": 3683,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 21
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 43.008px"
+        "900 55.936px"
       ]
     },
     {
@@ -2167,18 +2195,22 @@
       "overflow": false,
       "ground": "rgb(250, 248, 241)",
       "nz": false,
-      "footerBottom": 3205,
-      "docH": 3205,
+      "footerBottom": 3894,
+      "docH": 3894,
       "winH": 900,
       "price": null,
       "smallTargets": [
+        {
+          "t": "Pricing",
+          "h": 23
+        },
         {
           "t": "hello@topfarms.co.nz",
           "h": 15
         }
       ],
       "h1": [
-        "900 52px"
+        "900 72px"
       ]
     },
     {

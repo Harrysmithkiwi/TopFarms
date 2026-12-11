@@ -40,10 +40,10 @@ function renderPage(node: React.ReactElement) {
 
 const EMPLOYERS_SRC = readFileSync(join(process.cwd(), 'src/pages/ForEmployers.tsx'), 'utf-8')
 const PRICING_SRC = readFileSync(join(process.cwd(), 'src/pages/Pricing.tsx'), 'utf-8')
-const SECTIONS_SRC = readFileSync(
-  join(process.cwd(), 'src/components/landing/v12/V12Sections.tsx'),
-  'utf-8',
-)
+// Wave 2 ticket 08 deleted V12Sections with the v12 landing. The guard below follows the
+// landing's sections to their new home rather than retiring with the old file: the reflex it
+// exists to stop is reuse, and the new file is what a future session would reuse from.
+const SECTIONS_SRC = readFileSync(join(process.cwd(), 'src/components/landing/HomeC.tsx'), 'utf-8')
 const HOME_SRC = readFileSync(join(process.cwd(), 'src/pages/Home.tsx'), 'utf-8')
 
 describe('the two ported routes now live in the v12 world', () => {
@@ -74,7 +74,7 @@ describe('the two ported routes now live in the v12 world', () => {
   it.each([
     ['ForEmployers', EMPLOYERS_SRC],
     ['Pricing', PRICING_SRC],
-    ['V12Sections', SECTIONS_SRC],
+    ['HomeC', SECTIONS_SRC],
     ['Home', HOME_SRC],
   ])('%s ships no hand-drawn scene illustration', (_name, src) => {
     expect(src).not.toMatch(/<Pastoral(Hero|Band|Vignette)/)

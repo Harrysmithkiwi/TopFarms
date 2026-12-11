@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { IconArrowRight } from '@/components/landing/LandingIcons'
 import { cn } from '@/lib/utils'
 
@@ -34,14 +34,16 @@ export function Display({
   as: Tag = 'h2',
   children,
   className = '',
+  ...rest
 }: {
   as?: 'h1' | 'h2' | 'h3'
   children: ReactNode
   className?: string
-}) {
+} & Omit<HTMLAttributes<HTMLHeadingElement>, 'className' | 'children'>) {
   return (
     <Tag
       className={cn('font-serif text-brand-900 font-black tracking-[-0.03em] text-balance', className)}
+      {...rest}
     >
       {children}
     </Tag>

@@ -1,24 +1,32 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { AudienceProvider } from '@/contexts/AudienceContext'
 import { Home } from '@/pages/Home'
 
-// v12 landing suite (docs/design/v12-DIRECTIVE.md), replacing the v13 suite.
+// Concept C landing suite (Wave 2 ticket 08), replacing the v12 suite.
 //
-// The v13 suite asserted the SHAPE of a page that no longer exists — an example match panel,
-// a counters band, numbered steps. Those assertions retired with their sections. What did NOT
-// retire is the set of product rules underneath them, which v12 carries forward unchanged and
-// which this file re-pins to the new markup:
+// The v12 suite asserted the shape of a page that no longer exists: a hero preview board, a
+// feature strip, the "two sides of the farming workforce" split cards. Those assertions
+// retired with their sections. What did NOT retire is the set of product rules underneath
+// them, which concept C carries forward unchanged and which this file re-pins to the new
+// markup:
 //
-//   1.4  a worker is never shown a personal score       -> no digit+% anywhere on the page
-//   1.5  the page never disparages applicants           -> the banned vocabulary stays absent
-//   1.12 pricing lives at /pricing, the position stays  -> the free-listing claim links there
-//   1.15 inventory honesty                              -> zero jobs renders an empty state,
-//                                                          never an invented listing
+//   1.4  a worker is never shown a personal score  -> no digit+% anywhere on the page
+//   1.5  the page never disparages applicants      -> the banned vocabulary stays absent
+//   1.12 pricing lives at /pricing                 -> the free-listing claim links there
+//   1.15 inventory honesty                         -> zero jobs renders an empty state,
+//                                                     never an invented listing
+//   P2-1 no New Zealand positioning in brand voice
 //
-// Plus the v12-specific contract: the two-audience fork, and every CTA pointing at a route
-// that actually exists.
+// Plus ticket 08's own contract: two doors, licensed door photographs with the work door as
+// the LCP, no invented example content anywhere, and three action labels on the whole page.
+
+/** Swapped per test. The chain shape mirrors V12Roles' query, which the board inherits. */
+const db = vi.hoisted(() => ({
+  result: { data: [] as unknown[], error: null as unknown },
+}))
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -27,13 +35,15 @@ vi.mock('@/lib/supabase', () => ({
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
           order: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+            limit: vi.fn().mockImplementation(() => Promise.resolve(db.result)),
           }),
         }),
       }),
     }),
   },
 }))
+
+vi.mock('@/lib/observability', () => ({ reportError: vi.fn() }))
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ session: null, role: null, signOut: vi.fn(), loading: false }),
@@ -51,7 +61,10 @@ beforeAll(() => {
       .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as never)
 })
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => {
+  sessionStorage.clear()
+  db.result = { data: [], error: null }
+})
 
 function renderHome() {
   return render(
@@ -63,117 +76,307 @@ function renderHome() {
   )
 }
 
-/** Every href the page offers, deduped. */
+/** Where the work door's search actually lands, read off the router rather than the href. */
+function Landed() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="landed">{`${pathname}${search}`}</p>
+}
+
+function renderSearch() {
+  return render(
+    <MemoryRouter>
+      <AudienceProvider>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/jobs" element={<Landed />} />
+        </Routes>
+      </AudienceProvider>
+    </MemoryRouter>,
+  )
+}
+
+/** Every href the page offers. */
 function hrefs(): string[] {
   return [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') ?? '')
 }
 
-describe('v12 landing — the fork', () => {
-  it('leads with the comp headline, as one h1', () => {
+const ROW = {
+  id: 'job-1',
+  title: 'Herd manager',
+  region: 'Waikato',
+  contract_type: 'full-time',
+  accommodation: { available: true },
+  employer_profiles: { farm_name: 'Rangitata Pastoral' },
+}
+
+describe('concept C landing — the two doors', () => {
+  it('leads with the hero line, as the page’s one h1', () => {
     renderHome()
-    const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1.textContent).toBe('The right people.The right farm.')
+    const h1s = screen.getAllByRole('heading', { level: 1 })
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0].textContent).toBe('The right people. The right farm.')
   })
 
-  it('offers both intents in the first viewport', () => {
+  it('offers both doors', () => {
     renderHome()
-    // Hero and close both carry the pair, so these are non-unique by design.
-    expect(screen.getAllByRole('link', { name: /find work/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /post a job/i }).length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('heading', { name: /i’m looking for work/i, level: 2 }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /i’m looking for staff/i, level: 2 }),
+    ).toBeInTheDocument()
   })
 
-  it('states the two-audience fork exactly ONCE', () => {
+  it('puts the search inside the work door, at a size iOS will not zoom', () => {
     renderHome()
-    // The fork used to appear twice, in two card layouts saying the same thing. One
-    // section, one headline, two cards - a second fork is a regression, not a reinforcement.
-    expect(screen.getAllByRole('heading', { name: /two sides of the farming workforce/i })).toHaveLength(1)
-    expect(screen.getByRole('heading', { name: /find the people your farm needs/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /find work that fits your life/i })).toBeInTheDocument()
+    const form = screen.getByRole('search')
+    expect(form.getAttribute('action')).toBe('/jobs')
+    // R1 (DECISIONS P3-3): 16px or larger, or iOS zooms the page on focus.
+    for (const field of [
+      screen.getByLabelText(/role or keyword/i),
+      screen.getByLabelText(/^sector$/i),
+    ]) {
+      expect(field.className).toMatch(/\btext-(base|lg|xl)\b/)
+    }
+  })
+
+  it('rings focus in ink on the straw door and in white on the green one', () => {
+    renderHome()
+    // The ring has to beat buttonClasses' own green one, which sits on the element itself, so
+    // the parent's [&_:focus-visible] rule cannot be relied on for a button.
+    const find = screen.getByRole('button', { name: 'Find work' })
+    expect(find.className).toMatch(/focus-visible:outline-text\b/)
+    // cn() must have dropped buttonClasses' own green ring, not merely followed it.
+    expect(find.className).not.toMatch(/focus-visible:outline-brand\b/)
+    const hire = screen
+      .getByRole('heading', { name: /i’m looking for staff/i, level: 2 })
+      .closest('article') as HTMLElement
+    expect(within(hire).getByRole('link', { name: 'Post a job' }).className).toMatch(
+      /focus-visible:outline-white\b/,
+    )
   })
 })
 
-describe('v12 landing — routes are real', () => {
-  // A CTA pointing at a route that does not exist is the defect this pins. /signup?role=employer
-  // was walked on live prod 2026-08-19 and pre-selects the employer role.
-  it('sends every hiring action to the employer signup with the role pre-selected', () => {
+describe('concept C landing — the door photographs', () => {
+  it('serves both doors from the licensed crops in public/photos/doors', () => {
+    const { container } = renderHome()
+    const imgs = [...container.querySelectorAll('img')]
+    expect(imgs.length).toBe(2)
+    for (const img of imgs) {
+      expect(img.getAttribute('src')).toMatch(/^\/photos\/doors\//)
+      expect(img.getAttribute('alt')).toBeTruthy()
+      // Explicit box on both: the work door is the LCP and neither may shift layout.
+      expect(img.getAttribute('width')).toBeTruthy()
+      expect(img.getAttribute('height')).toBeTruthy()
+    }
+  })
+
+  it('makes the work door the LCP and lazy-loads the hire door', () => {
+    const { container } = renderHome()
+    const work = container.querySelector('img[src*="work-"]')!
+    const hire = container.querySelector('img[src*="hire-"]')!
+    expect(work.getAttribute('fetchpriority')).toBe('high')
+    expect(work.getAttribute('loading')).not.toBe('lazy')
+    expect(hire.getAttribute('loading')).toBe('lazy')
+    expect(hire.getAttribute('srcset')).toMatch(/1900w/)
+    expect(hire.getAttribute('sizes')).toBeTruthy()
+  })
+
+  it('describes what is happening without claiming who the person is', () => {
+    const { container } = renderHome()
+    const alts = [...container.querySelectorAll('img')].map((i) => i.getAttribute('alt') ?? '')
+    expect(alts).toContain('A farm worker walks among dairy calves in early morning light.')
+    expect(alts).toContain('A farmer stands in a moving mob of sheep under low cloud.')
+    for (const alt of alts) expect(alt).not.toMatch(/image of|photo of|TopFarms/i)
+  })
+})
+
+describe('concept C landing — the board carries real listings only', () => {
+  it('renders the honest empty state when the query returns no rows', async () => {
     renderHome()
+    await waitFor(() =>
+      expect(screen.getByText(/no roles listed right now/i)).toBeInTheDocument(),
+    )
+    expect(screen.getByText(/new farm roles appear here as employers join/i)).toBeInTheDocument()
+    expect(hrefs()).toContain('/signup?role=seeker')
     expect(hrefs()).toContain('/signup?role=employer')
   })
 
-  it('sends every work action to /jobs', () => {
+  it('renders a row from real columns only, with no invented pay or roster', async () => {
+    db.result = { data: [ROW], error: null }
     renderHome()
+    // Scoped to the board: the Dairy sector card names "Herd manager" among its typical roles.
+    const board = screen.getByRole('heading', { name: /jobs on the board/i }).closest('section')!
+    const row = await within(board as HTMLElement).findByRole('link', { name: /herd manager/i })
+    expect(row.getAttribute('href')).toBe('/jobs/job-1')
+    const card = row.closest('li')!
+    expect(within(card).getByText('Rangitata Pastoral')).toBeInTheDocument()
+    expect(within(card).getByText('Waikato')).toBeInTheDocument()
+    expect(within(card).getByText('Full-time')).toBeInTheDocument()
+    expect(within(card).getByText('Accommodation')).toBeInTheDocument()
+    // Pay and roster are not columns of this query, so the row may never show them.
+    expect(card.textContent ?? '').not.toMatch(/\$|roster|on, \d off/i)
+  })
+
+  it('says so when the query fails, and still offers the full board', async () => {
+    db.result = { data: null, error: { message: 'boom' } }
+    renderHome()
+    await waitFor(() =>
+      expect(screen.getByText(/roles could not be loaded/i)).toBeInTheDocument(),
+    )
     expect(hrefs()).toContain('/jobs')
   })
 
-  it('ships no dead links — the comp\'s Resources and About have no route behind them', () => {
+  it('announces the loading state rather than showing silent shapes', () => {
     renderHome()
-    for (const h of hrefs()) {
+    expect(screen.getByRole('status')).toHaveTextContent(/loading/i)
+  })
+
+  it('ships none of the invented example content concept C prototyped (P3-6)', async () => {
+    db.result = { data: [ROW], error: null }
+    const { container } = renderHome()
+    await screen.findByRole('link', { name: /herd manager/i })
+    const text = container.textContent ?? ''
+    expect(text).not.toMatch(/Example/)
+    expect(text).not.toMatch(/12 applicants/)
+    expect(text).not.toMatch(/shortlisted/i)
+    expect(text).not.toMatch(/made.up|not live jobs/i)
+    // The invented match example and the general-job-site comparison went with them.
+    expect(text).not.toMatch(/Riverbend Dairy|what a good match looks like|general job site/i)
+  })
+})
+
+describe('concept C landing — routes and labels', () => {
+  it('sends every sector to the board with a query', () => {
+    renderHome()
+    const sectorLinks = hrefs().filter((h) => h.startsWith('/jobs?'))
+    expect(sectorLinks.length).toBeGreaterThanOrEqual(6)
+    for (const h of sectorLinks) expect(h).toMatch(/^\/jobs\?(q|sector)=/)
+    // dairy, sheep_beef and cropping are values jobs.sector can hold (migration 013); the
+    // other three have none, so they narrow the board by keyword instead.
+    expect(sectorLinks).toContain('/jobs?sector=dairy')
+    expect(sectorLinks).toContain('/jobs?sector=cropping')
+    expect(sectorLinks).toContain('/jobs?q=Horticulture')
+  })
+
+  it.each([
+    ['Viticulture', 'pruner', '/jobs?q=pruner'],
+    ['Dairy', 'relief milker', '/jobs?q=relief+milker&sector=dairy'],
+    ['Viticulture', '', '/jobs?q=Viticulture'],
+  ])(
+    'searches %s for "%s" at %s',
+    async (sector, keyword, destination) => {
+      // /jobs reads q as one ILIKE on the title (JobSearch.tsx:293), so a sector folded in
+      // beside the keyword matches nothing the keyword alone would have found.
+      renderSearch()
+      if (keyword) await userEvent.type(screen.getByLabelText(/role or keyword/i), keyword)
+      await userEvent.selectOptions(screen.getByLabelText(/^sector$/i), sector)
+      await userEvent.click(screen.getByRole('button', { name: 'Find work' }))
+      expect(await screen.findByTestId('landed')).toHaveTextContent(destination)
+    },
+  )
+
+  it('carries exactly three action labels, plus the nav-shaped links', () => {
+    const { container } = renderHome()
+    const main = container.querySelector('main')!
+    // "Pricing" and the sector links are nav-shaped, not actions. A sector link is identified
+    // by its href, not its text: the sector card carries its typical roles inside the link.
+    const ALLOWED = new Set(['Find work', 'Post a job', 'Create a profile', 'How hiring works', 'Pricing'])
+    const labels = [...main.querySelectorAll('a, button')]
+      .filter((el) => !(el.getAttribute('href') ?? '').startsWith('/jobs?'))
+      .map((el) => (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim())
+    expect(labels.length).toBeGreaterThan(5)
+    for (const label of labels) {
+      expect(ALLOWED, `unexpected action label "${label}"`).toContain(label)
+    }
+    for (const wanted of ['Find work', 'Post a job', 'Create a profile']) {
+      expect(labels).toContain(wanted)
+    }
+  })
+
+  it('ships no dead links', () => {
+    renderHome()
+    const all = hrefs()
+    expect(all.length).toBeGreaterThan(0)
+    for (const h of all) {
       expect(h).not.toBe('#')
       expect(h).not.toBe('')
     }
   })
 })
 
-describe('v12 landing — product rules carried forward from v11', () => {
-  // P2-1, Wave 2 ticket 01. The interim sweep: the eyebrow, the lede, the feature strip and
-  // the preview's region row all positioned the product as New Zealand-only. The region
-  // FILTER is a fact and stays; a country in the brand voice does not.
+describe('concept C landing — product rules carried forward', () => {
   it('P2-1: carries no New Zealand positioning', () => {
     const { container } = renderHome()
     expect(container.textContent ?? '').not.toMatch(/New Zealand|NZ\b/)
-    expect(screen.getByText('Workers never pay')).toBeInTheDocument()
   })
 
   it('1.4: never shows a worker a personal score', () => {
     const { container } = renderHome()
-    // Any "87%" style figure on the marketing page would be a personal number.
     expect(container.textContent ?? '').not.toMatch(/\d+\s?%/)
   })
 
   it('1.5: never disparages applicants', () => {
     const { container } = renderHome()
     const text = (container.textContent ?? '').toLowerCase()
-    for (const banned of ['time-waster', 'timewaster', 'unqualified', 'weed out', 'filter out the', 'no-hopers']) {
+    for (const banned of [
+      'time-waster',
+      'timewaster',
+      'unqualified',
+      'weed out',
+      'filter out the',
+      'no-hopers',
+    ]) {
       expect(text).not.toContain(banned)
     }
   })
 
-  it('1.12: states the pricing position without putting pricing cards on the page', () => {
+  it('says matched, never sorted', () => {
     const { container } = renderHome()
-    expect(container.textContent).toMatch(/listing is free|every listing free/i)
-    // The bands themselves belong to /pricing.
-    expect(container.textContent).not.toMatch(/\$200|\$400|\$800/)
+    expect(container.textContent ?? '').toMatch(/matched/i)
+    expect(container.textContent ?? '').not.toMatch(/\bsorted\b/i)
   })
 
-  it('1.15: renders an honest empty state rather than inventing listings', async () => {
-    renderHome()
-    await waitFor(() =>
-      expect(screen.getByText(/no roles listed right now/i)).toBeInTheDocument(),
-    )
-    // "Post a job" is the sitewide employer label, so it is non-unique by design.
-    expect(screen.getAllByRole('link', { name: /post a job/i }).length).toBeGreaterThan(0)
+  it('1.12: states the pricing position and links out, without bands on the page', () => {
+    const { container } = renderHome()
+    expect(container.textContent).toMatch(/listing (a job )?is free/i)
+    expect(hrefs()).toContain('/pricing')
+    expect(container.textContent).not.toMatch(/\$200|\$400|\$800/)
   })
 })
 
-describe('v12 landing — accessibility floor', () => {
-  it('has exactly one h1', () => {
-    renderHome()
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-  })
-
-  it('hides every decorative illustration from assistive tech', () => {
+describe('concept C landing — accessibility floor', () => {
+  it('hides every decorative mark from assistive tech', () => {
     const { container } = renderHome()
     const svgs = [...container.querySelectorAll('svg')]
     expect(svgs.length).toBeGreaterThan(0)
-    for (const svg of svgs) {
-      expect(svg.getAttribute('aria-hidden')).toBe('true')
-    }
+    for (const svg of svgs) expect(svg.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('gives the sector list real list semantics, not a div soup', () => {
+  it('gives every region of content a heading', () => {
+    const { container } = renderHome()
+    const main = container.querySelector('main')!
+    for (const section of main.querySelectorAll('section[aria-labelledby]')) {
+      const id = section.getAttribute('aria-labelledby')!
+      expect(container.querySelector(`#${id}`), `no element carries id="${id}"`).toBeTruthy()
+    }
+    // Every section in main is labelled: a region with no heading is the defect DESIGN.md §5
+    // calls out as invisible to axe.
+    expect(main.querySelectorAll('section:not([aria-labelledby])')).toHaveLength(0)
+  })
+
+  it('gives the sector list real list semantics', () => {
     renderHome()
-    const sectors = screen.getByRole('heading', { name: /roles across every sector/i })
-      .parentElement as HTMLElement
-    expect(within(sectors).getAllByRole('listitem').length).toBe(6)
+    const sectors = screen.getByRole('heading', { name: /what kind of farm work/i })
+      .closest('section') as HTMLElement
+    expect(within(sectors).getAllByRole('listitem')).toHaveLength(6)
+  })
+
+  it('runs one authored moment, on the hero only', () => {
+    const { container } = renderHome()
+    const risen = [...container.querySelectorAll('.motion-rise')]
+    // h1, lede, the phone hire strip and the two doors (D5).
+    expect(risen).toHaveLength(5)
+    expect(container.querySelectorAll('main .animate-pulse')).toHaveLength(0)
   })
 })

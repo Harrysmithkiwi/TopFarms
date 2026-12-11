@@ -79,7 +79,8 @@ test('SIGNUP-01: signup error toast persists >=10s', async ({ page }) => {
 test('HOMEBUG-02: the landing roles query returns 200', async ({ page }) => {
   // RETARGETED 2026-08-21. This guarded the old homepage's featured-listings call, which
   // filtered `listing_tier=in.(2,3)` — the numeric-tier fix. The v12 landing replaced
-  // OpenRolesSection with V12Roles, which asks for the four newest ACTIVE jobs and applies
+  // OpenRolesSection with V12Roles (the query now lives in HomeC's board, Wave 2 ticket 08),
+  // which asks for the four newest ACTIVE jobs and applies
   // no tier filter at all, so the old waitForResponse matched nothing and timed out at 30s
   // on every run. It failed as a red X but its real meaning was "the page changed".
   //

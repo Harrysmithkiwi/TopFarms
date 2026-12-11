@@ -102,41 +102,15 @@ export function IconForestry({ className }: IconProps) {
 
 /* ---------- feature / value marks (stroked) ---------- */
 
-export function IconSeeker({ className }: IconProps) {
-  return (
-    <svg {...box} className={className}>
-      <circle cx="12" cy="8" r="3.6" {...stroke} />
-      <path d="M4.6 20c0-3.9 3.3-6.6 7.4-6.6s7.4 2.7 7.4 6.6" {...stroke} />
-    </svg>
-  )
-}
-
-export function IconEmployer({ className }: IconProps) {
-  return (
-    <svg {...box} className={className}>
-      <circle cx="9" cy="8.2" r="3.2" {...stroke} />
-      <circle cx="16.6" cy="9.4" r="2.4" {...stroke} />
-      <path d="M2.6 19.6c0-3.4 2.9-5.8 6.4-5.8s6.4 2.4 6.4 5.8" {...stroke} />
-      <path d="M15.6 14.2c2.6 0 5 1.6 5 4.2" {...stroke} />
-    </svg>
-  )
-}
+// IconSeeker, IconEmployer, IconHandshake and IconTractor were deleted with the v12 landing
+// sections (Wave 2 ticket 08): V12Sections was their only caller. IconMap and IconLock have
+// had no caller since before that change.
 
 export function IconLeaf({ className }: IconProps) {
   return (
     <svg {...box} className={className}>
       <path d="M20 4.4C10.6 4.4 5 8.6 5 14.6a6 6 0 006 6c6 0 9-5.6 9-16.2z" {...stroke} />
       <path d="M16 8.4c-4.6 2.4-7.4 6-8.6 11" {...stroke} />
-    </svg>
-  )
-}
-
-export function IconHandshake({ className }: IconProps) {
-  return (
-    <svg {...box} className={className}>
-      <path d="M2.6 12.4l3.6-3.6 3.4 1.4 2.4-1.4 2.4 1.4 3.4-1.4 3.6 3.6" {...stroke} />
-      <path d="M9.6 10.2l-2.4 2.4a1.7 1.7 0 002.4 2.4l.8-.8.9.9a1.7 1.7 0 002.4-2.4" {...stroke} />
-      <path d="M13.7 12.7l1.5 1.5a1.7 1.7 0 002.4-2.4" {...stroke} />
     </svg>
   )
 }
@@ -164,17 +138,6 @@ export function IconLock({ className }: IconProps) {
     <svg {...box} className={className}>
       <rect x="4.4" y="10.6" width="15.2" height="9.8" rx="2.2" {...stroke} />
       <path d="M8 10.6V7.4a4 4 0 018 0v3.2" {...stroke} />
-    </svg>
-  )
-}
-
-export function IconTractor({ className }: IconProps) {
-  return (
-    <svg {...box} className={className}>
-      <circle cx="6.6" cy="16.6" r="4" {...stroke} />
-      <circle cx="17.8" cy="17.4" r="3.2" {...stroke} />
-      <path d="M3.4 12.6V7.4a1.6 1.6 0 011.6-1.6h3.6l2 5.4h4.6v5.2" {...stroke} />
-      <path d="M10.6 16.6h4" {...stroke} />
     </svg>
   )
 }

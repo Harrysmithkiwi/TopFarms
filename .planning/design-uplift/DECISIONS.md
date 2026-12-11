@@ -183,3 +183,10 @@ Harry, in chat: "Yes gst registered and also you can create a test account for u
 
 1. **GST:** TopFarms is GST-registered. P3-4 §1 stands without its "Harry to confirm" caveat.
 2. **Seeker test account:** created on prod through the real signup endpoint (role `seeker`), email confirmed by one `UPDATE`. User id and email recorded in `.env` only, display name "E2E test seeker". Password generated and written only to `.env` (`E2E_SEEKER_*`); password login verified (200). The old `E2E_SEEKER_*` values, which are an employer, are kept as `E2E_OLD_SEEKER_IS_EMPLOYER_*`. Seeker onboarding is NOT done: Wave 3 drives it through the app on `localhost:4173`, saving a storageState before onboarding. Never run the Playwright setup project. Delete this account after Phase 3, asking Harry first.
+
+## P3-6 · Door photographs licensed; no invented example content (2026-12-11)
+
+Harry, in chat (relayed by the landing-page session): "We have the licenses for the photos so just keep going".
+
+1. **Door photos:** the concept C door photographs are licensed. Ticket 08 ports them as web crops under `public/photos/doors/`, with a `PROVENANCE` file naming each file's source as far as `design-lab/` shows it. This supersedes P1-5's "photographs of unknown licence" for these frames only. Nothing else from `design-lab/` is committed. Owed by whoever holds the licences: the photographer, source and licence reference for each frame.
+2. **Example content:** settled by the run brief's "no invented stats, testimonials or logos" rule, as read by the orchestrating session. Concept C's example board, its invented match example, and the live Home's preview counts ("12 applicants", "3 shortlisted, 2 interviewing") are dropped. The board shows real listings where the page can fetch them, or an honest empty state.

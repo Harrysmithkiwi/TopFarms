@@ -45,9 +45,13 @@ const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']
 // offender set through a single line. The other two pins did not move: `Display` sets its
 // size at the call site as a clamp, which neither size scan reads, and the seven call sites
 // whose clamp minimum was under 28px were raised rather than reweighted.
+// Wave 2 ticket 08 lowered off-weight by one. V12Roles' empty-state headline was the last
+// `font-serif font-medium` pair on the landing surface, and it left with the file; the concept
+// C board's headline is `Display`, which is 900. The other two pins did not move: HomeC sets
+// every size as a clamp or a Tailwind step, neither of which the two size scans read.
 const PIN_BELOW_FLOOR = 4
 const PIN_ARBITRARY = 8
-const PIN_OFF_WEIGHT = 26
+const PIN_OFF_WEIGHT = 25
 
 function displaySites(): string[] {
   try {

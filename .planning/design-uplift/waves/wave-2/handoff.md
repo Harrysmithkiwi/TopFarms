@@ -1,12 +1,12 @@
 # Wave 2 (Public) — handoff
 
-**State:** tickets 01–07 done. Ticket 08 (landing port to concept C) is **blocked on the
-operator** (see "Open question"). Full gate green fresh on 2026-12-11:
+**State:** tickets 01–08 done. Ticket 08 (the landing port to concept C) landed in a second
+commit after P3-6. Full gate green fresh on 2026-12-11, on the final code:
 - `tsc -b` 0
 - lint 0 (45 warnings)
 - design-gate 0 (`--max 9`, was 11)
 - contrast 0
-- vitest 160 files / 1436 passed / 25 todo
+- vitest 160 files / 1449 passed / 25 todo
 - build 0
 
 Committed locally, not pushed.
@@ -112,8 +112,9 @@ Committed locally, not pushed.
   pre-review shots, and the results are the same as the first run.
 - **Home looked at (home_390, home_1440).** The production Home's look **has changed in this
   wave** through the shared kit: Display at 900 −0.03em, the `Btn` pill skin with its
-  white secondary, cream ground, and the P2-1 copy (no NZ, "Workers never pay"). It is not
-  the concept C port (ticket 08), but it will ship on the next deploy.
+  white secondary, cream ground, and the P2-1 copy (no NZ, "Workers never pay"). This was then
+  replaced outright by the concept C port (ticket 08, below). Either way the production
+  homepage changes on the next deploy.
 
 ## Not verified
 - **Live job detail and a non-empty board on real data.** Prod has 0 active jobs. They were
@@ -143,11 +144,62 @@ Committed locally, not pushed.
 - SignUp's legal link text is in sentence case, to match the page titles.
 - "Applied" on job detail is now the disabled primary (green at 50%); it was a grey slab.
 
-## Open question for the operator (ticket 08)
-The concept C door photographs (`design-lab/public/photos/`) are unlicensed placeholders, two
-of them 612px stock comps (`design-lab/REPORT.md` §12). `Brand_and_Design.md` §Imagery says
-the photography spec is owed before the doors are ported. Concept C's example board also
-shows invented farms and pay. The port waits on the answer.
+## Ticket 08: landing port (done, second commit)
+Unblocked by P3-6. Harry: "We have the licenses for the photos so just keep going".
+- **Home is now concept C** (`src/components/landing/HomeC.tsx`; `Home.tsx` wraps it in
+  `PublicShell`). Sections:
+  - hero with two doors: straw "work" door holding the search, brand-900 "staff" door
+  - board of real listings
+  - two-lane steps
+  - sectors
+  - Good to know
+  - the two-halves close
+- **Removed:** `V12Sections.tsx` and `V12Roles.tsx` (their query and four states moved into
+  the board), and four icons that only they used.
+- **Photos:** `public/photos/doors/*.webp` (25KB work, 28/80KB hire) with `PROVENANCE`.
+  `PROVENANCE` is served publicly with the site, so it holds only the licence line and each
+  file's source. Internal notes:
+  - The originals are in `docs/design/design-reference/Farm photos/` (gitignored). The work
+    frame is byte-identical to `design-lab/public/photos/calves.jpg`; the hire frames come
+    via `muster-wide-960/1900.jpg`.
+  - The work frame is 612px, stock-comp size (`design-lab/REPORT.md` §12). It may be a
+    preview rather than the licensed download, and it upscales about 2x on retina.
+  - Owed by whoever holds the licences: the photographer, source URL and licence reference
+    for each frame.
+- **⚠ Before any push: licence type per frame.** "Licensed" does not settle whether a frame
+  may sit in a **public** repo. `research/door-photography.md` §1/§4 allows only Unsplash,
+  CC0 or owned frames in git. Paid stock (iStock, Adobe) bars third-party download of the
+  stand-alone file and must be gitignored and fetched at build. Harry should confirm the
+  licence type for each frame. If either is paid stock, its file leaves git before the first
+  push, because after a push the history is permanent.
+- **Invented content dropped (P3-6 §2):**
+  - concept C's example board and its "Example" rows
+  - the general-job-site comparison advert
+  - the whole Match section (its farm and person are invented)
+  - the old Home's preview board ("Strong match") and split cards ("12 applicants",
+    "3 shortlisted, 2 interviewing")
+- **Board states:** with no active jobs it shows "No roles listed right now", plus Create a
+  profile and Post a job.
+- **Copy changes from concept C:**
+  - board heading is "Jobs on the board"
+  - the cost answer ends "…the bands are on the Pricing page" (so the only action labels stay
+    the allowed three)
+  - hire-door ticks are brand-lite, not straw (straw stays on the seeker side)
+- **Sector links:** Dairy, Sheep & beef and Arable filter by `sector`. Horticulture,
+  Viticulture and Forestry have no DB sector value, so they go as `?q=<sector>`, a title match
+  that will usually return nothing. A keyword typed in the door search wins over an
+  unfilterable sector.
+- **Verified:**
+  - full gate 0 on the final code
+  - QA at 390/768/1024/1440, normal and reduced motion: 0 errors, no overflow, h1 900 at
+    36→72px, no NZ text
+  - every Home action is ≥44px; the close-panel links were 36px and are padded to 44
+  - focus rings read off `document.activeElement` (by the implementer): ink on straw, white
+    on green
+  - the loaded board with worst-case data (`breakui-home-board_*.png`) has no overflow
+- **Motion:** the hero rise only (`.motion-rise`, 0/50/90/120/180ms).
+- **Not verified:** real phones/Safari; LCP not re-measured (the work photo is a 612px frame,
+  ~25KB).
 
 ## Carried forward
 - **GST downstream (Wave 5, important):** `JobStep7Confirm.tsx:99`, `HireConfirmModal.tsx:95`
@@ -175,21 +227,28 @@ shows invented farms and pay. The port waits on the answer.
   max-height or scroll. While it is pinned, the lower filters (herd size and below) can only
   be reached once the results list ends. Existing behaviour (it was `sticky top-4` before
   this wave); give it `max-h-[calc(100dvh-var(--header-h)-2rem)] overflow-y-auto` in Wave 4.
-- **The live Home's preview mocks show invented data:** farms, NZ regions, "12 applicants" and
-  "3 shortlisted, 2 interviewing", in the hero board and the "Two sides" cards. It is
-  existing, it ships on the next deploy, and it is the same issue as concept C's example
-  board. The answer on ticket 08 should cover both.
 - **Similar jobs salary formatter** shows 9,999,999 as "$10000k – $10000k". Existing
   `k` formatter, extreme value; round to "$10M" or plain figures when Wave 4 touches it.
 - **Job detail section headings** are in Title Case: "Compensation & Benefits", "Farm
   Details", "Similar Jobs". Sentence-case them in Wave 4.
-- **Home at 1440:** "Two sides of the farming workforce." sits flush on the white band above
-  it, with no top spacing. Existing landing layout; fix in ticket 08.
+- **Public repo, private data (pre-existing, flagged by the implementer):**
+  `.planning/design-uplift/DECISIONS.md` P3-5 publishes the prod seeker test account's user id
+  and login email. Redact before the next push.
+- **Home copy is static and assumes an empty board.** "The board is new and still filling"
+  (work door) and "Why is the board quiet?" (Good to know) become false once listings exist.
+  Make them conditional on the board's count, or reword, before the first real listings.
+- **The work-door photo shows a recognisable face.** `research/door-photography.md` §2 and
+  `docs/PRODUCT.md:34` say figures face away. Replace it when the photography spec is
+  revisited.
+- **Home at 768/1024:** the work-photo band crops the worker at the shoulders at 768, and the
+  door search placeholder truncates at 1024 ("tractor d…"). Cosmetic.
+- **Unsearchable sectors:** add horticulture/viticulture/forestry to the `jobs.sector` domain
+  (Wave 4/5) so the Home sector links filter instead of title-matching.
 - `.claude/launch.json` is still untracked; a hook refused a write to it.
 
 ## Motion in this diff (operator: run `/emil-design-skills:review-animations`)
 - `Btn` press `scale(0.97)`, transition `color,background-color,border-color,scale` at 200ms.
-- Nothing authored: the hero rise stays with the landing port (ticket 08).
+- The one authored moment: Home hero rise (`.motion-rise`, 480ms, staggered 0/50/90/120/180ms; reduced motion is a 200ms fade).
 
 ## Operator to type
 `/emil-design-skills:learn-taste` and `/emil-design-skills:review-animations` (both are
