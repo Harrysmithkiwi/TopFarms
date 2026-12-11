@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { Link2, ClipboardPaste, Ban } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { KpiCard } from '@/components/admin/KpiCard'
 import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
@@ -269,7 +269,7 @@ export function AdminSeekerStaging() {
         emptyHeading="No seeker posts captured yet"
         emptyBody="Use Capture / Paste post above to add a job-seeker post from a Facebook group."
         errorCopy="We could not load the seeker queue."
-        renderRow={(row) => {
+        renderRow={(row, onClick) => {
           const s = row.structured
           const d = s.seeker ?? {}
           const status = statusOf(row)
@@ -282,7 +282,9 @@ export function AdminSeekerStaging() {
             <>
               <td className={cell}>
                 <div className="flex items-center gap-2">
-                  <span className="text-text font-medium">{s.display_name ?? '—'}</span>
+                  <RowOpenButton onClick={onClick} label={`Open ${s.display_name ?? 'this lead'}`}>
+                    <span className="text-text font-medium">{s.display_name ?? '—'}</span>
+                  </RowOpenButton>
                   {row.dedupe_status === 'suspect_duplicate' && (
                     <Tag variant="warn">Possible duplicate</Tag>
                   )}

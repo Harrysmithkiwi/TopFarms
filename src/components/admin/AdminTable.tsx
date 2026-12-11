@@ -123,13 +123,56 @@ interface AdminTableProps<TRow> {
 }
 
 /**
+ * The row's keyboard path, shared by every list screen with a drill-down.
+ *
+ * A row whose only affordance is the <tr> onClick cannot be reached without a
+ * mouse, which left the drawer — the sole place to suspend an account or read a
+ * captured post — unreachable for a keyboard or screen-reader admin (wave-6
+ * W6-shell-01). Putting role and tabIndex on the <tr> is not the fix: the rows
+ * already carry their own controls, and nesting an interactive element inside an
+ * interactive row is invalid. So the action lives on a real button in the row's
+ * primary cell instead.
+ *
+ * Stops propagation because Enter fires a click: without it one keypress would
+ * bubble through the cell and row handlers and open the drawer three times.
+ *
+ * `label` names the control when the visible text can be a placeholder dash, or
+ * when the target is not the row's own subject (Jobs opens the employer).
+ */
+export function RowOpenButton({
+  onClick,
+  label,
+  children,
+}: {
+  onClick: () => void
+  label?: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick()
+      }}
+      className="focus-visible:outline-brand cursor-pointer rounded-8 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
  * AdminTable — generic shell for /admin/* list views.
  *
  * Composes Input (search, 300ms debounce per UI-SPEC §"Table search") + Pagination
  * + a 52px-row-height styled table (UI-SPEC §"Component Dimensions"). Calls one of the
  * paginated admin_list_* SECURITY DEFINER RPCs and projects {rows, total} into the table.
  *
- * Click-row affordance fires onRowClick(row) — typically opens <ProfileDrawer/>.
+ * Clicking a row fires onRowClick(row) — typically opens <ProfileDrawer/>. That
+ * click is a convenience; the keyboard path is <RowOpenButton/> in the row's
+ * primary cell, which every screen with a drill-down must render.
  */
 export function AdminTable<TRow extends Record<string, unknown>>({
   rpc,
