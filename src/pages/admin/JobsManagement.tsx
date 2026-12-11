@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { ProfileDrawer } from '@/components/admin/ProfileDrawer'
 import { Tag } from '@/components/ui/Tag'
@@ -60,7 +60,7 @@ export function JobsManagement() {
       <AdminPageHeader
         eyebrow="Jobs & Revenue"
         title="Jobs"
-        description="Click a row to open the employer."
+        description="Select an employer to open their profile."
       />
 
       <AdminTable<JobRow>
@@ -102,7 +102,14 @@ export function JobsManagement() {
               style={{ color: 'var(--color-text-muted)' }}
               onClick={onClick}
             >
-              {row.employer_name ?? '—'}
+              {/* Labelled only when there is no name to read: an aria-label would
+                  replace the employer's name as the control's accessible name. */}
+              <RowOpenButton
+                onClick={onClick}
+                label={row.employer_name ? undefined : `Open employer for ${row.title}`}
+              >
+                {row.employer_name ?? '—'}
+              </RowOpenButton>
             </td>
             <td
               className="px-4 py-3 text-[13px]"

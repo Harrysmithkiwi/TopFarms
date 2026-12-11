@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { ProfileDrawer } from '@/components/admin/ProfileDrawer'
 import { Tag } from '@/components/ui/Tag'
@@ -77,7 +77,7 @@ export function EmployerList() {
               style={{ color: 'var(--color-text)' }}
               onClick={onClick}
             >
-              <div>{row.name ?? row.email}</div>
+              <RowOpenButton onClick={onClick}>{row.name ?? row.email}</RowOpenButton>
               <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
                 {row.email}
               </div>
