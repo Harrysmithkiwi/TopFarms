@@ -167,3 +167,12 @@ Harry, in chat: "I'm happy to follow your recommendations regarding appropiate b
 - **Shared components:** Dialog, Pending (with the spinner delay) and Textarea primitives land between Wave 2 and Wave 3, with a ratchet on raw dialogs and `animate-spin`. Wave 2 has few of either.
 
 Still Harry's: pushing the P0 commits and redeploying the email functions; the wording of Terms §5 and Privacy (W2-legal-01/02, drafted for his approval in Wave 2); seeding a seeker test account (before Wave 4).
+
+## P3-4 · Fees, guarantee and legal copy (2026-12-11)
+
+Harry, in chat (relayed by the landing-page session): "Yeah let's go with all of those recommendations". Applied in Wave 2 from `waves/wave-2/legal-draft.md`; no live page changes before then.
+
+1. **GST:** fees are quoted GST-exclusive: $200/$400/$800 + GST. The Terms say so, and the pricing page, its FAQ and the meta description show "+ GST" next to every figure (the Commerce Commission requires a price to include GST or say clearly that it does not). This assumes TopFarms is GST-registered; Harry to confirm.
+2. **Fixed-term:** the Terms say "fixed-term roles (listed as 'Fixed term / contract')", matching `src/lib/constants.ts:68`. The FAQ's "no subscriptions, no contracts" stays.
+3. **Remedy:** replacement first: rematch and relist free, with no fee for the replacement. If no replacement is shortlisted within 60 days, the original fee becomes a credit against the employer's next placement fee. No cash refund, except where the law requires otherwise.
+4. **Exclusions:** the guarantee does not apply if the invoice is not paid within 14 days, if the role is made redundant, restructured or materially changed, or if the employer ends the employment for reasons other than performance or conduct.
