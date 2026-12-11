@@ -6,6 +6,7 @@ import {
   toAuthErrorResponse,
 } from '../_shared/auth.ts'
 import { derivePlacementFeeFromJob, warnOnClientMismatch } from '../_shared/pricing.ts'
+import { escapeHtml } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -391,7 +392,7 @@ Deno.serve(async (req) => {
                     <p style="font-size: 16px; color: #2D5016; font-weight: 600; margin: 0 0 8px;">TopFarms</p>
                     <h2 style="font-size: 20px; color: #1A1208; margin: 0 0 16px;">Great news!</h2>
                     <p style="font-size: 14px; color: #1A1208; line-height: 1.5; margin: 0 0 16px;">
-                      <strong>${farm_name ?? 'The employer'}</strong> has confirmed your hire for the <strong>${job_title ?? 'position'}</strong> role.
+                      <strong>${escapeHtml(farm_name ?? 'The employer')}</strong> has confirmed your hire for the <strong>${escapeHtml(job_title ?? 'position')}</strong> role.
                     </p>
                     <p style="font-size: 14px; color: #6B5D4A; line-height: 1.5; margin: 0 0 24px;">
                       You can view the details in your dashboard.

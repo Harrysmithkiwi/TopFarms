@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendOnceEmail } from '../_shared/notify.ts'
+import { escapeHtml } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -89,19 +90,19 @@ function matchesEmailBody(
       (m) => `
       <tr>
         <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;font-weight:600;">${m.score}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;">${m.name}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;"><a href="mailto:${m.email}" style="color:#2D5016;">${m.email}</a><br>${m.phone}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#6B5D4A;">${m.region}<br>${m.roles}<br><em>${m.terms}</em></td>
+        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;">${escapeHtml(m.name)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;"><a href="mailto:${escapeHtml(m.email)}" style="color:#2D5016;">${escapeHtml(m.email)}</a><br>${escapeHtml(m.phone)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#6B5D4A;">${escapeHtml(m.region)}<br>${escapeHtml(m.roles)}<br><em>${escapeHtml(m.terms)}</em></td>
       </tr>`,
     )
     .join('')
 
   return `
     <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">
-      ${lines.length} ${lines.length === 1 ? 'match' : 'matches'} for ${jobTitle} at ${farmName}
+      ${lines.length} ${lines.length === 1 ? 'match' : 'matches'} for ${escapeHtml(jobTitle)} at ${escapeHtml(farmName)}
     </h2>
     <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      A job just went live in <strong>${jobRegion}</strong> and the match engine found
+      A job just went live in <strong>${escapeHtml(jobRegion)}</strong> and the match engine found
       ${lines.length === 1 ? 'a seeker' : 'seekers'} for it. These people were promised an email
       when a matching job appears — this is the list to send it to.
     </p>

@@ -44,6 +44,7 @@
 // ============================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { escapeHtml } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -91,11 +92,11 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
 }
 
 // ---------------------------------------------------------------------------
-// HTML wrapper + CTA — mirrors send-followup-emails:44-78 for brand consistency
-// (TopFarms wordmark + #2D5016 primary + DM Sans + #F7F2E8 background).
-// Inlined rather than imported because Deno Edge fns can't cleanly share
-// internal modules across functions without a shared deno.json import map;
-// the duplication is intentional and acceptable per RESEARCH.md §Pattern 4.
+// HTML wrapper + CTA — mirrors send-followup-emails/templates.ts for brand
+// consistency (TopFarms wordmark + #2D5016 primary + #F7F2E8 background).
+// Still duplicated, but not because sharing is impossible: a relative import
+// from ../_shared/ works (notify-job-filled does it, and escapeHtml above comes
+// in that way). Collapsing the four wrappers into one is W7-shell-16.
 // ---------------------------------------------------------------------------
 
 function emailWrapper(content: string): string {
@@ -139,10 +140,11 @@ function ctaButton(href: string, label: string): string {
 // ---------------------------------------------------------------------------
 
 function approvedTemplate(filename: string): { subject: string; html: string } {
+  const file = escapeHtml(filename)
   const body = `
     <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Your document has been verified</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Good news — our team has reviewed and approved <strong>${filename}</strong>.
+      Good news — our team has reviewed and approved <strong>${file}</strong>.
       Your profile now shows a "Documents Verified" badge to employers viewing your applications.
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
@@ -159,13 +161,15 @@ function approvedTemplate(filename: string): { subject: string; html: string } {
 }
 
 function rejectedTemplate(filename: string, reason: string): { subject: string; html: string } {
+  const file = escapeHtml(filename)
+  const why = escapeHtml(reason)
   const body = `
     <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Action required — your document was not accepted</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Our team has reviewed <strong>${filename}</strong> but couldn't accept it.
+      Our team has reviewed <strong>${file}</strong> but couldn't accept it.
     </p>
     <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      <strong>Reason:</strong> ${reason}
+      <strong>Reason:</strong> ${why}
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
       Please upload a replacement when you're ready.
@@ -181,10 +185,11 @@ function rejectedTemplate(filename: string, reason: string): { subject: string; 
 }
 
 function needsResubmissionTemplate(filename: string): { subject: string; html: string } {
+  const file = escapeHtml(filename)
   const body = `
     <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Please re-upload your document</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Our team has reviewed <strong>${filename}</strong> and would like you to upload a fresh copy.
+      Our team has reviewed <strong>${file}</strong> and would like you to upload a fresh copy.
       This is sometimes needed when the file is unclear, the wrong page is captured,
       or details have changed since your original upload.
     </p>
