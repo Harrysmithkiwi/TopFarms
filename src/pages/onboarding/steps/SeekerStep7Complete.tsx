@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { consumeReturnTo } from '@/lib/returnTo'
 import { CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -183,43 +183,47 @@ export function SeekerStep7Complete({ profileData, seekerProfileId }: SeekerStep
                 onClick={() => navigate('/jobs')}
                 className="font-body mt-2 text-label font-semibold underline text-brand-hover"
               >
-                Browse Jobs
+                Find work
               </button>
             </div>
           ) : (
             <ul className="mt-3 space-y-3">
               {matches.map((match) => (
-                <li
-                  key={match.jobs.id}
-                  className="bg-surface border-border hover:border-brand flex cursor-pointer items-center gap-3 rounded-12 border p-3 transition-colors"
-                  onClick={() => navigate(`/jobs/${match.jobs.id}`)}
-                >
-                  <MatchBand score={match.total_score} />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className="font-body truncate text-sm font-semibold text-text"
-                    >
-                      {match.jobs.title}
-                    </p>
-                    <p
-                      className="font-body text-xs text-text-muted"
-                    >
-                      {match.jobs.employer_profiles?.farm_name
-                        ? `${match.jobs.employer_profiles.farm_name} · ${match.jobs.region}`
-                        : match.jobs.region}
-                    </p>
-                    {(match.jobs.salary_min || match.jobs.salary_max) && (
+                <li key={match.jobs.id}>
+                  {/* The action lives on a real link inside the row, not on the <li>.
+                      An `onClick` on the list item left keyboard and switch users with
+                      no way to open their own matches (W3-seeker-step7-01). */}
+                  <Link
+                    to={`/jobs/${match.jobs.id}`}
+                    className="bg-surface border-border hover:border-brand flex items-center gap-3 rounded-12 border p-3 transition-colors"
+                  >
+                    <MatchBand score={match.total_score} />
+                    <div className="min-w-0 flex-1">
                       <p
-                        className="font-body text-xs text-text-subtle"
+                        className="font-body truncate text-sm font-semibold text-text"
                       >
-                        {match.jobs.salary_min && match.jobs.salary_max
-                          ? `$${(match.jobs.salary_min / 1000).toFixed(0)}k - $${(match.jobs.salary_max / 1000).toFixed(0)}k`
-                          : match.jobs.salary_min
-                            ? `From $${(match.jobs.salary_min / 1000).toFixed(0)}k`
-                            : `Up to $${((match.jobs.salary_max ?? 0) / 1000).toFixed(0)}k`}
+                        {match.jobs.title}
                       </p>
-                    )}
-                  </div>
+                      <p
+                        className="font-body text-xs text-text-muted"
+                      >
+                        {match.jobs.employer_profiles?.farm_name
+                          ? `${match.jobs.employer_profiles.farm_name} · ${match.jobs.region}`
+                          : match.jobs.region}
+                      </p>
+                      {(match.jobs.salary_min || match.jobs.salary_max) && (
+                        <p
+                          className="font-body text-xs text-text-subtle"
+                        >
+                          {match.jobs.salary_min && match.jobs.salary_max
+                            ? `$${(match.jobs.salary_min / 1000).toFixed(0)}k - $${(match.jobs.salary_max / 1000).toFixed(0)}k`
+                            : match.jobs.salary_min
+                              ? `From $${(match.jobs.salary_min / 1000).toFixed(0)}k`
+                              : `Up to $${((match.jobs.salary_max ?? 0) / 1000).toFixed(0)}k`}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
                 </li>
               ))}
               {matches.length > 0 && matches.length < 3 && (
@@ -229,7 +233,7 @@ export function SeekerStep7Complete({ profileData, seekerProfileId }: SeekerStep
                     onClick={() => navigate('/jobs')}
                     className="font-body text-label font-semibold underline text-brand-hover"
                   >
-                    Browse all jobs
+                    Find work
                   </button>
                 </li>
               )}
@@ -247,7 +251,7 @@ export function SeekerStep7Complete({ profileData, seekerProfileId }: SeekerStep
             // parked as the return target — take them straight back to it.
             onClick={() => navigate(consumeReturnTo() ?? '/jobs')}
           >
-            Browse Jobs
+            Find work
           </Button>
           <Button
             variant="outline"

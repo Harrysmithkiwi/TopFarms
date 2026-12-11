@@ -116,7 +116,7 @@ describe('SavedSearches list page (SRCH-15)', () => {
     await waitFor(() =>
       expect(screen.queryByText(/You haven't saved any searches yet/i)).toBeInTheDocument(),
     )
-    expect(screen.queryByText(/Browse jobs/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Find work/i)).toBeInTheDocument()
   })
 
   it('renders card-row per saved search with name + filter chips + Load + Delete', async () => {
