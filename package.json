@@ -16,7 +16,8 @@
     "start": "react-router-serve ./build/server/nodejs_*/index.js",
     "test": "vitest",
     "e2e": "playwright test",
-    "design-gate": "node scripts/design-gate.mjs --max 11"
+    "design-gate": "node scripts/design-gate.mjs --max 11",
+    "design:states": "node scripts/design-states.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",

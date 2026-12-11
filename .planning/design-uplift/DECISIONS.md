@@ -148,3 +148,7 @@ unchanged.
 ## P3-1 · P0 fixes ahead of the wave order (2026-12-11)
 
 Harry, in chat: "you can do p0 fixed first". The live-risk P0 rows were pulled ahead of Waves 2–7 and committed as four groups, each cherry-pickable onto `origin/main`. Legal and pricing copy (W2-legal-01, W2-pricing-01) stay with Harry. Pushing and redeploying stay with Harry under P2-0.
+
+## P3-2 · States proof cut and craft ratchet (2026-12-11)
+
+Harry, in chat, on whether every screen needs seven states: "shall we do less for this juncture", then "yeah okay go forth". Ruling R5, as cut: every route at 1440 and 390; loading, error and empty only on routes that fetch; long text per component (break-ui); reduced motion only where there is an authored moment. `npm run design:states` captures it. `tests/craft-ratchet.test.ts` pins `transition-all` at 32 (the count may only fall). Routing for skills: `docs/agents/skill-routing.md`. R1 to R4 stay open.
