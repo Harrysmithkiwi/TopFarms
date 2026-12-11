@@ -75,9 +75,12 @@ function buildSeekerLabel(app: Applicant): string {
 
 function SkeletonRow() {
   return (
-    <div className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4">
+    <div
+      className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4"
+      aria-hidden="true"
+    >
       <div className="flex items-center gap-4">
-        <div className="bg-surface-2 h-4 flex-1 rounded" />
+        <div className="bg-surface-2 h-4 flex-1 rounded-8" />
         <div className="bg-surface-2 h-9 w-9 rounded-full" />
         <div className="bg-surface-2 h-5 w-20 rounded-full" />
       </div>
@@ -88,7 +91,7 @@ function SkeletonRow() {
 export function ApplicantDashboard() {
   const { id: jobId } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const { session } = useAuth()
 
   const activeJobId = searchParams.get('job') || jobId || ''
@@ -335,15 +338,11 @@ export function ApplicantDashboard() {
   }, [session?.user?.id, activeJobId, reloadNonce])
 
   function handleJobSelect(newJobId: string) {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.set('job', newJobId)
-        return next
-      },
-      { replace: true },
-    )
-    navigate(`/dashboard/employer/applicants/${newJobId}`)
+    // The route table registers exactly one applicants path (legacyRoutes.tsx:295).
+    // The switcher used to point at an applicants/:id path that was never
+    // registered, so it landed on the catch-all. ?job= is still read above for
+    // older links.
+    navigate(`/dashboard/employer/jobs/${newJobId}/applicants`)
   }
 
   async function handleTransition(
@@ -610,6 +609,7 @@ export function ApplicantDashboard() {
               {/* Search input */}
               <input
                 type="text"
+                aria-label="Search applicants"
                 placeholder="Search applicants..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -617,7 +617,7 @@ export function ApplicantDashboard() {
               />
 
               {/* Status filter chips — use STATUS_LABELS for display text */}
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {Object.entries(STATUS_LABELS).map(([status, label]) => (
                   <button
                     key={status}
@@ -640,6 +640,7 @@ export function ApplicantDashboard() {
 
               {/* Sort dropdown */}
               <select
+                aria-label="Sort applicants"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'newest' | 'match')}
                 className="border-border font-body text-text bg-surface focus:border-brand cursor-pointer rounded-8 border px-2 py-1.5 text-[12px]"
@@ -681,7 +682,8 @@ export function ApplicantDashboard() {
 
             {/* Loading */}
             {loading && (
-              <div className="space-y-3">
+              <div className="space-y-3" role="status" aria-live="polite">
+                <span className="sr-only">Loading applicants</span>
                 <SkeletonRow />
                 <SkeletonRow />
                 <SkeletonRow />

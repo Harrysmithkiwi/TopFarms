@@ -97,7 +97,7 @@ export function SearchHero({
         </h1>
 
         {/* Search bar */}
-        <div className="bg-surface mx-auto flex max-w-[680px] items-center gap-2 rounded-12 p-2 shadow-lg">
+        <div className="bg-surface mx-auto flex max-w-[680px] flex-wrap items-center gap-2 rounded-12 p-2 shadow-lg sm:flex-nowrap">
           <input
             type="search"
             aria-label="Search jobs, roles and farms"
@@ -114,7 +114,7 @@ export function SearchHero({
               }
             }}
             className={cn(
-              'text-text placeholder:text-text-muted min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-[14px]',
+              'text-text placeholder:text-text-muted min-w-0 flex-1 basis-full border-0 bg-transparent px-3 py-2 text-[14px] sm:basis-0',
             )}
           />
           <Select
@@ -123,7 +123,7 @@ export function SearchHero({
             options={REGION_OPTIONS}
             value={region || 'all'}
             onValueChange={(v) => onRegionChange?.(v === 'all' ? '' : v)}
-            className="w-[160px] shrink-0"
+            className="min-w-0 flex-1 sm:w-[160px] sm:flex-none sm:shrink-0"
           />
           <button
             type="button"

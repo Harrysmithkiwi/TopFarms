@@ -195,69 +195,75 @@ export function ApplicantPanel({
 
   return (
     <div className="bg-surface border-border overflow-hidden rounded-12 border-[1.5px]">
-      {/* Collapsed row */}
-      <button
-        type="button"
-        onClick={onToggle}
-        className={cn(
-          'hover:bg-surface-2/40 flex w-full items-center gap-4 p-4 text-left transition-colors',
-          expanded && 'border-border border-b',
-        )}
-      >
+      {/* Collapsed row. The bulk checkbox is a SIBLING of the toggle, never a
+          child: a control inside a button is nested-interactive — unreachable by
+          keyboard and announced as one control. */}
+      <div className={cn('flex items-stretch', expanded && 'border-border border-b')}>
         {/* Checkbox for bulk selection. text-brand below paints a CHECKBOX CONTROL,
             not text: WCAG 1.4.11 non-text contrast needs 3:1 and brand-on-white is
             3.30. contrast-exempt-non-text */}
         {onSelect && (
-          <input
-            type="checkbox"
-            checked={isSelected ?? false}
-            onChange={() => onSelect?.(application.id)}
-            onClick={(e) => e.stopPropagation()}
-            className="border-border text-brand focus:ring-brand h-4 w-4 flex-shrink-0 rounded"
-          />
-        )}
-
-        {/* Seeker label */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="font-body text-text truncate text-[14px] font-semibold">{seekerLabel}</p>
-            {/* Phase 21 plan 21-08 — Track B: visible to employer when seeker has ≥1 approved doc. */}
-            <DocumentsVerifiedBadge hasVerifiedDocuments={hasVerifiedDocuments} />
-          </div>
-          {application.seeker_skills && application.seeker_skills.length > 0 && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {application.seeker_skills.slice(0, 3).map((sk) => (
-                <Tag key={sk.skill_id} variant="grey" className="px-2 py-0.5 text-[10px]">
-                  {sk.skills.name}
-                </Tag>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Match circle */}
-        {matchScore != null && (
-          <MatchCircle score={matchScore.total_score} size="sm" className="flex-shrink-0" />
-        )}
-
-        {/* Applied date + status tag */}
-        <div className="flex flex-shrink-0 flex-col items-end gap-1">
-          <Tag variant={STATUS_TAG_VARIANT[application.status]}>
-            {APPLICATION_STATUS_LABELS[application.status]}
-          </Tag>
-          {application.status === 'interview' && application.interview_accepted_at && (
-            <Tag variant="green">Accepted</Tag>
-          )}
-          <span className="font-body text-text-subtle text-[11px]">
-            {formatDate(application.created_at)}
+          <span className="flex flex-shrink-0 items-center pl-4">
+            <input
+              type="checkbox"
+              checked={isSelected ?? false}
+              onChange={() => onSelect?.(application.id)}
+              aria-label={`Select ${seekerLabel}`}
+              className="border-border text-brand focus:ring-brand h-4 w-4 rounded-8"
+            />
           </span>
-        </div>
+        )}
 
-        {/* Chevron */}
-        <div className="text-text-muted flex-shrink-0">
-          {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </div>
-      </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="hover:bg-surface-2/40 flex min-w-0 flex-1 items-center gap-4 p-4 text-left transition-colors"
+        >
+          {/* Seeker label */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="font-body text-text truncate text-[14px] font-semibold">
+                {seekerLabel}
+              </p>
+              {/* Phase 21 plan 21-08 — Track B: visible to employer when seeker has ≥1 approved doc. */}
+              <DocumentsVerifiedBadge hasVerifiedDocuments={hasVerifiedDocuments} />
+            </div>
+            {application.seeker_skills && application.seeker_skills.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {application.seeker_skills.slice(0, 3).map((sk) => (
+                  <Tag key={sk.skill_id} variant="grey" className="px-2 py-0.5 text-[10px]">
+                    {sk.skills.name}
+                  </Tag>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Match circle */}
+          {matchScore != null && (
+            <MatchCircle score={matchScore.total_score} size="sm" className="flex-shrink-0" />
+          )}
+
+          {/* Applied date + status tag */}
+          <div className="flex flex-shrink-0 flex-col items-end gap-1">
+            <Tag variant={STATUS_TAG_VARIANT[application.status]}>
+              {APPLICATION_STATUS_LABELS[application.status]}
+            </Tag>
+            {application.status === 'interview' && application.interview_accepted_at && (
+              <Tag variant="green">Accepted</Tag>
+            )}
+            <span className="font-body text-text-subtle text-[11px]">
+              {formatDate(application.created_at)}
+            </span>
+          </div>
+
+          {/* Chevron */}
+          <div className="text-text-muted flex-shrink-0">
+            {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </div>
+        </button>
+      </div>
 
       {/* Expanded panel */}
       {expanded && (

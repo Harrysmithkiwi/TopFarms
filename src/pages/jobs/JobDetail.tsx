@@ -432,7 +432,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               'px-4 py-2 text-label',
             )}
           >
-            Browse Jobs
+            Find work
           </Link>
         </div>
       </div>

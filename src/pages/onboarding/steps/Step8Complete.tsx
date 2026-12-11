@@ -108,7 +108,7 @@ export function Step8Complete({ profileData, onComplete }: Step8CompleteProps) {
             className="w-full"
             onClick={() => navigate('/jobs/new')}
           >
-            Post Your First Job
+            Post a job
           </Button>
           <Button
             variant="outline"
