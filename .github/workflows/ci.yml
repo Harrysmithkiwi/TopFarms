@@ -72,6 +72,11 @@ jobs:
             // a client SPA (createBrowserRouter), the code path is unreachable.
             // Fixed upstream only in react-router 8. REMOVE on the v8 upgrade.
             'GHSA-qwww-vcr4-c8h2',
+            // zod memory exhaustion on oversized collections — zod only validates
+            // small browser form inputs here (no server/edge use), so the worst case
+            // is a user freezing their own tab. Fixed only in zod 4 (major API change).
+            // REMOVE on the zod 4 upgrade.
+            'GHSA-mrhx-c7xc-m3w5',
           ]);
           let out;
           try { out = execSync('npm audit --omit=dev --json', { maxBuffer: 64 * 1024 * 1024 }).toString(); }
