@@ -184,7 +184,7 @@ export function JobDetailSidebar({
         <div className="bg-brand-900 rounded-t-12 px-4 py-3">
           {/* 16px is below the 20px display floor, and a farm name in a sidebar card is a
               CARD TITLE: Inter 600 on every surface (Brand_and_Design.md, Typography). */}
-          <h3 className="font-body text-[16px] leading-snug font-bold text-white">
+          <h3 className="font-body text-base leading-snug font-bold text-white">
             {farm.farm_name}
           </h3>
           {farm.region && (

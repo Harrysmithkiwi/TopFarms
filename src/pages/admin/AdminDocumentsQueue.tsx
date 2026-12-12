@@ -418,7 +418,7 @@ export function AdminDocumentsQueue() {
               onClick={() => selectSource(key)}
               onKeyDown={onTabKeyDown}
               className={
-                'text-label focus-visible:outline-brand rounded-t-8 -mb-px min-h-11 border-b-2 px-4 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+                'text-label focus-visible:outline-brand -mb-px min-h-11 border-b-2 px-4 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ' +
                 (selected
                   ? 'text-brand border-brand'
                   : 'text-text-muted hover:text-text border-transparent')

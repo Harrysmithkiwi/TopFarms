@@ -198,7 +198,7 @@ export function SearchJobCard({
               ) : (
                 /* Subtle placeholder for visitors */
                 <div className="border-border bg-surface-2 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[1.5px]">
-                  <span className="font-body text-text-subtle text-[16px]">?</span>
+                  <span className="font-body text-text-subtle text-base">?</span>
                 </div>
               )}
             </div>

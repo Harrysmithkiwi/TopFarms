@@ -2,7 +2,21 @@
 
 Date: 2026-12-12. Base: `main` at `0646526` (Waves 3 to 6 landed). Procedure: impeccable `audit` (reference/audit.md), its regex detector over `src/` (`impeccable detect src`; 1 anti-pattern and 14 advisories), grep sweeps, `npm run design-gate` (passes, 2 of a pin of 9), and all 136 shots in `test-results/design-states/`. The screenshots were read in three parallel passes; each visual finding below was then traced to source. Anything I could not trace is marked **unverified**. No file was edited except this one.
 
-## Summary
+## Final re-audit (after the fixes, on the last commit)
+
+| Severity | Opening | Final |
+|---|---|---|
+| **P0** | 4 | **0** |
+| **P1** | 14 | 0 open; S7 and S8 partly done (see `waves/phase-4/handoff.md`) |
+| **P2** | 28 | Fixed where owned; the rest are listed as deferred in the handoff |
+
+How the final P0 count was established, re-run on the final commit:
+- `impeccable detect src`: exit 0, no findings. The last four (three 16px literals and a tab underline on a rounded tab, all P2) were fixed in the close-out commit.
+- Each P0 class is a gate at zero: `font-semibold` 0 (`craft-ratchet` "canon weights"); bare and off-scale radii 0 (`radius-scale`); `transition-all` 0 (`craft-ratchet`, pin 0); design-gate `--max 0`; display-face floor 0/0/0.
+- 44px targets: each named control asserted in `p4-J-board-counts` and `p4-K-controls`.
+- Fresh `design:states` (136 shots) shows no crashing empty state; the admin empties render their real states.
+
+## Summary (opening audit, before the fixes)
 
 | Severity | Count |
 |---|---|

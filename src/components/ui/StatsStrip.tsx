@@ -25,7 +25,7 @@ export function StatsStrip({ stats, className, ...props }: StatsStripProps) {
           key={index}
           className="border-border flex flex-col items-center justify-center border-r px-2 py-4 last:border-r-0"
         >
-          <span className="text-text font-body text-[16px] font-bold">{stat.value}</span>
+          <span className="text-text font-body text-base font-bold">{stat.value}</span>
           <span className="text-text-subtle font-body mt-1 text-[13px]">{stat.label}</span>
         </div>
       ))}
