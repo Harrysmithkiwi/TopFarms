@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
-import { ArrowLeft, ImageIcon } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,9 +8,10 @@ import { useVerifications } from '@/hooks/useVerifications'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { FileDropzone } from '@/components/ui/FileDropzone'
+import { Shimmer } from '@/components/ui/Skeleton'
 import type { StorageError } from '@supabase/storage-js'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { Pending } from '@/components/ui/Pending'
+import { NoFarmProfile, VerificationSkeleton } from './EmployerVerification'
 
 interface StorageObject {
   name: string
@@ -21,19 +21,22 @@ interface StorageObject {
   metadata?: Record<string, unknown> | null
 }
 
+const PAGE_H1 = 'font-display text-brand-900 text-display-m font-black'
+const BACK_LINK =
+  'font-body text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1.5 rounded-8 text-sm transition-colors duration-150 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+
 /**
- * Farm photo upload page for employer verification.
- * Accepts images (JPG, PNG, WEBP) up to 10MB.
- * Uses the public 'employer-photos' bucket.
- * On upload complete: upserts employer_verifications with method='farm_photo', status='verified'.
- * Renders a grid of all previously uploaded photos by listing the storage bucket path.
+ * Farm photo upload for employer verification: JPG, PNG or WEBP up to 10MB, into the public
+ * 'employer-photos' bucket. Each upload is recorded by employer_record_farm_photo (farm
+ * photos self-verify by operator decision, 2026-08-17). The gallery lists the bucket path.
  */
 export function FarmPhotoUpload() {
   const { session } = useAuth()
+  const userId = session?.user?.id
   const [employerId, setEmployerId] = useState<string | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
-  // Phase 5.6 — a failed profile fetch left employerId null, which rendered
-  // the upload form but silently blocked every upload. A dead UI, not an error.
+  // Phase 5.6: a failed profile fetch left employerId null, which rendered the upload form
+  // but silently blocked every upload. A dead UI, not an error.
   const [profileError, setProfileError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const [photos, setPhotos] = useState<string[]>([])
@@ -42,14 +45,13 @@ export function FarmPhotoUpload() {
 
   const { verifications, refresh } = useVerifications(employerId)
 
-  // Load employer profile ID
   useEffect(() => {
-    if (!session?.user?.id) return
+    if (!userId) return
 
     supabase
       .from('employer_profiles')
       .select('id')
-      .eq('user_id', session.user.id)
+      .eq('user_id', userId)
       .single()
       .then(({ data, error }) => {
         if (error && error.code !== 'PGRST116') {
@@ -60,25 +62,24 @@ export function FarmPhotoUpload() {
         }
         setLoadingProfile(false)
       })
-  }, [session?.user?.id, reloadNonce])
+  }, [userId, reloadNonce])
 
   // Load existing photos from storage.
   //
-  // Audit F-25: `reloadNonce` was missing from the dependency list, so the Retry button —
-  // which only calls setPhotosError(false) — cleared the error and refetched NOTHING. The
-  // render guard below is `!photosError && (loadingPhotos || photos.length > 0)`, and after a
-  // failed load all three are false, so retrying replaced the error with an EMPTY PANEL. The
-  // employer is then looking at a screen that says nothing at all about their photos.
+  // Audit F-25: `reloadNonce` was missing from the dependency list, so Retry cleared the
+  // error and refetched NOTHING, leaving an empty panel.
   useEffect(() => {
     if (!session?.user?.id) return
 
-    const userId = session.user.id
+    const uid = session.user.id
     setLoadingPhotos(true)
     setPhotosError(false)
 
     supabase.storage
       .from('employer-photos')
-      .list(`${userId}/farm`, { sortBy: { column: 'created_at', order: 'desc' } })
+      // ponytail: storage.list defaults to 100 objects, so photo 101 silently vanished
+      // (W5-verification-photos-02). 1000 is far past any farm; paginate if one gets there.
+      .list(`${uid}/farm`, { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } })
       .then(({ data, error }: { data: StorageObject[] | null; error: StorageError | null }) => {
         if (error || !data) {
           reportError('farm photo upload: list photos', error)
@@ -87,13 +88,12 @@ export function FarmPhotoUpload() {
           return
         }
 
-        // Get public URLs for all photos
         const urls = data
           .filter((file) => file.name !== '.emptyFolderPlaceholder')
           .map((file) => {
             const { data: urlData } = supabase.storage
               .from('employer-photos')
-              .getPublicUrl(`${userId}/farm/${file.name}`)
+              .getPublicUrl(`${uid}/farm/${file.name}`)
             return urlData.publicUrl
           })
 
@@ -102,31 +102,26 @@ export function FarmPhotoUpload() {
       })
   }, [session?.user?.id, reloadNonce])
 
+  // FileDropzone awaits this and shows a throw inline beside the zone.
   async function handleUploadComplete(url: string) {
-    if (!employerId) return
-
-    // Add the new photo to the local list immediately
-    setPhotos((prev) => [url, ...prev])
-
-    // Audit F-11: the browser cannot write `status`/`verified_at` (073 revoked both), so the
-    // old direct upsert returned 42501 and no farm photo has ever registered. Farm photos stay
-    // SELF-verifying by operator decision (2026-08-17) — they are a "here's my place" richness
-    // signal, not an identity claim, and the identity rung (nzbn OR document) remains
-    // admin-reviewed, so fully_verified still cannot be self-asserted. The RPC scopes the write
-    // to the caller's own employer row via auth.uid().
+    // Audit F-11: the browser cannot write `status`/`verified_at` (073 revoked both). Farm
+    // photos stay SELF-verifying by operator decision (2026-08-17): a "here's my place"
+    // signal, not an identity claim; the identity rung stays admin-reviewed. The RPC scopes
+    // the write to the caller's own employer row via auth.uid().
     const { error } = await supabase.rpc('employer_record_farm_photo', { p_url: url })
 
     if (error) {
       reportError('farm photo upload: record verification', error)
-      toast.error('Photo uploaded but verification record failed to save')
-      return
+      throw error
     }
 
-    toast.success('Farm photo uploaded successfully')
+    // Only after the record exists (W5-verification-photos-01: it used to appear first and
+    // stay visible while the record failed).
+    setPhotos((prev) => [url, ...prev])
     await refresh()
   }
 
-  const farmPhotoVerification = verifications.find((v) => v.method === 'farm_photo')
+  const photosVerified = verifications.find((v) => v.method === 'farm_photo')?.status === 'verified'
 
   if (profileError) {
     return (
@@ -135,6 +130,7 @@ export function FarmPhotoUpload() {
           message="We could not load your farm profile"
           onRetry={() => {
             setProfileError(false)
+            setLoadingProfile(true)
             setReloadNonce((n) => n + 1)
           }}
         />
@@ -142,10 +138,13 @@ export function FarmPhotoUpload() {
     )
   }
 
-  if (loadingProfile && !employerId) {
+  // No session means no fetch will ever run; without the userId guard this never ends.
+  if (userId && loadingProfile) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your verification" className="py-16" />
+        <div className="max-w-2xl">
+          <VerificationSkeleton cards={1} />
+        </div>
       </DashboardLayout>
     )
   }
@@ -153,105 +152,100 @@ export function FarmPhotoUpload() {
   return (
     <DashboardLayout>
       <div className="max-w-2xl space-y-6">
-        {/* Back navigation */}
-        <Link
-          to="/dashboard/employer/verification"
-          className="font-body text-text-muted hover:text-text inline-flex items-center gap-1.5 text-[13px] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Verification
+        <Link to="/dashboard/employer/verification" className={BACK_LINK}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to verification
         </Link>
 
-        {/* Page header */}
         <div>
-          <h1
-            className="font-display text-[36px] leading-[44px] font-medium"
-            style={{ color: 'var(--color-brand-900)' }}
-          >
-            Upload Farm Photos
-          </h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            Show seekers what your farm looks like — photos help build trust and attract better
-            candidates
+          <h1 className={PAGE_H1}>Farm photos</h1>
+          <p className="font-body text-text-muted mt-2 text-base">
+            Workers want to see the shed, the paddocks, the gear and where they would live. Photos
+            from your phone are fine.
           </p>
         </div>
 
-        {/* Upload card */}
-        <Card className="p-6">
-          <h2 className="font-body text-text mb-1 text-[14px] font-semibold">Add Farm Photo</h2>
-          <p className="font-body text-text-muted mb-4 text-[12px]">
-            Accepted formats: JPG, PNG, WEBP. Maximum file size: 10MB.
-          </p>
+        {!employerId || !userId ? (
+          <NoFarmProfile />
+        ) : (
+          <>
+            <Card className="space-y-4 p-6">
+              <h2 className="font-body text-text text-base font-bold">Add a photo</h2>
+              <FileDropzone
+                bucket="employer-photos"
+                path={`${userId}/farm`}
+                accept={{ 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] }}
+                maxSize={10 * 1024 * 1024}
+                label="Drag and drop a farm photo here"
+                resetOnComplete
+                onUploadComplete={handleUploadComplete}
+              />
+            </Card>
 
-          {session?.user?.id ? (
-            <FileDropzone
-              bucket="employer-photos"
-              path={`${session.user.id}/farm`}
-              accept={{ 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] }}
-              maxSize={10 * 1024 * 1024}
-              label="Drag and drop farm photos, or click to browse"
-              onUploadComplete={handleUploadComplete}
-            />
-          ) : (
-            <p className="font-body text-text-muted text-[13px]">Please log in to upload photos.</p>
-          )}
-        </Card>
-
-        {/* Photo gallery */}
-        {photosError && (
-          <ErrorState
-            message="Could not load your uploaded photos"
-            // Bump the nonce — clearing the flag alone leaves the panel blank (F-25).
-            onRetry={() => setReloadNonce((n) => n + 1)}
-            compact
-            className="mb-4"
-          />
-        )}
-        {!photosError && (loadingPhotos || photos.length > 0) && (
-          <Card className="p-5">
-            <h3 className="font-body text-text mb-3 text-[13px] font-semibold">
-              Uploaded Photos
-              {farmPhotoVerification?.status === 'verified' && (
-                <span className="font-body text-brand-hover ml-2 text-[11px] font-normal">
-                  (verified)
-                </span>
-              )}
-            </h3>
-
-            {loadingPhotos ? (
-              <Pending label="Loading your farm photos" />
-            ) : photos.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {photos.map((url, index) => (
-                  <a
-                    key={url}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-surface-2 block aspect-square overflow-hidden rounded-8 transition-opacity hover:opacity-90"
-                  >
-                    <img
-                      src={url}
-                      alt={`Farm photo ${index + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                  </a>
-                ))}
-              </div>
+            {photosError ? (
+              <ErrorState
+                message="We could not load your photos"
+                // Bump the nonce: clearing the flag alone leaves the panel blank (F-25).
+                onRetry={() => setReloadNonce((n) => n + 1)}
+                compact
+              />
             ) : (
-              <div className="bg-surface-2 flex flex-col items-center justify-center rounded-8 py-8">
-                <ImageIcon className="text-text-subtle mb-2 h-8 w-8" />
-                <p className="font-body text-text-subtle text-[12px]">No photos uploaded yet</p>
-              </div>
-            )}
-          </Card>
-        )}
+              <Card className="p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-body text-text text-base font-bold">
+                    Your photos{!loadingPhotos && photos.length > 0 && ` (${photos.length})`}
+                  </h2>
+                  {photosVerified && (
+                    <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+                      <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                      Verified
+                    </span>
+                  )}
+                </div>
 
-        {/* Help text */}
-        <p className="font-body text-text-subtle text-[12px]">
-          Great farm photos include: milking shed, paddocks, accommodation, farm equipment, and
-          scenic views. Authentic photos help seekers make informed decisions.
-        </p>
+                {loadingPhotos ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <span role="status" className="sr-only">
+                      Loading your farm photos
+                    </span>
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <Shimmer key={i} className="aspect-square w-full" />
+                    ))}
+                  </div>
+                ) : photos.length > 0 ? (
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {photos.map((url, index) => (
+                      <li key={url}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Farm photo ${index + 1} of ${photos.length}, opens in a new tab`}
+                          className="bg-surface-2 focus-visible:outline-brand rounded-8 block aspect-square overflow-hidden transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          <img
+                            src={url}
+                            alt=""
+                            width={240}
+                            height={240}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  // Reachable now: the card used to render only while loading or with photos.
+                  <p className="font-body text-text-muted bg-surface-2 rounded-8 px-4 py-8 text-center text-sm">
+                    No photos yet. Your first one shows up here.
+                  </p>
+                )}
+              </Card>
+            )}
+          </>
+        )}
       </div>
     </DashboardLayout>
   )

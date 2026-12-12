@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft, Check, Clock, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -10,34 +9,41 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { Pending } from '@/components/ui/Pending'
+import { NoFarmProfile, VerificationSkeleton } from './EmployerVerification'
+
+const PAGE_H1 = 'font-display text-brand-900 text-display-m font-black'
+const BACK_LINK =
+  'font-body text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1.5 rounded-8 text-sm transition-colors duration-150 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
 
 /**
- * Document upload page for employer verification.
- * Accepts images and PDFs up to 10MB.
- * On upload complete: upserts employer_verifications with method='document'. Status is left to
- * the column DEFAULT ('pending') — an admin approves via the verification queue (Phase 3 Task 3.2).
- * Shows list of previously uploaded documents.
+ * Business document upload for employer verification: images and PDFs up to 10MB.
+ *
+ * On upload: employer_submit_verification(method='document'). Status stays at the column
+ * default ('pending') until an admin approves it in the /admin/documents queue.
+ *
+ * The employer cannot read `document_url` back (067 column grants), so this page shows the
+ * review STATUS of their latest document, never a link to it. The old "Uploaded document"
+ * card read that column, so it never rendered (W5-verification-documents-05, -09).
  */
 export function DocumentUpload() {
   const { session } = useAuth()
+  const userId = session?.user?.id
   const [employerId, setEmployerId] = useState<string | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
-  // Phase 5.6 — a failed profile fetch left employerId null, which rendered
-  // the form but silently blocked every submit. A dead UI, not an error.
+  // Phase 5.6: a failed profile fetch left employerId null, which rendered the form but
+  // silently blocked every submit. A dead UI, not an error.
   const [profileError, setProfileError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
 
   const { verifications, refresh } = useVerifications(employerId)
 
-  // Load employer profile ID
   useEffect(() => {
-    if (!session?.user?.id) return
+    if (!userId) return
 
     supabase
       .from('employer_profiles')
       .select('id')
-      .eq('user_id', session.user.id)
+      .eq('user_id', userId)
       .single()
       .then(({ data, error }) => {
         if (error && error.code !== 'PGRST116') {
@@ -48,23 +54,17 @@ export function DocumentUpload() {
         }
         setLoadingProfile(false)
       })
-  }, [session?.user?.id, reloadNonce])
+  }, [userId, reloadNonce])
 
+  // FileDropzone awaits this and shows a throw inline beside the zone, so a failed record is
+  // reported where the employer is looking, not in a toast that says the upload half-worked.
   async function handleUploadComplete(url: string) {
-    if (!employerId) return
-
-    // Phase 3 Task 3.2 (audit P0-9): the browser must NOT set status. Uploading a
-    // file is a SUBMISSION, not a verification — an admin decides via the
-    // /admin/documents verification queue.
+    // Phase 3 Task 3.2 (audit P0-9): the browser must NOT set status. Uploading a file is a
+    // SUBMISSION, not a verification; an admin decides.
     //
-    // Audit F-11 (reopened 2026-08-17, migration 086). This writer was recorded as the one
-    // that "already worked"; it never did. Omitting `status` was correct, but the UPSERT
-    // FORM was denied regardless: PostgREST puts the conflict keys in `DO UPDATE SET` and
-    // Postgres checks UPDATE privilege at PLAN time, while `authenticated` holds INSERT
-    // only on employer_id/method. Verified on live prod — 42501 on the first upload, with
-    // the file already in storage and nothing recording it.
-    //
-    // The definer RPC hard-codes status='pending', so the review step is intact.
+    // Audit F-11 (reopened 2026-08-17, migration 086): the upsert form was denied at plan time
+    // (42501 on the first upload, with the file already in storage). The definer RPC
+    // hard-codes status='pending', so the review step is intact.
     const { error } = await supabase.rpc('employer_submit_verification', {
       p_method: 'document',
       p_document_url: url,
@@ -72,16 +72,13 @@ export function DocumentUpload() {
 
     if (error) {
       reportError('document upload: record submission', error)
-      toast.error('Upload recorded but verification record failed to save')
-      return
+      throw error
     }
 
-    toast.success('Document submitted — we’ll review it and update your badge')
     await refresh()
   }
 
-  const documentVerification = verifications.find((v) => v.method === 'document')
-  const existingDocumentUrl = documentVerification?.document_url
+  const status = verifications.find((v) => v.method === 'document')?.status
 
   if (profileError) {
     return (
@@ -90,6 +87,7 @@ export function DocumentUpload() {
           message="We could not load your farm profile"
           onRetry={() => {
             setProfileError(false)
+            setLoadingProfile(true)
             setReloadNonce((n) => n + 1)
           }}
         />
@@ -97,10 +95,13 @@ export function DocumentUpload() {
     )
   }
 
-  if (loadingProfile && !employerId) {
+  // No session means no fetch will ever run; without the userId guard this never ends.
+  if (userId && loadingProfile) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your verification" className="py-16" />
+        <div className="max-w-2xl">
+          <VerificationSkeleton cards={1} />
+        </div>
       </DashboardLayout>
     )
   }
@@ -108,93 +109,57 @@ export function DocumentUpload() {
   return (
     <DashboardLayout>
       <div className="max-w-2xl space-y-6">
-        {/* Back navigation */}
-        <Link
-          to="/dashboard/employer/verification"
-          className="font-body text-text-muted hover:text-text inline-flex items-center gap-1.5 text-[13px] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Verification
+        <Link to="/dashboard/employer/verification" className={BACK_LINK}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to verification
         </Link>
 
-        {/* Page header */}
         <div>
-          <h1
-            className="font-display text-[36px] leading-[44px] font-medium"
-            style={{ color: 'var(--color-brand-900)' }}
-          >
-            Upload Verification Documents
-          </h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            Upload business registration, farm ownership, or other verification documents
+          <h1 className={PAGE_H1}>Business documents</h1>
+          <p className="font-body text-text-muted mt-2 text-base">
+            A business registration certificate, farm lease, ownership deed or resource consent. Our
+            team reviews it, and once it is approved it counts towards your badge.
           </p>
         </div>
 
-        {/* Upload card */}
-        <Card className="p-6">
-          <h2 className="font-body text-text mb-1 text-[14px] font-semibold">
-            Verification Document
-          </h2>
-          <p className="font-body text-text-muted mb-4 text-[12px]">
-            Accepted formats: JPG, PNG, PDF. Maximum file size: 10MB.
-          </p>
+        {!employerId || !userId ? (
+          <NoFarmProfile />
+        ) : (
+          <Card className="space-y-4 p-6">
+            <h2 className="font-body text-text text-base font-bold">Upload a document</h2>
 
-          {session?.user?.id ? (
+            {status === 'pending' && (
+              <p className="font-body bg-warn-bg text-warn-text-on-bg rounded-8 flex items-start gap-2 p-3 text-sm">
+                <Clock className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                Your document is with our team. Uploading another replaces it.
+              </p>
+            )}
+            {status === 'verified' && (
+              <p className="font-body bg-brand-50 text-success-text-on-bg rounded-8 flex items-start gap-2 p-3 text-sm">
+                <Check className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                Your business documents are approved. Uploading another sends it back for review.
+              </p>
+            )}
+            {status === 'rejected' && (
+              <p className="font-body bg-danger-bg text-danger-text-on-bg rounded-8 flex items-start gap-2 p-3 text-sm">
+                <X className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                We could not accept your last document. Upload a clearer copy or a different one.
+              </p>
+            )}
+
             <FileDropzone
               bucket="employer-documents"
-              path={`${session.user.id}/documents`}
+              path={`${userId}/documents`}
               accept={{
                 'image/*': ['.png', '.jpg', '.jpeg'],
                 'application/pdf': ['.pdf'],
               }}
               maxSize={10 * 1024 * 1024}
-              label="Drag and drop your document, or click to browse"
-              existingUrl={existingDocumentUrl}
+              label="Drag and drop your document here"
               onUploadComplete={handleUploadComplete}
             />
-          ) : (
-            <p className="font-body text-text-muted text-[13px]">
-              Please log in to upload documents.
-            </p>
-          )}
-        </Card>
-
-        {/* Currently uploaded document */}
-        {existingDocumentUrl && (
-          <Card className="p-5">
-            <h3 className="font-body text-text mb-3 text-[13px] font-semibold">
-              Uploaded Document
-            </h3>
-            <div className="bg-surface-2 flex items-center gap-3 rounded-8 p-3">
-              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-8 bg-[rgba(74,124,47,0.10)]">
-                <FileText className="text-brand h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-body text-text truncate text-[13px]">Verification document</p>
-                {/* Audit F-11: this said "Verified". A document sits at status='pending'
-                    until an admin rules on it, so the upload surface must not award the
-                    badge the queue has not granted. */}
-                <p className="font-body text-text-subtle text-[11px]">
-                  Uploaded to secure storage — awaiting review
-                </p>
-              </div>
-              <a
-                href={existingDocumentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-body text-brand-hover hover:text-brand-900 flex-shrink-0 text-[11px] transition-colors"
-              >
-                View
-              </a>
-            </div>
           </Card>
         )}
-
-        {/* Help text */}
-        <p className="font-body text-text-subtle text-[12px]">
-          Acceptable documents include: business registration certificate, farm lease or ownership
-          deed, RMA consent, or similar official business documents.
-        </p>
       </div>
     </DashboardLayout>
   )

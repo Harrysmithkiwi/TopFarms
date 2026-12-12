@@ -1,15 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { Link } from 'react-router'
-import {
-  Mail,
-  Building2,
-  FileText,
-  Camera,
-  Check,
-  Clock,
-  X,
-  ChevronRight,
-} from 'lucide-react'
+import { Mail, Building2, FileText, Camera, Check, Clock, X, ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -17,27 +8,81 @@ import { useVerifications } from '@/hooks/useVerifications'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { VerificationBadge } from '@/components/ui/VerificationBadge'
+import { buttonClasses } from '@/components/ui/buttonClasses'
+import { Shimmer } from '@/components/ui/Skeleton'
 import { NzbnVerification } from './NzbnVerification'
 import type { VerificationMethod, EmployerVerification } from '@/types/domain'
 import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { Pending } from '@/components/ui/Pending'
-import { toast } from 'sonner'
+
+const PAGE_H1 = 'font-display text-brand-900 text-display-m font-black'
+
+const ACTION =
+  'font-body text-brand-hover hover:text-brand-900 -mx-1 inline-flex min-h-11 items-center gap-1 rounded-8 px-1 text-sm font-bold transition-colors duration-150 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+
+/** The hub and both upload pages wait in the shape they settle into, announced once. */
+export function VerificationSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div className="space-y-6">
+      <span role="status" className="sr-only">
+        Loading your verification
+      </span>
+      <div className="space-y-2">
+        <Shimmer className="h-8 w-56" />
+        <Shimmer className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {Array.from({ length: cards }).map((_, i) => (
+          <div key={i} className="border-border bg-surface rounded-12 flex gap-3 border p-5">
+            <Shimmer className="h-9 w-9 flex-shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Shimmer className="h-5 w-1/2" />
+              <Shimmer className="h-4 w-4/5" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * No employer_profiles row (PGRST116). Every verification write derives the employer from
+ * that row, so the NZBN form, the dropzones and the sync all have nothing to attach to.
+ * W5-verification-08 / -documents-02: the NZBN panel expanded empty and an upload landed in
+ * storage with nothing recording it. One next action instead.
+ */
+export function NoFarmProfile() {
+  return (
+    <Card className="p-6">
+      <h2 className="font-body text-text text-lg font-bold">Set up your farm first</h2>
+      <p className="font-body text-text-muted mt-1 text-base">
+        Verification is attached to your farm profile, and you have not created one yet.
+      </p>
+      <Link to="/onboarding/employer" className={buttonClasses({ className: 'mt-4' })}>
+        Set up your farm
+      </Link>
+    </Card>
+  )
+}
 
 interface VerificationCardProps {
-  method: VerificationMethod
   label: string
   description: string
   icon: React.ReactNode
   verification: EmployerVerification | null
-  action?: React.ReactNode
+  /** Action label. With `href` it is a link to an upload page; without, it expands inline. */
+  action?: string
+  href?: string
   isExpanded?: boolean
   onExpand?: () => void
   expandContent?: React.ReactNode
 }
 
 /**
- * Single verification method card shown in the hub grid.
+ * One verification method card. Documents and Photos used to be hand-rolled copies that only
+ * tested `=== 'verified'`, so a pending or rejected upload read "Not started"
+ * (W5-verification-02). Every method goes through here now.
  */
 function VerificationCard({
   label,
@@ -45,10 +90,12 @@ function VerificationCard({
   icon,
   verification,
   action,
+  href,
   isExpanded,
   onExpand,
   expandContent,
 }: VerificationCardProps) {
+  const panelId = useId()
   const status = verification?.status
   const isVerified = status === 'verified'
   const isPending = status === 'pending'
@@ -57,104 +104,109 @@ function VerificationCard({
   return (
     <Card className="p-5">
       <div className="flex items-start gap-3">
-        {/* Icon */}
         <div
+          aria-hidden="true"
           className={cn(
-            'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-8',
-            isVerified ? 'bg-brand/10' : 'bg-surface-2',
+            'rounded-8 flex h-9 w-9 flex-shrink-0 items-center justify-center',
+            isVerified ? 'bg-brand-50 text-brand-hover' : 'bg-surface-2 text-text-muted',
           )}
         >
-          <span className={cn('h-4 w-4', isVerified ? 'text-brand-hover' : 'text-text-muted')}>
-            {icon}
-          </span>
+          <span className="h-4 w-4">{icon}</span>
         </div>
 
-        {/* Content */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-body text-text text-[14px] font-semibold">{label}</h3>
+            <h2 className="font-body text-text text-base font-bold">{label}</h2>
 
-            {/* Status badge */}
             {isVerified && (
-              <span className="font-body text-success-text-on-bg bg-brand/10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                <Check className="h-3 w-3 stroke-[3]" />
+              <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+                <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                 Verified
               </span>
             )}
             {isPending && (
-              <span className="font-body flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn-text-on-bg">
-                <Clock className="h-3 w-3" />
-                Pending Review
+              <span className="font-body bg-warn-bg text-warn-text-on-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                Pending review
               </span>
             )}
-            {/* A rejected row is truthy but neither verified nor pending, so before this
-                branch existed ALL THREE conditions were false and the card rendered NO
-                badge — while the action link below (gated on !isVerified && !isPending)
-                still showed. An employer whose NZBN was rejected saw an untouched-looking
-                card and had to expand it to discover they needed to act. Rejection is the
-                one state that REQUIRES the employer to do something, so it was the worst
-                one to leave silent. Found on prod 2026-08-17. */}
+            {/* Rejection is the one state that needs the employer to act; before this branch a
+                rejected row rendered no badge at all (found on prod 2026-08-17). */}
             {isRejected && (
-              <span className="font-body text-danger-text-on-bg flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-[11px] font-semibold">
-                <X className="h-3 w-3 stroke-[3]" />
+              <span className="font-body text-danger-text-on-bg bg-danger-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+                <X className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                 Action needed
               </span>
             )}
             {!verification && (
-              <span className="font-body text-text-subtle bg-surface-2 rounded-full px-2 py-0.5 text-[11px]">
+              <span className="font-body text-text-muted bg-surface-2 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
                 Not started
               </span>
             )}
           </div>
 
-          <p className="font-body text-text-muted mt-0.5 mb-3 text-[12px]">{description}</p>
+          <p className="font-body text-text-muted mt-1 text-sm">{description}</p>
 
-          {/* Inline expanded content */}
-          {isExpanded && expandContent && (
-            <div className="bg-surface-2 mt-2 mb-3 rounded-8 p-3">{expandContent}</div>
-          )}
-
-          {/* Action */}
           {action && !isVerified && !isPending && (
-            <button
-              type="button"
-              onClick={onExpand}
-              className="font-body text-brand-hover hover:text-brand-900 flex items-center gap-1 text-[12px] font-semibold transition-colors"
-            >
-              {action}
-              <ChevronRight
-                className={cn(
-                  'h-3.5 w-3.5 transition-transform duration-200',
-                  isExpanded && 'rotate-90',
-                )}
-              />
-            </button>
+            <div className="mt-2">
+              {href ? (
+                <Link to={href} className={ACTION}>
+                  {action}
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onExpand}
+                  aria-expanded={!!isExpanded}
+                  aria-controls={isExpanded ? panelId : undefined}
+                  className={ACTION}
+                >
+                  {isExpanded ? 'Close' : action}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={cn(
+                      'h-4 w-4 transition-transform duration-200 motion-reduce:transition-none',
+                      isExpanded && 'rotate-90',
+                    )}
+                  />
+                </button>
+              )}
+            </div>
           )}
-
-          {/* Link-based actions */}
+          {isExpanded && expandContent && (
+            <div id={panelId} className="bg-surface-2 rounded-8 mt-3 p-4">
+              {expandContent}
+            </div>
+          )}
         </div>
       </div>
     </Card>
   )
 }
 
+const TIERS = [
+  { level: 'Basic verified', requirement: 'Your email is confirmed.' },
+  { level: 'Verified', requirement: 'Email, plus your NZBN or business documents approved.' },
+  { level: 'Fully verified', requirement: 'All of that, plus farm photos.' },
+]
+
 /**
- * Employer Verification Hub
- *
- * Shows all 5 verification methods with their current status.
- * Email is auto-verified on mount.
- * Phone and NZBN expand inline.
- * Documents and farm photos link to dedicated upload pages.
+ * Employer Verification Hub. Email is mirrored from auth on mount; NZBN expands inline;
+ * documents and farm photos link to their upload pages.
  */
 export function EmployerVerification() {
   const { session } = useAuth()
+  const userId = session?.user?.id
   const [employerId, setEmployerId] = useState<string | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
-  // Phase 5.6 — a failed profile fetch left employerId null, which rendered
-  // the form but silently blocked every submit. A dead UI, not an error.
+  // Phase 5.6: a failed profile fetch left employerId null, which rendered the form but
+  // silently blocked every submit. A dead UI, not an error.
   const [profileError, setProfileError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const [expandedMethod, setExpandedMethod] = useState<VerificationMethod | null>(null)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const [syncNonce, setSyncNonce] = useState(0)
 
   const {
     verifications,
@@ -163,14 +215,13 @@ export function EmployerVerification() {
     refresh,
   } = useVerifications(employerId)
 
-  // Load employer profile ID
   useEffect(() => {
-    if (!session?.user?.id) return
+    if (!userId) return
 
     supabase
       .from('employer_profiles')
       .select('id')
-      .eq('user_id', session.user.id)
+      .eq('user_id', userId)
       .single()
       .then(({ data, error }) => {
         if (error && error.code !== 'PGRST116') {
@@ -181,46 +232,42 @@ export function EmployerVerification() {
         }
         setLoadingProfile(false)
       })
-  }, [session?.user?.id, reloadNonce])
+  }, [userId, reloadNonce])
 
   // Mirror the email/phone confirmations GoTrue already holds into employer_verifications.
   //
   // Audit F-11: this used to upsert `status: 'verified'` directly, which migration 073 had
-  // revoked from `authenticated` — so it returned 42501 on EVERY mount, toasted the error
-  // every time, and no employer ever reached `basic`, the ladder's first rung. The truth
-  // lives in auth.users.{email,phone}_confirmed_at; employer_sync_self_verifications copies
-  // it across under SECURITY DEFINER, scoped to auth.uid(). It is idempotent — the upsert
-  // inside it no-ops when the row is already 'verified'.
+  // revoked from `authenticated`, so it returned 42501 on EVERY mount and no employer ever
+  // reached `basic`. The truth lives in auth.users.{email,phone}_confirmed_at;
+  // employer_sync_self_verifications copies it across under SECURITY DEFINER, scoped to
+  // auth.uid(). It is idempotent.
   useEffect(() => {
-    if (!employerId) return
-    if (loadingVerifications) return
+    if (!employerId || loadingVerifications || syncFailed) return
 
-    // Call only when the email rung is missing or not yet verified, so a settled hub does
-    // not fire an RPC on every visit.
+    // Only when the email rung is missing or unverified, so a settled hub fires nothing.
     const emailVerification = verifications.find((v) => v.method === 'email')
     if (emailVerification?.status === 'verified') return
 
     supabase.rpc('employer_sync_self_verifications').then(({ error }) => {
       if (error) {
-        // Phase 5.6 (adjacent family): a failed WRITE, not a false empty state.
-        // Swallowed, the employer's verification never registers and the badge
-        // silently never appears -- with nothing to retry.
+        // A failed WRITE: swallowed, the badge silently never appears. Shown inline with a
+        // retry, where the email card is, not as a toast that vanishes.
         reportError('employer verification: sync self verifications', error)
-        toast.error('We could not confirm your email verification. Reload to try again.')
+        setSyncFailed(true)
         return
       }
       refresh()
     })
-  }, [employerId, verifications, loadingVerifications, refresh])
+  }, [employerId, verifications, loadingVerifications, refresh, syncFailed, syncNonce])
 
-  // Build a map of method -> verification record for easy lookup
   const verificationMap = new Map(verifications.map((v) => [v.method, v]))
 
   function toggleExpand(method: VerificationMethod) {
     setExpandedMethod((prev) => (prev === method ? null : method))
   }
 
-  const isLoading = loadingProfile || loadingVerifications
+  // No session means no fetch will ever run; without this guard the skeleton never ends.
+  const waitingForProfile = !!userId && loadingProfile
 
   if (profileError) {
     return (
@@ -229,6 +276,7 @@ export function EmployerVerification() {
           message="We could not load your farm profile"
           onRetry={() => {
             setProfileError(false)
+            setLoadingProfile(true)
             setReloadNonce((n) => n + 1)
           }}
         />
@@ -236,10 +284,10 @@ export function EmployerVerification() {
     )
   }
 
-  if (isLoading && !employerId) {
+  if (waitingForProfile || (loadingVerifications && verifications.length === 0)) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your verification" className="py-16" />
+        <VerificationSkeleton />
       </DashboardLayout>
     )
   }
@@ -247,200 +295,97 @@ export function EmployerVerification() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {/* Page header */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1
-              className="font-display text-[36px] leading-[44px] font-medium"
-              style={{ color: 'var(--color-brand-900)' }}
-            >
-              Verification
-            </h1>
-            <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-              Build trust with farm seekers by verifying your identity and business
+            <h1 className={PAGE_H1}>Verification</h1>
+            <p className="font-body text-text-muted mt-2 text-base">
+              Workers see your trust badge on every job you post. Complete the steps below to move
+              it up.
             </p>
           </div>
-
-          {/* Trust badge */}
-          {!isLoading && (
+          {employerId && (
             <VerificationBadge verifications={verifications} trustLevel={trustLevel} />
           )}
         </div>
 
-        {/* Verification methods grid */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {/* 1. Email — always verified */}
-          <VerificationCard
-            method="email"
-            label="Email Address"
-            description="Verified when you created your account"
-            icon={<Mail className="h-full w-full" />}
-            verification={verificationMap.get('email') ?? null}
-          />
+        {!employerId ? (
+          <NoFarmProfile />
+        ) : (
+          <>
+            {syncFailed && (
+              <ErrorState
+                compact
+                message="We could not confirm your email. Try again."
+                onRetry={() => {
+                  setSyncFailed(false)
+                  setSyncNonce((n) => n + 1)
+                }}
+              />
+            )}
 
-          {/* Phone was here. Removed 2026-08-17 alongside dropping it from the trust ladder:
-              phone auth is disabled project-wide, so the first call PhoneVerification makes —
-              updateUser({ phone }) — returns 500 "Unable to get SMS provider" for everyone.
-              Verified on prod. Leaving the card would have been a second dead button on a live
-              signup surface, which is exactly what the Facebook button was. PhoneVerification
-              and employer_sync_self_verifications' phone branch are both kept: nothing about
-              them is broken, and restoring the card is a revert once Twilio is configured. */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <VerificationCard
+                label="Email address"
+                description="Confirmed when you created your account."
+                icon={<Mail className="h-full w-full" />}
+                verification={verificationMap.get('email') ?? null}
+              />
 
-          {/* NZBN */}
-          <VerificationCard
-            method="nzbn"
-            label="Business (NZBN)"
-            description="Submit your New Zealand Business Number for admin review"
-            icon={<Building2 className="h-full w-full" />}
-            verification={verificationMap.get('nzbn') ?? null}
-            action="Submit NZBN"
-            isExpanded={expandedMethod === 'nzbn'}
-            onExpand={() => toggleExpand('nzbn')}
-            expandContent={
-              employerId ? (
-                <NzbnVerification
-                  existingVerification={verificationMap.get('nzbn') ?? null}
-                  onSuccess={() => {
-                    setExpandedMethod(null)
-                    refresh()
-                  }}
-                />
-              ) : null
-            }
-          />
+              {/* Phone was here. Removed 2026-08-17 with its rung on the trust ladder: phone
+                  auth is disabled project-wide, so PhoneVerification's first call returns 500
+                  "Unable to get SMS provider". PhoneVerification and the sync RPC's phone branch
+                  are kept; restoring the card is a revert once Twilio is configured. */}
 
-          {/* 4. Documents */}
-          <Card className="p-5">
-            <div className="flex items-start gap-3">
-              <div
-                className={cn(
-                  'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-8',
-                  verificationMap.get('document')?.status === 'verified'
-                    ? 'bg-brand/10'
-                    : 'bg-surface-2',
-                )}
-              >
-                <FileText
-                  className={cn(
-                    'h-4 w-4',
-                    verificationMap.get('document')?.status === 'verified'
-                      ? 'text-brand-hover'
-                      : 'text-text-muted',
-                  )}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-body text-text text-[14px] font-semibold">
-                    Verification Documents
-                  </h3>
-                  {verificationMap.get('document')?.status === 'verified' ? (
-                    <span className="font-body text-success-text-on-bg bg-brand/10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                      <Check className="h-3 w-3 stroke-[3]" />
-                      Verified
-                    </span>
-                  ) : (
-                    <span className="font-body text-text-subtle bg-surface-2 rounded-full px-2 py-0.5 text-[11px]">
-                      Not started
-                    </span>
-                  )}
-                </div>
-                <p className="font-body text-text-muted mt-0.5 mb-3 text-[12px]">
-                  Upload business registration, farm ownership, or other documents
-                </p>
-                {verificationMap.get('document')?.status !== 'verified' && (
-                  <Link
-                    to="/dashboard/employer/verification/documents"
-                    className="font-body text-brand-hover hover:text-brand-900 flex items-center gap-1 text-[12px] font-semibold transition-colors"
-                  >
-                    Upload Documents
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
+              <VerificationCard
+                label="Business (NZBN)"
+                description="Your New Zealand Business Number. Our team reviews it."
+                icon={<Building2 className="h-full w-full" />}
+                verification={verificationMap.get('nzbn') ?? null}
+                action="Submit your NZBN"
+                isExpanded={expandedMethod === 'nzbn'}
+                onExpand={() => toggleExpand('nzbn')}
+                expandContent={
+                  <NzbnVerification
+                    existingVerification={verificationMap.get('nzbn') ?? null}
+                    onSuccess={() => {
+                      setExpandedMethod(null)
+                      refresh()
+                    }}
+                  />
+                }
+              />
+
+              <VerificationCard
+                label="Business documents"
+                description="A business registration, lease or ownership document. Our team reviews it."
+                icon={<FileText className="h-full w-full" />}
+                verification={verificationMap.get('document') ?? null}
+                action="Upload documents"
+                href="/dashboard/employer/verification/documents"
+              />
+
+              <VerificationCard
+                label="Farm photos"
+                description="Show workers where they would be living and working."
+                icon={<Camera className="h-full w-full" />}
+                verification={verificationMap.get('farm_photo') ?? null}
+                action="Upload photos"
+                href="/dashboard/employer/verification/photos"
+              />
             </div>
-          </Card>
+          </>
+        )}
 
-          {/* 5. Farm Photos */}
-          <Card className="p-5">
-            <div className="flex items-start gap-3">
-              <div
-                className={cn(
-                  'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-8',
-                  verificationMap.get('farm_photo')?.status === 'verified'
-                    ? 'bg-brand/10'
-                    : 'bg-surface-2',
-                )}
-              >
-                <Camera
-                  className={cn(
-                    'h-4 w-4',
-                    verificationMap.get('farm_photo')?.status === 'verified'
-                      ? 'text-brand-hover'
-                      : 'text-text-muted',
-                  )}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-body text-text text-[14px] font-semibold">Farm Photos</h3>
-                  {verificationMap.get('farm_photo')?.status === 'verified' ? (
-                    <span className="font-body text-success-text-on-bg bg-brand/10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                      <Check className="h-3 w-3 stroke-[3]" />
-                      Verified
-                    </span>
-                  ) : (
-                    <span className="font-body text-text-subtle bg-surface-2 rounded-full px-2 py-0.5 text-[11px]">
-                      Not started
-                    </span>
-                  )}
-                </div>
-                <p className="font-body text-text-muted mt-0.5 mb-3 text-[12px]">
-                  Show seekers your farm — photos help build trust and attract candidates
-                </p>
-                {verificationMap.get('farm_photo')?.status !== 'verified' && (
-                  <Link
-                    to="/dashboard/employer/verification/photos"
-                    className="font-body text-brand-hover hover:text-brand-900 flex items-center gap-1 text-[12px] font-semibold transition-colors"
-                  >
-                    Upload Photos
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Trust level explanation */}
-        <Card className="bg-surface-2 border-border p-5">
-          <h3 className="font-body text-text mb-2 text-[13px] font-semibold">
-            How trust levels work
-          </h3>
-          <div className="space-y-1.5">
-            {[
-              { level: 'Basic Verified', requirement: 'Email verified', color: 'text-info-text-on-bg' },
-              {
-                level: 'Verified',
-                requirement: 'Email + Business/Documents',
-                color: 'text-brand-hover',
-              },
-              {
-                level: 'Fully Verified',
-                requirement: 'Email + Business/Documents + Farm Photos',
-                color: 'text-warn-text-on-bg',
-              },
-            ].map(({ level, requirement, color }) => (
-              <div key={level} className="flex items-center gap-2">
-                <span
-                  className={cn('font-body w-28 flex-shrink-0 text-[12px] font-semibold', color)}
-                >
-                  {level}
-                </span>
-                <span className="font-body text-text-muted text-[12px]">{requirement}</span>
+        <Card className="p-5">
+          <h2 className="font-body text-text text-base font-bold">How trust levels work</h2>
+          <dl className="mt-3 space-y-3 sm:space-y-2">
+            {TIERS.map(({ level, requirement }) => (
+              <div key={level} className="sm:grid sm:grid-cols-[9rem_1fr] sm:gap-3">
+                <dt className="font-body text-text text-sm font-bold">{level}</dt>
+                <dd className="font-body text-text-muted text-sm">{requirement}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Card>
       </div>
     </DashboardLayout>

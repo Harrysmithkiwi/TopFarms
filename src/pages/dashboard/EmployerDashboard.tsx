@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Plus, AlertCircle, Wheat, Pin } from 'lucide-react'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
@@ -17,18 +18,57 @@ import { useAuth } from '@/hooks/useAuth'
 import { useVerifications } from '@/hooks/useVerifications'
 import type { JobListing, JobStatus } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { SectionSkeleton } from '@/components/ui/Skeleton'
+import { Shimmer } from '@/components/ui/Skeleton'
 
 const TOTAL_STEPS = 8
 
+// The page h1 (Wave 4 token): Satoshi 900 at display-m; break-words so a long farm name wraps.
+const H1 = 'font-display text-brand-900 text-display-m font-black break-words'
+
+/** Listing cards in their real shape, announced once (DESIGN §5 Loading). */
+function ListingsSkeleton({ label }: { label: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <span role="status" aria-live="polite" className="sr-only">
+        {label}
+      </span>
+      {[0, 1].map((i) => (
+        <div key={i} className="bg-surface border-border space-y-3 rounded-12 border-[1.5px] p-5">
+          <Shimmer className="h-4 w-2/3" />
+          <Shimmer className="h-3 w-1/3" />
+          <Shimmer className="h-3 w-1/2" />
+          <div className="border-border flex gap-2 border-t pt-3">
+            <Shimmer className="h-8 w-16 rounded-full" />
+            <Shimmer className="h-8 w-20 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The page while the profile loads: heading, then listings. */
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2" aria-hidden="true">
+        <Shimmer className="h-8 w-2/3 max-w-md" />
+        <Shimmer className="h-4 w-1/2 max-w-xs" />
+      </div>
+      <ListingsSkeleton label="Loading your dashboard" />
+    </div>
+  )
+}
+
 type FilterTab = 'all' | 'active' | 'drafts' | 'paused' | 'filled_expired'
 
-const FILTER_TABS: { id: FilterTab; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'active', label: 'Active' },
-  { id: 'drafts', label: 'Drafts' },
-  { id: 'paused', label: 'Paused' },
-  { id: 'filled_expired', label: 'Filled / Expired' },
+// `empty` is what the list says when the filter matches nothing.
+const FILTER_TABS: { id: FilterTab; label: string; empty: string }[] = [
+  { id: 'all', label: 'All', empty: 'Nothing published yet' },
+  { id: 'active', label: 'Active', empty: 'No active listings' },
+  { id: 'drafts', label: 'Drafts', empty: 'No drafts' },
+  { id: 'paused', label: 'Paused', empty: 'No paused listings' },
+  { id: 'filled_expired', label: 'Filled or expired', empty: 'No filled or expired listings' },
 ]
 
 function filterJobs(jobs: JobListing[], tab: FilterTab): JobListing[] {
@@ -63,14 +103,38 @@ export function EmployerDashboard() {
   const [reloadNonce, setReloadNonce] = useState(0)
 
   const [jobs, setJobs] = useState<JobListing[]>([])
-  const [loadingJobs, setLoadingJobs] = useState(false)
+  // Starts true: the render between "profile loaded" and "loadJobs ran" would otherwise
+  // flash the no-listings empty state for a frame.
+  const [loadingJobs, setLoadingJobs] = useState(true)
   // Phase 5.6 — failed is not empty. Without this an employer whose request
   // dropped is told they have no listings, next to a "post your first job" CTA.
   const [jobsError, setJobsError] = useState(false)
   const [appCountMap, setAppCountMap] = useState<Map<string, number>>(new Map())
+  // W5-dashboard-11: a failed count used to hide every "View applicants" link silently.
+  const [countsError, setCountsError] = useState(false)
 
-  const [activeTab, setActiveTab] = useState<FilterTab>('all')
+  // The filter lives in the URL (?tab=) so back, reload and a shared link keep it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const activeTab: FilterTab = FILTER_TABS.some((t) => t.id === tabParam)
+    ? (tabParam as FilterTab)
+    : 'all'
+  function setActiveTab(tab: FilterTab) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (tab === 'all') next.delete('tab')
+        else next.set('tab', tab)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null)
+  const [archiving, setArchiving] = useState(false)
+  // The listing an action (pause, resume, duplicate) is in flight on; its buttons disable.
+  const [busyJobId, setBusyJobId] = useState<string | null>(null)
 
   const [markFilledJobId, setMarkFilledJobId] = useState<string | null>(null)
   const [isMarkFilledOpen, setIsMarkFilledOpen] = useState(false)
@@ -142,13 +206,17 @@ export function EmployerDashboard() {
 
       // Load application counts per job
       const jobIds = jobList.map((j) => j.id)
+      setCountsError(false)
       if (jobIds.length > 0) {
-        const { data: appCounts } = await supabase
+        const { data: appCounts, error: countsErr } = await supabase
           .from('applications')
           .select('job_id, id')
           .in('job_id', jobIds)
 
-        if (appCounts) {
+        if (countsErr) {
+          console.error('EmployerDashboard: failed to load applicant counts', countsErr)
+          setCountsError(true)
+        } else if (appCounts) {
           const countMap = new Map<string, number>()
           for (const row of appCounts) {
             countMap.set(row.job_id, (countMap.get(row.job_id) ?? 0) + 1)
@@ -169,19 +237,28 @@ export function EmployerDashboard() {
 
   const isOnboardingComplete = profile?.onboarding_complete ?? false
 
-  // Quick stats
+  // Quick stats. Only rendered once there is at least one listing: three zeros on a new
+  // account were a template, not information (W5-dashboard-05).
   const activeCount = jobs.filter((j) => j.status === 'active').length
-  const draftCount = jobs.filter((j) => j.status === 'draft').length
+  const totalApplicants = [...appCountMap.values()].reduce((sum, n) => sum + n, 0)
   const totalViews = jobs.reduce((sum, j) => sum + (j.views_count ?? 0), 0)
+  const fmt = (n: number) => n.toLocaleString('en-NZ')
 
-  // Filter jobs for the selected tab (exclude drafts from main list — they go in Drafts section)
-  const filteredJobs = filterJobs(jobs, activeTab)
+  // Drafts get their own section below unless the Drafts tab is selected, so every other
+  // tab lists only non-draft listings.
   const draftJobs = jobs.filter((j) => j.status === 'draft')
+  const listedJobs = filterJobs(jobs, activeTab).filter((j) =>
+    activeTab === 'drafts' ? true : j.status !== 'draft',
+  )
+  const emptyFilterText = FILTER_TABS.find((t) => t.id === activeTab)?.empty
 
   // Action handlers
   async function handlePauseResume(job: JobListing) {
+    if (busyJobId) return
     const newStatus: JobStatus = job.status === 'active' ? 'paused' : 'active'
+    setBusyJobId(job.id)
     const { error } = await supabase.from('jobs').update({ status: newStatus }).eq('id', job.id)
+    setBusyJobId(null)
 
     if (error) {
       toast.error('Failed to update listing status')
@@ -194,8 +271,11 @@ export function EmployerDashboard() {
   }
 
   async function handleArchive(jobId: string) {
-    setConfirmArchiveId(null)
+    if (archiving) return
+    setArchiving(true)
     const { error } = await supabase.from('jobs').update({ status: 'archived' }).eq('id', jobId)
+    setArchiving(false)
+    setConfirmArchiveId(null)
 
     if (error) {
       toast.error('Failed to archive listing')
@@ -208,6 +288,16 @@ export function EmployerDashboard() {
   }
 
   async function handleDuplicate(job: JobListing) {
+    if (busyJobId) return
+    setBusyJobId(job.id)
+    try {
+      await duplicate(job)
+    } finally {
+      setBusyJobId(null)
+    }
+  }
+
+  async function duplicate(job: JobListing) {
     // Re-fetch the full row — the dashboard list already has select('*'), but a
     // fresh read avoids duplicating from stale state.
     const { data: src, error } = await supabase.from('jobs').select('*').eq('id', job.id).single()
@@ -237,7 +327,8 @@ export function EmployerDashboard() {
       .from('jobs')
       .insert({
         ...copy,
-        title: `${src.title} (Copy)`.slice(0, 100),
+        // Cut the title, not the suffix: the column holds 100 and " (copy)" is 7.
+        title: `${src.title.slice(0, 93)} (copy)`,
         status: 'draft',
         start_date: null,
       })
@@ -278,7 +369,10 @@ export function EmployerDashboard() {
         <ErrorState
           message="We could not load your profile"
           onRetry={() => {
+            // Back to loading, never through the dashboard: with profile null the render
+            // would otherwise flash the "Welcome to TopFarms" onboarding branch.
             setProfileError(false)
+            setLoadingProfile(true)
             setReloadNonce((n) => n + 1)
           }}
         />
@@ -289,7 +383,7 @@ export function EmployerDashboard() {
   if (loadingProfile) {
     return (
       <DashboardLayout>
-        <SectionSkeleton />
+        <DashboardSkeleton />
       </DashboardLayout>
     )
   }
@@ -300,53 +394,29 @@ export function EmployerDashboard() {
         {/* Onboarding prompt (only if not complete) */}
         {!isOnboardingComplete && (
           <>
-            {/* The page-level h1. It used to live only in the onboarding-COMPLETE branch,
-                so a brand-new employer's dashboard rendered with zero h1 and a bare h2 -
-                a blocking heading-structure defect under docs/DESIGN.md §5, and the very
-                first screen a new farmer sees. Found by the pre-launch UAT design pass,
-                2026-08-24; SeekerDashboard already put an h1 in each branch. */}
+            {/* The page-level h1 lives in BOTH branches (tests/dashboard-heading-structure):
+                a brand-new employer's dashboard once rendered with no h1 at all. */}
             <div>
-              <h1
-                className="font-display text-[36px] leading-[44px] font-medium"
-                style={{ color: 'var(--color-brand-900)' }}
-              >
-                Welcome to TopFarms
-              </h1>
-              <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                Your farm dashboard
-              </p>
+              <h1 className={H1}>Welcome to TopFarms</h1>
+              <p className="text-text-muted mt-1 text-sm">Your farm dashboard</p>
             </div>
             <Card className="p-6">
               <div className="flex flex-col gap-6 md:flex-row md:items-center">
-                <div
-                  className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-16"
-                  style={{ backgroundColor: 'var(--color-warn-bg)' }}
-                >
-                  <Wheat
-                    className="h-8 w-8"
-                    style={{ color: 'var(--color-brand-900)' }}
-                    aria-hidden="true"
-                  />
+                <div className="bg-brand-50 flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-16">
+                  <Wheat className="text-brand-900 h-8 w-8" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="mb-1 text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-text mb-1 text-lg font-bold">
                     Complete your farm profile to start posting jobs
                   </h2>
                   <ProgressBar progress={onboardingProgress} className="mt-3 mb-4" />
-                  <p className="text-xs" style={{ color: 'var(--color-text-subtle)' }}>
+                  <p className="text-text-subtle text-xs">
                     {profile?.onboarding_step ?? 0} of {TOTAL_STEPS} steps completed
                   </p>
                 </div>
                 <div className="flex-shrink-0">
-                  <Link
-                    to="/onboarding/employer"
-                    className={cn(
-                      'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                      'bg-brand-hover hover:bg-brand-900 text-white',
-                      'px-4 py-2 text-[13px]',
-                    )}
-                  >
-                    {(profile?.onboarding_step ?? 0) > 0 ? 'Continue Setup' : 'Get Started'}
+                  <Link to="/onboarding/employer" className={buttonClasses()}>
+                    {(profile?.onboarding_step ?? 0) > 0 ? 'Continue setup' : 'Start setup'}
                   </Link>
                 </div>
               </div>
@@ -357,28 +427,17 @@ export function EmployerDashboard() {
         {/* Full dashboard (when onboarding complete) */}
         {isOnboardingComplete && (
           <>
-            {/* Header row */}
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h1
-                  className="font-display text-[36px] leading-[44px] font-medium"
-                  style={{ color: 'var(--color-brand-900)' }}
-                >
-                  Welcome back, {profile?.farm_name || 'Your Farm'}
-                </h1>
-                <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+            {/* Header. Stacks below sm so a long farm name wraps instead of squeezing the
+                button into a column (W5-dashboard-12). */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h1 className={H1}>Welcome back, {profile?.farm_name || 'your farm'}</h1>
+                <p className="text-text-muted mt-1 text-sm">
                   Manage your job listings and applications
                 </p>
               </div>
-              <Link
-                to="/jobs/new"
-                className={cn(
-                  'font-body inline-flex items-center justify-center gap-1.5 rounded-8 font-bold transition-all duration-200',
-                  'bg-brand-hover hover:bg-brand-900 text-white',
-                  'flex-shrink-0 px-4 py-2 text-[13px]',
-                )}
-              >
-                <Plus className="h-4 w-4" />
+              <Link to="/jobs/new" className={buttonClasses({ className: 'shrink-0 gap-1.5 self-start' })}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Post a job
               </Link>
             </div>
@@ -388,180 +447,143 @@ export function EmployerDashboard() {
               <Card className="p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <AlertCircle
-                      className="h-5 w-5 flex-shrink-0"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    />
+                    <AlertCircle className="text-text-muted h-5 w-5 flex-shrink-0" aria-hidden="true" />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <p
-                          className="font-body text-sm font-semibold"
-                          style={{ color: 'var(--color-text)' }}
-                        >
-                          Boost your trust level
-                        </p>
+                        <p className="font-body text-text text-sm font-bold">Boost your trust level</p>
                         <VerificationBadge
                           verifications={verifications}
                           trustLevel={trustLevel}
                           expandable={false}
                         />
                       </div>
-                      <p className="mt-0.5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                      <p className="text-text-muted mt-0.5 text-xs">
                         Complete your verification to attract more candidates
                       </p>
                     </div>
                   </div>
                   <Link
                     to="/dashboard/employer/verification"
-                    className={cn(
-                      'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                      'bg-surface border-brand text-brand-hover hover:bg-surface-2 border',
-                      'flex-shrink-0 px-4 py-2 text-[13px]',
-                    )}
+                    className={buttonClasses({ variant: 'outline', size: 'sm', className: 'shrink-0' })}
                   >
-                    Improve Trust Level
+                    Improve trust level
                   </Link>
                 </div>
               </Card>
             )}
 
-            {/* Quick Stats row */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Card className="p-5">
-                <p
-                  className="font-body mb-1 text-[12px] font-semibold tracking-wide uppercase"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
-                  Active Listings
-                </p>
-                <p
-                  className="font-display text-[24px] leading-7 font-medium"
-                  style={{ color: 'var(--color-brand-900)' }}
-                >
-                  {activeCount}
-                </p>
-              </Card>
-              <Card className="p-5">
-                <p
-                  className="font-body mb-1 text-[12px] font-semibold tracking-wide uppercase"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
-                  Draft Listings
-                </p>
-                <p
-                  className="font-display text-[24px] leading-7 font-medium"
-                  style={{ color: 'var(--color-brand-900)' }}
-                >
-                  {draftCount}
-                </p>
-              </Card>
-              <Card className="p-5">
-                <p
-                  className="font-body mb-1 text-[12px] font-semibold tracking-wide uppercase"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
-                  Total Views
-                </p>
-                <p
-                  className="font-display text-[24px] leading-7 font-medium"
-                  style={{ color: 'var(--color-brand-900)' }}
-                >
-                  {totalViews}
-                </p>
-              </Card>
-            </div>
-
-            {/* Training demand capture (go-live S1) — placement A, operator-approved
-                2026-08-07: below the KPI row, above the listings, dismissible. */}
-            <TrainingDemandCard role="employer" context="employer-dashboard" />
-
-            {/* Job Listings section */}
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-body text-lg font-bold" style={{ color: 'var(--color-text)' }}>
-                  Job Listings
-                </h2>
-              </div>
-
-              {/* Filter tabs */}
-              <div className="mb-4 flex gap-1 overflow-x-auto pb-1">
-                {FILTER_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      'font-body flex-shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all duration-150',
-                      activeTab === tab.id
-                        ? 'bg-brand-hover text-white'
-                        : 'bg-surface-2 text-text-muted hover:bg-brand/10 hover:text-success-text-on-bg',
-                    )}
-                  >
-                    {tab.label}
-                  </button>
+            {/* Quick stats: only once there is a listing to count. */}
+            {!loadingJobs && !jobsError && jobs.length > 0 && (
+              <dl className="grid grid-cols-3 gap-3 sm:gap-4">
+                {[
+                  { label: 'Active listings', value: fmt(activeCount) },
+                  { label: 'Applicants', value: countsError ? '–' : fmt(totalApplicants) },
+                  { label: 'Views', value: fmt(totalViews) },
+                ].map((kpi) => (
+                  <Card key={kpi.label} className="p-4 sm:p-5">
+                    <dt className="text-micro text-text-subtle font-medium tracking-wide uppercase">
+                      {kpi.label}
+                    </dt>
+                    <dd className="text-brand-900 mt-1 text-2xl font-bold tabular-nums">
+                      {kpi.value}
+                    </dd>
+                  </Card>
                 ))}
-              </div>
+              </dl>
+            )}
 
-              {/* Jobs grid */}
+            {/* Job listings */}
+            <section aria-labelledby="listings-heading">
+              <h2 id="listings-heading" className="font-body text-text mb-4 text-lg font-bold">
+                Your listings
+              </h2>
+
+              {/* Filter. Only once there is something to filter. */}
+              {!loadingJobs && !jobsError && jobs.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Filter listings"
+                  className="mb-4 flex flex-wrap gap-1.5"
+                >
+                  {FILTER_TABS.map((tab) => {
+                    const selected = activeTab === tab.id
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={cn(
+                          'font-body text-label inline-flex min-h-11 items-center rounded-full px-4 font-medium transition-colors',
+                          'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
+                          selected
+                            ? 'bg-brand-50 text-brand-900 font-bold'
+                            : 'text-text-muted hover:bg-surface-2 hover:text-text',
+                        )}
+                      >
+                        {tab.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
               {loadingJobs ? (
-                <SectionSkeleton label="Loading listings" />
+                <ListingsSkeleton label="Loading listings" />
               ) : jobsError ? (
                 <ErrorState message="We could not load your listings" onRetry={loadJobs} />
-              ) : filteredJobs.length === 0 && activeTab === 'all' ? (
-                // Empty state — no jobs at all
+              ) : jobs.length === 0 ? (
+                // No listings at all: one next action.
                 <Card className="p-10 text-center">
-                  <div
-                    className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-16"
-                    style={{ backgroundColor: 'var(--color-warn-bg)' }}
-                  >
-                    <Pin
-                      className="h-7 w-7"
-                      style={{ color: 'var(--color-brand-900)' }}
-                      aria-hidden="true"
-                    />
+                  <div className="bg-brand-50 mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-16">
+                    <Pin className="text-brand-900 h-7 w-7" aria-hidden="true" />
                   </div>
-                  <h3
-                    className="font-body mb-1 text-base font-bold"
-                    style={{ color: 'var(--color-text)' }}
-                  >
-                    No job listings yet
-                  </h3>
-                  <p className="mb-4 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                    Post your first job to start finding great farm workers
+                  <h3 className="font-body text-text mb-1 text-base font-bold">No job listings yet</h3>
+                  <p className="text-text-muted mb-5 text-sm">
+                    Post your first job and we will match it to workers who fit.
                   </p>
-                  <Link
-                    to="/jobs/new"
-                    className={cn(
-                      'font-body inline-flex items-center justify-center gap-1.5 rounded-8 font-bold transition-all duration-200',
-                      'bg-brand-hover hover:bg-brand-900 text-white',
-                      'px-4 py-2 text-[13px]',
-                    )}
-                  >
-                    <Plus className="h-4 w-4" />
+                  <Link to="/jobs/new" className={buttonClasses({ className: 'gap-1.5' })}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                     Post a job
                   </Link>
                 </Card>
-              ) : filteredJobs.filter((j) => j.status !== 'draft').length === 0 &&
-                activeTab !== 'drafts' ? (
-                // Empty state for current filter
-                <div
-                  className="rounded-12 py-10 text-center"
-                  style={{ backgroundColor: 'var(--color-surface-2)' }}
-                >
-                  <p className="text-sm" style={{ color: 'var(--color-text-subtle)' }}>
-                    No listings in this category
+              ) : listedJobs.length === 0 ? (
+                // Listings exist, none under this filter (W5-dashboard-08/-09).
+                <Card className="p-8 text-center">
+                  <p className="text-text text-sm font-bold">{emptyFilterText}</p>
+                  <p className="text-text-muted mt-1 text-sm">
+                    {activeTab === 'all'
+                      ? 'Your drafts are below. Finish one to publish it.'
+                      : 'Try another filter, or see every listing.'}
                   </p>
-                </div>
+                  {activeTab !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('all')}
+                      className={buttonClasses({ variant: 'outline', size: 'sm', className: 'mt-4' })}
+                    >
+                      Show all listings
+                    </button>
+                  )}
+                </Card>
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {filteredJobs
-                    .filter((j) => (activeTab === 'drafts' ? true : j.status !== 'draft'))
-                    .map((job) => {
+                <>
+                  {countsError && (
+                    <ErrorState
+                      compact
+                      className="mb-4"
+                      message="We could not load applicant counts"
+                      onRetry={loadJobs}
+                    />
+                  )}
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {listedJobs.map((job) => {
                       const appCount = appCountMap.get(job.id) ?? 0
                       return (
                         <div key={job.id}>
                           <JobCard
                             job={job}
+                            busy={busyJobId === job.id}
                             onPause={() => handlePauseResume(job)}
                             onEdit={() => navigate(`/jobs/${job.id}/edit`)}
                             onArchive={() => setConfirmArchiveId(job.id)}
@@ -572,28 +594,25 @@ export function EmployerDashboard() {
                             <div className="mt-1.5 px-1">
                               <Link
                                 to={`/dashboard/employer/jobs/${job.id}/applicants`}
-                                className="font-body text-sm font-semibold hover:underline"
-                                style={{ color: 'var(--color-brand)' }}
+                                className="font-body text-brand-hover focus-visible:outline-brand inline-flex min-h-11 items-center rounded-8 text-sm font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                               >
-                                View Applicants ({appCount})
+                                View applicants ({fmt(appCount)})
                               </Link>
                             </div>
                           )}
                         </div>
                       )
                     })}
-                </div>
+                  </div>
+                </>
               )}
-            </div>
+            </section>
 
             {/* Drafts section (shown separately when not on drafts tab) */}
-            {activeTab !== 'drafts' && draftJobs.length > 0 && (
-              <div>
-                <h2
-                  className="font-body mb-4 text-lg font-bold"
-                  style={{ color: 'var(--color-text)' }}
-                >
-                  Draft Listings
+            {!loadingJobs && !jobsError && activeTab !== 'drafts' && draftJobs.length > 0 && (
+              <section aria-labelledby="drafts-heading">
+                <h2 id="drafts-heading" className="font-body text-text mb-4 text-lg font-bold">
+                  Drafts
                 </h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {draftJobs.map((job) => (
@@ -606,24 +625,25 @@ export function EmployerDashboard() {
                           {job.title}
                         </h3>
                         <p className="font-body text-text-muted mt-0.5 text-[12px]">
-                          {job.region} — Draft
+                          {[job.region, 'Draft'].filter(Boolean).join(' · ')}
                         </p>
                       </div>
                       <Link
                         to={`/jobs/${job.id}/edit`}
-                        className={cn(
-                          'font-body inline-flex flex-shrink-0 items-center justify-center rounded-8 font-bold transition-all duration-200',
-                          'bg-surface border-brand text-brand-hover hover:bg-surface-2 border',
-                          'px-3 py-1.5 text-[12px]',
-                        )}
+                        className={buttonClasses({ variant: 'outline', size: 'sm', className: 'shrink-0' })}
                       >
                         Continue editing
                       </Link>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
+
+            {/* Training demand capture (go-live S1). Last on the page, as on the seeker
+                dashboard (Wave 4 ticket C): an optional survey of 24 chips sat above the
+                employer's own listings (W5-dashboard-07). Still dismissible. */}
+            <TrainingDemandCard role="employer" context="employer-dashboard" />
           </>
         )}
       </div>
@@ -631,23 +651,24 @@ export function EmployerDashboard() {
       {/* Archive confirmation dialog */}
       <Dialog
         open={confirmArchiveId !== null}
-        onOpenChange={(o) => !o && setConfirmArchiveId(null)}
+        onOpenChange={(o) => !o && !archiving && setConfirmArchiveId(null)}
         tone="destructive"
         size="sm"
         title="Archive this listing?"
-        description="Archived listings are hidden from job seekers and cannot be resumed. This cannot be undone."
+        description="Archived listings are hidden from job seekers and cannot be resumed."
         footer={
           <>
             <DialogClose asChild>
-              <Button variant="outline" size="md">
+              <Button variant="outline" size="md" disabled={archiving}>
                 Cancel
               </Button>
             </DialogClose>
             <Button
               variant="primary"
               size="md"
+              pending={archiving}
               onClick={() => confirmArchiveId && handleArchive(confirmArchiveId)}
-              className="bg-danger hover:bg-danger/90 border-danger"
+              className="bg-danger hover:bg-danger-text-on-bg"
             >
               Archive
             </Button>

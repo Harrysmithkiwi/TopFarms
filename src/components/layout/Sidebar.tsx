@@ -1,12 +1,17 @@
 import { Link, useLocation } from 'react-router'
-import { LayoutDashboard, LogOut } from 'lucide-react'
+import { CirclePlus, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { SEEKER_NAV, isNavItemActive, type SeekerNavItem } from '@/lib/seekerNav'
 
 type NavItem = Pick<SeekerNavItem, 'to' | 'label' | 'icon' | 'also'>
 
 const employerItems: NavItem[] = [
-  { to: '/dashboard/employer', label: 'Dashboard', icon: LayoutDashboard },
+  // Per-job applicant pages sit under Dashboard: it is where the employer opened them from.
+  { to: '/dashboard/employer', label: 'Dashboard', icon: LayoutDashboard, also: ['/dashboard/employer/jobs'] },
+  // W5-shell-01: one item left "where am I" unanswered on every other employer route.
+  // Keep in step with Nav.tsx employerLinks (tests/wave5-F-shell.test.tsx checks parity).
+  { to: '/jobs/new', label: 'Post a job', icon: CirclePlus },
+  { to: '/dashboard/employer/verification', label: 'Verification', icon: ShieldCheck },
   // 'Applications' link removed 2026-04-29 (NAV-02 — employer flow is per-job at
   // /dashboard/employer/jobs/:id/applicants, no aggregate page exists).
   // 'My Listings' (/listings), 'Farm Profile' (/farm-profile), 'Settings' (/settings) removed
@@ -30,7 +35,8 @@ export function Sidebar() {
   const items = role === 'employer' ? employerItems : seekerItems
 
   return (
-    <aside className="bg-surface border-border hidden min-h-[calc(100vh-56px)] w-60 flex-shrink-0 flex-col border-r md:flex">
+    // Sticky under the 56px Nav (W5-shell-08), so Sign out stays by the nav on a long page.
+    <aside className="bg-surface border-border sticky top-14 hidden h-[calc(100vh-56px)] w-60 flex-shrink-0 flex-col self-start overflow-y-auto border-r md:flex">
       {/* See Nav.tsx: the two navigation landmarks need distinct names. */}
       <nav aria-label="Dashboard sections" className="flex flex-col gap-0.5 p-3">
         {items.map((item) => {

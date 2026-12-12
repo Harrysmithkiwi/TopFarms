@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { optionalNumber } from '@/lib/zodHelpers'
@@ -21,10 +21,18 @@ const BENEFIT_OPTIONS = [
   { value: 'Bonus structure', label: 'Bonus structure' },
 ]
 
+const yearly = z.coerce
+  .number()
+  .min(1000, 'Enter a yearly salary in dollars, e.g. 65000')
+  .max(500000, 'Check this figure: it is over $500,000 a year')
+
 const schema = z
   .object({
-    salary_min: optionalNumber(z.coerce.number().min(0, 'Enter minimum salary')),
-    salary_max: optionalNumber(z.coerce.number().min(0)),
+    // W5-post-job-steps-04: the field is a yearly figure in dollars. An hourly rate (28) used to
+    // pass and preview as "$0k", and a typo (6,500,000) was accepted. jobs has no pay-unit
+    // column, so an hourly option cannot be saved; these bounds catch the two mistakes instead.
+    salary_min: optionalNumber(yearly),
+    salary_max: optionalNumber(yearly),
     benefits: z.array(z.string()),
     other_benefit: z.string().optional(),
     // Phase 8 new fields
@@ -34,8 +42,9 @@ const schema = z
     hours_max: optionalNumber(),
     weekend_roster: z.string().optional(),
   })
-  .refine((d) => !d.salary_min || !d.salary_max || d.salary_min < d.salary_max, {
-    message: 'Maximum must be greater than minimum',
+  // A fixed salary (65000 / 65000) is a real answer (W5-post-job-steps-03).
+  .refine((d) => !d.salary_min || !d.salary_max || d.salary_min <= d.salary_max, {
+    message: 'Maximum cannot be less than minimum',
     path: ['salary_max'],
   })
 
@@ -45,10 +54,13 @@ interface Step4Props {
   onComplete: (data: Omit<FormData, 'other_benefit'> & { benefits: string[] }) => void
   onBack?: () => void
   defaultValues?: Partial<Omit<FormData, 'other_benefit'>>
+  /** The parent's save is in flight. */
+  pending?: boolean
 }
 
-export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step4Props) {
+export function JobStep4Compensation({ onComplete, onBack, defaultValues, pending }: Step4Props) {
   const [includeOther, setIncludeOther] = useState(false)
+  const blockedId = useId()
 
   const {
     register,
@@ -87,6 +99,10 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
     }
   }
 
+  // "Other" ticked with nothing typed used to save silently without it. Say why Continue waits.
+  const blockedReason =
+    includeOther && otherBenefit.trim() === '' ? 'Describe the other benefit, or untick Other.' : ''
+
   function onSubmit(data: FormData) {
     const benefits = [...data.benefits]
     if (includeOther && data.other_benefit?.trim()) {
@@ -107,44 +123,41 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Compensation
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+        <h2 className="text-text text-lg font-bold">Compensation</h2>
+        <p className="text-text-muted mt-1 text-sm">
           Enter the salary range and any additional benefits
         </p>
       </div>
 
       <div className="space-y-5">
         {/* Salary range */}
-        <div>
-          <p className="font-body text-text mb-2 text-[13px] font-medium">
+        <fieldset aria-describedby="salary-help">
+          <legend className="font-body text-text mb-2 text-sm font-medium">
             Salary range (NZD per year)
-          </p>
+          </legend>
           <div className="grid grid-cols-2 gap-3">
-            <div className="relative">
-              <Input
-                label="Minimum"
-                type="number"
-                placeholder="e.g. 60000"
-                error={errors.salary_min?.message}
-                {...register('salary_min')}
-              />
-            </div>
-            <div className="relative">
-              <Input
-                label="Maximum"
-                type="number"
-                placeholder="e.g. 80000"
-                error={errors.salary_max?.message}
-                {...register('salary_max', { onBlur: () => trigger('salary_max') })}
-              />
-            </div>
+            <Input
+              label="Minimum"
+              type="number"
+              inputMode="numeric"
+              placeholder="e.g. 60000"
+              error={errors.salary_min?.message}
+              {...register('salary_min')}
+            />
+            <Input
+              label="Maximum"
+              type="number"
+              inputMode="numeric"
+              placeholder="e.g. 80000"
+              error={errors.salary_max?.message}
+              {...register('salary_max', { onBlur: () => trigger('salary_max') })}
+            />
           </div>
-          <p className="mt-1 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-            Leave blank if negotiable or prefer not to say
+          <p id="salary-help" className="text-text-muted mt-1 text-sm">
+            Leave blank if negotiable or you prefer not to say. For a fixed salary, enter the same
+            figure twice.
           </p>
-        </div>
+        </fieldset>
 
         {/* Market rate hint */}
         <div className="mt-2">
@@ -170,27 +183,27 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
         />
 
         {/* On-call allowance toggle */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">On-call allowance</p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Additional compensation for on-call duties
-            </p>
-          </div>
+        <div className="border-border bg-surface rounded-12 border p-4">
           <Controller
             control={control}
             name="on_call_allowance"
             render={({ field }) => (
-              <Toggle ariaLabel="On-call allowance" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="on_call_allowance"
+                label="On-call allowance"
+                description="Extra pay for on-call duties."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
         </div>
 
         {/* Working hours per week */}
-        <div>
-          <p className="font-body text-text mb-2 text-[13px] font-semibold">
+        <fieldset>
+          <legend className="font-body text-text mb-2 text-sm font-medium">
             Working hours per week
-          </p>
+          </legend>
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Min hours"
@@ -205,7 +218,7 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
               {...register('hours_max')}
             />
           </div>
-        </div>
+        </fieldset>
 
         {/* Weekend roster */}
         <Controller
@@ -223,8 +236,8 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
         />
 
         {/* Benefits */}
-        <div>
-          <p className="font-body text-text mb-3 text-[13px] font-medium">Benefits</p>
+        <fieldset>
+          <legend className="font-body text-text mb-3 text-sm font-medium">Benefits</legend>
           <div className="space-y-2.5">
             {BENEFIT_OPTIONS.map((option) => (
               <Checkbox
@@ -248,27 +261,40 @@ export function JobStep4Compensation({ onComplete, onBack, defaultValues }: Step
             />
             {includeOther && (
               <div className="pl-6">
-                <Input placeholder="Describe other benefit..." {...register('other_benefit')} />
-                {otherBenefit.trim() === '' && (
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                    Please describe the benefit
-                  </p>
-                )}
+                <Input
+                  label="Other benefit"
+                  placeholder="e.g. Firewood supplied"
+                  {...register('other_benefit')}
+                />
               </div>
             )}
           </div>
-        </div>
+        </fieldset>
       </div>
 
-      <div className="flex justify-between pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         {onBack && (
           <Button type="button" variant="ghost" size="md" onClick={onBack}>
             Back
           </Button>
         )}
-        <Button type="submit" variant="primary" size="md" className={onBack ? '' : 'ml-auto'}>
-          Save &amp; Continue
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+          {blockedReason && (
+            <p id={blockedId} className="font-body text-text-muted text-sm">
+              {blockedReason}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            disabled={!!blockedReason}
+            pending={pending}
+            aria-describedby={blockedReason ? blockedId : undefined}
+          >
+            Save &amp; continue
+          </Button>
+        </div>
       </div>
     </form>
   )

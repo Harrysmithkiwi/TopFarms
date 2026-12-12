@@ -48,6 +48,9 @@ export const SEEKER_NAV_PRIMARY = SEEKER_NAV.filter((i) => i.primary)
  * whole path segments rather than string prefixes.
  */
 export function isNavItemActive(item: { to: string; also?: string[] }, pathname: string): boolean {
-  if (/^\/dashboard\/(seeker|employer)$/.test(item.to)) return pathname === item.to
-  return [item.to, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(p + '/'))
+  const under = (p: string) => pathname === p || pathname.startsWith(p + '/')
+  // A dashboard root matches itself exactly (else it would light everywhere), plus its `also`.
+  if (/^\/dashboard\/(seeker|employer)$/.test(item.to))
+    return pathname === item.to || (item.also ?? []).some(under)
+  return [item.to, ...(item.also ?? [])].some(under)
 }

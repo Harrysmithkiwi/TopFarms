@@ -20,9 +20,11 @@ interface Step5Props {
   onComplete: (data: FormData) => void
   onBack?: () => void
   defaultValues?: Partial<FormData>
+  /** The parent's save is in flight. */
+  pending?: boolean
 }
 
-export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5Props) {
+export function JobStep5Description({ onComplete, onBack, defaultValues, pending }: Step5Props) {
   const {
     register,
     handleSubmit,
@@ -47,17 +49,15 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
   return (
     <form onSubmit={handleSubmit(onComplete)} className="space-y-6" noValidate>
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Job description
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+        <h2 className="text-text text-lg font-bold">Job description</h2>
+        <p className="text-text-muted mt-1 text-sm">
           Tell candidates about the role and what you are looking for
         </p>
       </div>
 
       <div className="space-y-5">
         <Textarea
-          label="Role Overview"
+          label="Role overview"
           required
           placeholder="Describe the role and what you're looking for…"
           rows={5}
@@ -69,7 +69,7 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
         />
 
         <Textarea
-          label="Day-to-Day"
+          label="Day-to-day"
           placeholder="What does a typical day look like?"
           rows={5}
           maxLength={400}
@@ -80,7 +80,7 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
         />
 
         <Textarea
-          label="What We Offer"
+          label="What we offer"
           placeholder="What makes this role and your farm special?"
           rows={5}
           maxLength={400}
@@ -91,7 +91,7 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
         />
 
         <Textarea
-          label="Ideal Candidate"
+          label="Ideal candidate"
           placeholder="Describe the ideal person for this role…"
           rows={5}
           maxLength={400}
@@ -108,8 +108,14 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
             Back
           </Button>
         )}
-        <Button type="submit" variant="primary" size="md" className={onBack ? '' : 'ml-auto'}>
-          Save &amp; Continue
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className={onBack ? '' : 'ml-auto'}
+          pending={pending}
+        >
+          Save &amp; continue
         </Button>
       </div>
     </form>

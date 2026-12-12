@@ -17,7 +17,7 @@ export function BulkActionsBar({ selectedCount, onShortlist, onExport }: BulkAct
         Export
       </Button>
       <Button variant="primary" size="sm" onClick={onShortlist}>
-        Shortlist Selected
+        Shortlist selected
       </Button>
     </div>
   )

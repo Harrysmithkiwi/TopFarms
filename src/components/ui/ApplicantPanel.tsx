@@ -18,6 +18,15 @@ import {
   dairynzLabel,
 } from '@/types/domain'
 import { Textarea } from '@/components/ui/Textarea'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Button } from '@/components/ui/Button'
+import { reportError } from '@/lib/observability'
+
+// Section labels: sentence case at the 13px label step. Were 11px uppercase tracked
+// semibold with an inline colour (W5-applicants-13).
+const SECTION_LABEL = 'font-body text-text-muted text-label mb-2 font-medium'
+const FIELD_LABEL = 'font-body text-text-subtle text-micro'
+const FIELD_VALUE = 'font-body text-text text-label'
 
 type TagVariant = 'green' | 'warn' | 'blue' | 'grey' | 'purple' | 'red'
 
@@ -77,6 +86,13 @@ interface ApplicantPanelProps {
   jobId: string
 }
 
+const TAB_LABELS = {
+  profile: 'Profile',
+  match: 'Match breakdown',
+  interview: 'Interview',
+  notes: 'Notes',
+} as const
+
 const PROFICIENCY_VARIANT: Record<string, TagVariant> = {
   basic: 'grey',
   intermediate: 'warn',
@@ -133,8 +149,8 @@ export function ApplicantPanel({
   jobId,
 }: ApplicantPanelProps) {
   const [selectedStatus, setSelectedStatus] = useState<ApplicationStatus | ''>('')
-  const [transitionNote, setTransitionNote] = useState('')
-  const [showNote, setShowNote] = useState(false)
+  // The "transition note" field is gone: handleTransition never saved it and no
+  // column holds it (application_events has none), so it was collected and dropped.
   // Phase 2 Option C: default tab is the structured Profile — the CV document is
   // paywalled until the placement fee is acknowledged, and the profile + match
   // breakdown + AI summary are the pre-placement decision surface.
@@ -186,31 +202,41 @@ export function ApplicantPanel({
 
   function handleUpdateStatus() {
     if (!selectedStatus) return
-    onTransition(application.id, selectedStatus as ApplicationStatus, transitionNote || undefined)
+    onTransition(application.id, selectedStatus as ApplicationStatus)
     setSelectedStatus('')
-    setTransitionNote('')
-    setShowNote(false)
+  }
+
+  async function saveNotes() {
+    setSavingNotes(true)
+    const { error } = await supabase
+      .from('applications')
+      .update({ application_notes: notes })
+      .eq('id', application.id)
+    setSavingNotes(false)
+    // Said "Notes saved" whatever the server answered.
+    if (error) {
+      reportError('applicant panel: save notes', error)
+      toast.error("Your notes didn't save. Try again.")
+      return
+    }
+    toast.success('Notes saved')
   }
 
   const highlights = matchScore ? getMatchHighlights(matchScore, seeker) : []
 
   return (
-    <div className="bg-surface border-border overflow-hidden rounded-12 border-[1.5px]">
+    <div className="bg-surface border-border rounded-12 overflow-hidden border-[1.5px]">
       {/* Collapsed row. The bulk checkbox is a SIBLING of the toggle, never a
           child: a control inside a button is nested-interactive — unreachable by
           keyboard and announced as one control. */}
       <div className={cn('flex items-stretch', expanded && 'border-border border-b')}>
-        {/* Checkbox for bulk selection. text-brand below paints a CHECKBOX CONTROL,
-            not text: WCAG 1.4.11 non-text contrast needs 3:1 and brand-on-white is
-            3.30. contrast-exempt-non-text */}
+        {/* Bulk selection: the shared 22px Checkbox with its 44px hit area. */}
         {onSelect && (
           <span className="flex flex-shrink-0 items-center pl-4">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={isSelected ?? false}
-              onChange={() => onSelect?.(application.id)}
+              onCheckedChange={() => onSelect(application.id)}
               aria-label={`Select ${seekerLabel}`}
-              className="border-border text-brand focus:ring-brand h-4 w-4 rounded-8"
             />
           </span>
         )}
@@ -219,21 +245,19 @@ export function ApplicantPanel({
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="hover:bg-surface-2/40 flex min-w-0 flex-1 items-center gap-4 p-4 text-left transition-colors"
+          className="hover:bg-surface-2/40 focus-visible:outline-brand flex min-w-0 flex-1 items-center gap-4 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
           {/* Seeker label */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="font-body text-text truncate text-[14px] font-semibold">
-                {seekerLabel}
-              </p>
+              <p className="font-body text-text truncate text-[14px] font-bold">{seekerLabel}</p>
               {/* Phase 21 plan 21-08 — Track B: visible to employer when seeker has ≥1 approved doc. */}
               <DocumentsVerifiedBadge hasVerifiedDocuments={hasVerifiedDocuments} />
             </div>
             {application.seeker_skills && application.seeker_skills.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {application.seeker_skills.slice(0, 3).map((sk) => (
-                  <Tag key={sk.skill_id} variant="grey" className="px-2 py-0.5 text-[10px]">
+                  <Tag key={sk.skill_id} variant="grey" className="px-2 py-0.5">
                     {sk.skills.name}
                   </Tag>
                 ))}
@@ -254,13 +278,13 @@ export function ApplicantPanel({
             {application.status === 'interview' && application.interview_accepted_at && (
               <Tag variant="green">Accepted</Tag>
             )}
-            <span className="font-body text-text-subtle text-[11px]">
+            <span className="font-body text-text-subtle text-micro">
               {formatDate(application.created_at)}
             </span>
           </div>
 
           {/* Chevron */}
-          <div className="text-text-muted flex-shrink-0">
+          <div className="text-text-muted flex-shrink-0" aria-hidden="true">
             {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </div>
         </button>
@@ -280,24 +304,27 @@ export function ApplicantPanel({
           />
 
           {/* Tab bar */}
-          <div className="border-border flex border-b">
+          {/* View switcher. aria-pressed toggle buttons, not a tablist: no arrow-key
+              contract to keep, and the pressed state is announced. */}
+          <div
+            className="border-border flex flex-wrap border-b"
+            role="group"
+            aria-label="Applicant details"
+          >
             {(['profile', 'match', 'interview', 'notes'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
+                aria-pressed={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  'font-body px-4 py-2 text-[13px] font-semibold capitalize transition-colors',
+                  'font-body text-label focus-visible:outline-brand min-h-11 px-4 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                   activeTab === tab
                     ? 'text-brand-hover border-brand border-b-2'
                     : 'text-text-muted hover:text-text',
                 )}
               >
-                {tab === 'profile'
-                  ? 'Profile'
-                  : tab === 'match'
-                    ? 'Match Breakdown'
-                    : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {TAB_LABELS[tab]}
               </button>
             ))}
           </div>
@@ -308,12 +335,7 @@ export function ApplicantPanel({
               {/* Match highlights */}
               {highlights.length > 0 && (
                 <div>
-                  <p
-                    className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  >
-                    Match Highlights
-                  </p>
+                  <p className={SECTION_LABEL}>Match highlights</p>
                   <ul className="space-y-1">
                     {highlights.map((h) => (
                       <li
@@ -330,77 +352,56 @@ export function ApplicantPanel({
 
               {/* Seeker profile details */}
               <div>
-                <p
-                  className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
-                  Seeker Profile
-                </p>
+                <p className={SECTION_LABEL}>Seeker profile</p>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                   {seeker.region && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Region</span>
-                      <p className="font-body text-text text-[13px]">{seeker.region}</p>
+                      <span className={FIELD_LABEL}>Region</span>
+                      <p className={FIELD_VALUE}>{seeker.region}</p>
                     </div>
                   )}
                   {seeker.years_experience != null && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Experience</span>
-                      <p className="font-body text-text text-[13px]">
-                        {seeker.years_experience} years
-                      </p>
+                      <span className={FIELD_LABEL}>Experience</span>
+                      <p className={FIELD_VALUE}>{seeker.years_experience} years</p>
                     </div>
                   )}
                   {seeker.visa_status && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Visa Status</span>
-                      <p className="font-body text-text text-[13px]">
-                        {visaLabel(seeker.visa_status)}
-                      </p>
+                      <span className={FIELD_LABEL}>Visa status</span>
+                      <p className={FIELD_VALUE}>{visaLabel(seeker.visa_status)}</p>
                     </div>
                   )}
                   {seeker.dairynz_level && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">DairyNZ Level</span>
-                      <p className="font-body text-text text-[13px]">
-                        {dairynzLabel(seeker.dairynz_level)}
-                      </p>
+                      <span className={FIELD_LABEL}>DairyNZ level</span>
+                      <p className={FIELD_VALUE}>{dairynzLabel(seeker.dairynz_level)}</p>
                     </div>
                   )}
                   {seeker.shed_types_experienced && seeker.shed_types_experienced.length > 0 && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Shed Types</span>
-                      <p className="font-body text-text text-[13px] capitalize">
+                      <span className={FIELD_LABEL}>Shed types</span>
+                      <p className={cn(FIELD_VALUE, 'capitalize')}>
                         {seeker.shed_types_experienced.join(', ')}
                       </p>
                     </div>
                   )}
                   {seeker.herd_sizes_worked && seeker.herd_sizes_worked.length > 0 && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Herd Sizes</span>
-                      <p className="font-body text-text text-[13px]">
-                        {seeker.herd_sizes_worked.join(', ')}
-                      </p>
+                      <span className={FIELD_LABEL}>Herd sizes</span>
+                      <p className={FIELD_VALUE}>{seeker.herd_sizes_worked.join(', ')}</p>
                     </div>
                   )}
                   {seeker.couples_seeking != null && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">
-                        Couples Seeking
-                      </span>
-                      <p className="font-body text-text text-[13px]">
-                        {seeker.couples_seeking ? 'Yes' : 'No'}
-                      </p>
+                      <span className={FIELD_LABEL}>Couples seeking</span>
+                      <p className={FIELD_VALUE}>{seeker.couples_seeking ? 'Yes' : 'No'}</p>
                     </div>
                   )}
                   {seeker.accommodation_needed != null && (
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">
-                        Accommodation Needed
-                      </span>
-                      <p className="font-body text-text text-[13px]">
-                        {seeker.accommodation_needed ? 'Yes' : 'No'}
-                      </p>
+                      <span className={FIELD_LABEL}>Accommodation needed</span>
+                      <p className={FIELD_VALUE}>{seeker.accommodation_needed ? 'Yes' : 'No'}</p>
                     </div>
                   )}
                 </div>
@@ -409,19 +410,14 @@ export function ApplicantPanel({
               {/* Skills section */}
               {application.seeker_skills && application.seeker_skills.length > 0 && (
                 <div>
-                  <p
-                    className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  >
-                    Skills
-                  </p>
+                  <p className={SECTION_LABEL}>Skills</p>
                   <div className="flex flex-wrap gap-2">
                     {application.seeker_skills.map((sk) => (
                       <div key={sk.skill_id} className="flex items-center gap-1.5">
-                        <span className="font-body text-text text-[12px]">{sk.skills.name}</span>
+                        <span className="font-body text-text text-xs">{sk.skills.name}</span>
                         <Tag
                           variant={PROFICIENCY_VARIANT[sk.proficiency] ?? 'grey'}
-                          className="text-[10px]"
+                          className="capitalize"
                         >
                           {sk.proficiency}
                         </Tag>
@@ -444,42 +440,41 @@ export function ApplicantPanel({
               {/* Contact Details — only shown for shortlisted/offered/hired */}
               {['shortlisted', 'offered', 'hired'].includes(application.status) && (
                 <div>
-                  <p
-                    className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  >
-                    Contact Details
-                  </p>
+                  <p className={SECTION_LABEL}>Contact details</p>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Phone</span>
+                      <span className={FIELD_LABEL}>Phone</span>
                       {contacts ? (
                         contacts.phone ? (
-                          <p className="font-body text-text text-[13px]">{contacts.phone}</p>
+                          <p className={FIELD_VALUE}>{contacts.phone}</p>
                         ) : (
-                          <p className="font-body text-text-subtle text-[13px] italic">
-                            Not provided
-                          </p>
+                          <p className="font-body text-text-subtle text-label">Not provided</p>
                         )
                       ) : (
-                        <p className="text-text-muted font-mono text-[13px] blur-sm select-none">
+                        <p
+                          className="font-body text-text-muted text-label blur-sm select-none"
+                          aria-hidden="true"
+                        >
                           ••• ••• ••••
                         </p>
                       )}
                     </div>
                     <div>
-                      <span className="font-body text-text-subtle text-[11px]">Email</span>
+                      <span className={FIELD_LABEL}>Email</span>
                       {contacts ? (
-                        <p className="font-body text-text text-[13px]">{contacts.email}</p>
+                        <p className={FIELD_VALUE}>{contacts.email}</p>
                       ) : (
-                        <p className="text-text-muted font-mono text-[13px] blur-sm select-none">
-                          j•••@gmail.com
+                        <p
+                          className="font-body text-text-muted text-label blur-sm select-none"
+                          aria-hidden="true"
+                        >
+                          •••••@•••••
                         </p>
                       )}
                     </div>
                   </div>
                   {!contacts && (
-                    <p className="font-body text-text-subtle mt-2 text-[11px] tracking-wide uppercase italic">
+                    <p className="font-body text-text-muted mt-2 text-xs">
                       Contact details unlock when you shortlist this candidate.
                     </p>
                   )}
@@ -489,13 +484,8 @@ export function ApplicantPanel({
               {/* Cover note */}
               {application.cover_note && (
                 <div>
-                  <p
-                    className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  >
-                    Cover Note
-                  </p>
-                  <blockquote className="border-border font-body text-text-muted border-l-[3px] pl-3 text-[13px] italic">
+                  <p className={SECTION_LABEL}>Cover note</p>
+                  <blockquote className="border-border font-body text-text-muted text-label border-l-[3px] pl-3">
                     {application.cover_note}
                   </blockquote>
                 </div>
@@ -503,12 +493,7 @@ export function ApplicantPanel({
 
               {/* Pipeline stage */}
               <div>
-                <p
-                  className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
-                  Pipeline Stage
-                </p>
+                <p className={SECTION_LABEL}>Pipeline stage</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <Tag variant={STATUS_TAG_VARIANT[application.status]}>
                     {APPLICATION_STATUS_LABELS[application.status]}
@@ -516,48 +501,20 @@ export function ApplicantPanel({
                 </div>
 
                 {isFinalStage ? (
-                  <p className="font-body text-text-subtle mt-2 text-[13px] italic">Final stage</p>
+                  <p className="font-body text-text-subtle text-label mt-2">Final stage</p>
                 ) : (
                   <div className="mt-3 space-y-3">
                     <Select
                       label="Move to"
-                      placeholder="Select next stage..."
+                      placeholder="Select next stage…"
                       options={transitionOptions}
                       value={selectedStatus}
                       onValueChange={(v) => setSelectedStatus(v as ApplicationStatus)}
                     />
 
-                    <button
-                      type="button"
-                      onClick={() => setShowNote((p) => !p)}
-                      className="font-body text-text-muted hover:text-text text-[12px] transition-colors"
-                    >
-                      {showNote ? 'Hide note' : '+ Add transition note'}
-                    </button>
-
-                    {showNote && (
-                      <Textarea
-                        aria-label="Note for this status change"
-                        rows={2}
-                        placeholder="Optional note…"
-                        value={transitionNote}
-                        onChange={(e) => setTransitionNote(e.target.value)}
-                      />
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleUpdateStatus}
-                      disabled={!selectedStatus}
-                      className={cn(
-                        'font-body rounded-8 px-4 py-2 text-[13px] font-semibold transition-colors',
-                        selectedStatus
-                          ? 'bg-brand-hover hover:bg-brand-900 text-white'
-                          : 'bg-surface-2 text-text-subtle cursor-not-allowed',
-                      )}
-                    >
-                      Update Status
-                    </button>
+                    <Button size="sm" onClick={handleUpdateStatus} disabled={!selectedStatus}>
+                      Update status
+                    </Button>
                   </div>
                 )}
               </div>
@@ -570,8 +527,8 @@ export function ApplicantPanel({
             <MatchBreakdown score={matchScore} audience="employer" />
           )}
           {activeTab === 'match' && !matchScore && (
-            <p className="font-body text-text-subtle text-[13px] italic">
-              No match score available for this applicant.
+            <p className="font-body text-text-muted text-label">
+              No match score for this applicant yet.
             </p>
           )}
 
@@ -581,7 +538,7 @@ export function ApplicantPanel({
             <div className="py-4">
               {application.status === 'interview' ? (
                 application.interview_accepted_at ? (
-                  <p className="font-body text-text text-[14px] font-semibold">
+                  <p className="font-body text-text text-[14px] font-medium">
                     ✓ Interview accepted{' '}
                     {new Date(application.interview_accepted_at).toLocaleDateString('en-NZ', {
                       day: 'numeric',
@@ -596,8 +553,8 @@ export function ApplicantPanel({
                 )
               ) : (
                 <p className="font-body text-text-muted text-[14px]">
-                  Move this application to Interview to request one. Scheduling tools are coming
-                  in a future release.
+                  Move this application to Interview to request one. Scheduling tools are coming in
+                  a future release.
                 </p>
               )}
             </div>
@@ -613,25 +570,9 @@ export function ApplicantPanel({
                 placeholder="Add private notes about this applicant…"
                 rows={4}
               />
-              <button
-                type="button"
-                onClick={async () => {
-                  setSavingNotes(true)
-                  await supabase
-                    .from('applications')
-                    .update({ application_notes: notes })
-                    .eq('id', application.id)
-                  setSavingNotes(false)
-                  toast.success('Notes saved')
-                }}
-                disabled={savingNotes}
-                className={cn(
-                  'font-body rounded-8 px-3 py-1.5 text-[12px] font-semibold transition-colors',
-                  'bg-brand-hover hover:bg-brand-900 text-white disabled:opacity-50',
-                )}
-              >
-                {savingNotes ? 'Saving...' : 'Save Notes'}
-              </button>
+              <Button size="sm" onClick={saveNotes} pending={savingNotes}>
+                Save notes
+              </Button>
             </div>
           )}
         </div>

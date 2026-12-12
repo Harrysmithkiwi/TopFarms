@@ -59,6 +59,8 @@ interface Step2Props {
   defaultValues?: Partial<FormData>
   /** The job's farm type, chosen at step 1 (`jobs.sector`). Decides which fields apply. */
   sector?: string
+  /** The parent's save is in flight. */
+  pending?: boolean
 }
 
 const ACCOMMODATION_TYPE_OPTIONS = [
@@ -77,7 +79,13 @@ const MILKING_FREQUENCY_OPTIONS = [
   { value: 'robotic', label: 'Robotic (AMS)' },
 ]
 
-export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector }: Step2Props) {
+export function JobStep2FarmDetails({
+  onComplete,
+  onBack,
+  defaultValues,
+  sector,
+  pending,
+}: Step2Props) {
   // An unknown sector shows the block: hiding it on a resumed draft could silently drop a
   // shed type the employer already saved. Only a positively non-dairy sector hides it.
   const showsDairyFields = !sector || sector === 'dairy' || sector === 'mixed'
@@ -114,17 +122,24 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
 
   // Clear the dairy-only answers when they are hidden, so a prefill from the employer's own
   // dairy profile cannot ride along onto a Sheep & Beef job the employer never saw them on.
+  // Accommodation off clears its type and details for the same reason: react-hook-form keeps a
+  // hidden field's value, so they would save onto a listing with no housing.
   function submit(data: FormData) {
-    onComplete(showsDairyFields ? data : { ...data, shed_type: [], milking_frequency: '' })
+    const cleared = showsDairyFields ? data : { ...data, shed_type: [], milking_frequency: '' }
+    onComplete(
+      cleared.accommodation?.available
+        ? cleared
+        : { ...cleared, accommodation: { available: false } },
+    )
   }
+
+  const row = 'border-border bg-surface rounded-12 border p-4'
 
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Farm details
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
+        <h2 className="text-text text-lg font-bold">Farm details</h2>
+        <p className="text-text-muted mt-1 text-sm">
           Help candidates understand the farm operation
         </p>
       </div>
@@ -155,7 +170,7 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
         {/* Breed */}
         <Input
           label="Breed"
-          placeholder="e.g., Jersey, Friesian, Crossbred"
+          placeholder="e.g. Jersey, Friesian, crossbred"
           {...register('breed')}
         />
 
@@ -196,20 +211,16 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
         />
 
         {/* Farm area */}
-        <div>
-          <Input
-            label="Farm area"
-            type="number"
-            placeholder="e.g., 250"
-            {...register('farm_area_ha')}
-          />
-          <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-subtle)' }}>
-            hectares
-          </p>
-        </div>
+        <Input
+          label="Farm area (hectares)"
+          type="number"
+          inputMode="decimal"
+          placeholder="e.g. 250"
+          {...register('farm_area_ha')}
+        />
 
         {/* Nearest town */}
-        <Input label="Nearest town" placeholder="e.g., Matamata" {...register('nearest_town')} />
+        <Input label="Nearest town" placeholder="e.g. Matamata" {...register('nearest_town')} />
 
         {/* Distance from town with hay warning */}
         <div>
@@ -237,8 +248,8 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
         </div>
 
         {/* Herd size range */}
-        <div>
-          <p className="font-body text-text mb-2 text-[13px] font-medium">Herd size</p>
+        <fieldset>
+          <legend className="font-body text-text mb-2 text-sm font-medium">Herd size</legend>
           <div className="grid grid-cols-2 gap-3">
             <Input
               label="Minimum"
@@ -253,66 +264,62 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
               {...register('herd_size_max')}
             />
           </div>
-        </div>
+        </fieldset>
 
         {/* Visa sponsorship toggle */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">
-              Visa sponsorship available
-            </p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Can you sponsor work visas for international candidates?
-            </p>
-          </div>
+        {/* Toggle rows: the visible text is the switch's own label (one name, clickable), as in
+            the onboarding wizard. White rows on the white card, not grey boxes (W5-post-job-steps-13). */}
+        <div className={row}>
           <Controller
             control={control}
             name="visa_sponsorship"
             render={({ field }) => (
-              <Toggle ariaLabel="Visa sponsorship available" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="visa_sponsorship"
+                label="Visa sponsorship available"
+                description="Can you sponsor work visas for international candidates?"
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
         </div>
 
         {/* Couples welcome toggle */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">Couples welcome</p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Is this role suitable for working couples?
-            </p>
-          </div>
+        <div className={row}>
           <Controller
             control={control}
             name="couples_welcome"
             render={({ field }) => (
-              <Toggle ariaLabel="Couples welcome" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="couples_welcome"
+                label="Couples welcome"
+                description="Is this role suitable for a working couple?"
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
         </div>
 
         {/* Accommodation */}
-        <div>
-          <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-            <div>
-              <p className="font-body text-text text-[13px] font-semibold">
-                Accommodation available
-              </p>
-              <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                On-site or nearby housing for the worker
-              </p>
-            </div>
-            <Controller
-              control={control}
-              name="accommodation.available"
-              render={({ field }) => (
-                <Toggle ariaLabel="Accommodation available" checked={field.value ?? false} onCheckedChange={field.onChange} />
-              )}
-            />
-          </div>
+        <div className={row}>
+          <Controller
+            control={control}
+            name="accommodation.available"
+            render={({ field }) => (
+              <Toggle
+                id="accommodation_available"
+                label="Accommodation available"
+                description="On-site or nearby housing for the worker."
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
 
           {accommodationAvailable && (
-            <div className="mt-4 space-y-4 pl-1">
+            <div className="mt-4 space-y-4">
               <Controller
                 control={control}
                 name="accommodation.type"
@@ -327,10 +334,10 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
                 )}
               />
 
-              <div>
-                <p className="font-body text-text mb-3 text-[13px] font-medium">
+              <fieldset>
+                <legend className="font-body text-text mb-3 text-sm font-medium">
                   Accommodation details
-                </p>
+                </legend>
                 <div className="space-y-2.5">
                   <Controller
                     control={control}
@@ -377,7 +384,7 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
                     )}
                   />
                 </div>
-              </div>
+              </fieldset>
             </div>
           )}
         </div>
@@ -389,8 +396,14 @@ export function JobStep2FarmDetails({ onComplete, onBack, defaultValues, sector 
             Back
           </Button>
         )}
-        <Button type="submit" variant="primary" size="md" className={onBack ? '' : 'ml-auto'}>
-          Save &amp; Continue
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className={onBack ? '' : 'ml-auto'}
+          pending={pending}
+        >
+          Save &amp; continue
         </Button>
       </div>
     </form>

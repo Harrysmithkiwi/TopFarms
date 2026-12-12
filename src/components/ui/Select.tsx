@@ -51,7 +51,7 @@ export function Select({
           {label}
           {/* aria-hidden: aria-required on the trigger carries this to assistive tech. */}
           {required && (
-            <span className="text-danger ml-0.5" aria-hidden="true">
+            <span className="text-danger-text-on-bg ml-0.5" aria-hidden="true">
               *
             </span>
           )}
@@ -128,7 +128,7 @@ export function Select({
       </SelectPrimitive.Root>
 
       {error && (
-        <p id={errorId} className="text-danger font-body mt-1 text-[12px]">
+        <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-[12px]">
           {error}
         </p>
       )}

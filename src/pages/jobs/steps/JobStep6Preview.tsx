@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { Button } from '@/components/ui/Button'
 import { Pending } from '@/components/ui/Pending'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { FARM_TYPE_OPTIONS, labelFrom } from '@/types/domain'
 
 interface JobPreviewData {
   id: string
@@ -60,12 +61,14 @@ interface SectionProps {
 function PreviewSection({ title, stepIndex, onGoToStep, children }: SectionProps) {
   return (
     <div className="border-border border-b pb-4 last:border-0 last:pb-0">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-body text-text text-sm font-semibold">{title}</h3>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="font-body text-text text-base font-bold">{title}</h3>
+        {/* 44px target; the name carries the section so five "Edit" buttons are told apart. */}
         <button
           type="button"
           onClick={() => onGoToStep(stepIndex)}
-          className="font-body text-brand-hover hover:text-brand-900 text-xs transition-colors"
+          aria-label={`Edit ${title.toLowerCase()}`}
+          className="font-body text-brand hover:text-brand-900 focus-visible:outline-brand rounded-8 -mr-3 inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-2 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           Edit
         </button>
@@ -100,10 +103,8 @@ function DataRow({ label, value }: DataRowProps) {
   }
 
   return (
-    <div className="flex gap-2 text-xs">
-      <span style={{ color: 'var(--color-text-muted)' }} className="min-w-[160px]">
-        {label}
-      </span>
+    <div className="flex gap-2 text-sm">
+      <span className="text-text-muted min-w-[160px]">{label}</span>
       <span className="text-text font-body">{displayValue}</span>
     </div>
   )
@@ -113,15 +114,10 @@ function DescriptionBlock({ label, text }: { label: string; text?: string }) {
   if (!text?.trim()) return null
   return (
     <div className="space-y-1">
-      <p className="font-body text-text text-xs font-semibold">{label}</p>
-      <p className="text-text font-body text-xs leading-relaxed whitespace-pre-line">{text}</p>
+      <p className="font-body text-text text-sm font-medium">{label}</p>
+      <p className="text-text font-body text-sm leading-relaxed whitespace-pre-line">{text}</p>
     </div>
   )
-}
-
-const SECTOR_LABELS: Record<string, string> = {
-  dairy: 'Dairy',
-  sheep_beef: 'Sheep & Beef',
 }
 
 const CONTRACT_LABELS: Record<string, string> = {
@@ -142,6 +138,8 @@ function formatSalary(min?: number, max?: number): string | null {
 export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6Props) {
   const [job, setJob] = useState<JobPreviewData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   useEffect(() => {
     async function loadJob() {
@@ -152,8 +150,8 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
         .single()
 
       if (error) {
-        toast.error('Failed to load job preview')
         reportError('job step 6: load preview', error)
+        setLoadError(true)
       } else {
         setJob(data as unknown as JobPreviewData)
       }
@@ -161,18 +159,29 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
     }
 
     loadJob()
-  }, [jobId])
+  }, [jobId, reloadNonce])
 
   if (loading) {
-    return (
-      <Pending label="Loading your listing preview" className="py-16" />
-    )
+    return <Pending label="Loading your listing preview" className="py-16" />
   }
 
-  if (!job) {
+  // W5-post-job-steps-02: a failed load was a dead end mid-wizard (no retry, no Back).
+  if (loadError || !job) {
     return (
-      <div className="py-8 text-center text-label" style={{ color: 'var(--color-text-muted)' }}>
-        Could not load job preview.
+      <div className="space-y-6">
+        <ErrorState
+          message="We could not load your listing preview"
+          onRetry={() => {
+            setLoadError(false)
+            setLoading(true)
+            setReloadNonce((n) => n + 1)
+          }}
+        />
+        {onBack && (
+          <Button type="button" variant="ghost" size="md" onClick={onBack}>
+            Back
+          </Button>
+        )}
       </div>
     )
   }
@@ -184,36 +193,25 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Preview your listing
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-          Review all details before choosing your listing plan
+        <h2 className="text-text text-lg font-bold">Preview your listing</h2>
+        <p className="text-text-muted mt-1 text-sm">
+          This is what seekers will see. Check each section before you publish.
         </p>
       </div>
 
       <div className="space-y-4">
         {/* Header */}
-        <PreviewSection title="Job Basics" stepIndex={0} onGoToStep={onGoToStep}>
+        <PreviewSection title="Job basics" stepIndex={0} onGoToStep={onGoToStep}>
           <div className="space-y-1">
-            <p className="font-body text-text text-base font-semibold">{job.title}</p>
+            <p className="font-body text-text text-[17px] leading-[23px] font-bold">{job.title}</p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <span
-                className="font-body bg-surface-2 inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
-                {SECTOR_LABELS[job.sector] ?? job.sector}
+              <span className="font-body bg-surface-2 text-text-muted text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium">
+                {labelFrom(FARM_TYPE_OPTIONS, job.sector)}
               </span>
-              <span
-                className="font-body bg-surface-2 inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
+              <span className="font-body bg-surface-2 text-text-muted text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium">
                 {job.role_type}
               </span>
-              <span
-                className="font-body bg-surface-2 inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
+              <span className="font-body bg-surface-2 text-text-muted text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium">
                 {job.region}
               </span>
             </div>
@@ -233,7 +231,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
         </PreviewSection>
 
         {/* Farm Details */}
-        <PreviewSection title="Farm Details" stepIndex={1} onGoToStep={onGoToStep}>
+        <PreviewSection title="Farm details" stepIndex={1} onGoToStep={onGoToStep}>
           <div className="space-y-1">
             {job.shed_type && job.shed_type.length > 0 && (
               <DataRow label="Shed type" value={job.shed_type} />
@@ -272,9 +270,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
               !job.visa_sponsorship &&
               !job.couples_welcome &&
               !job.accommodation?.available && (
-                <p className="text-xs" style={{ color: 'var(--color-text-subtle)' }}>
-                  No farm details added
-                </p>
+                <p className="text-text-muted text-sm">No farm details added</p>
               )}
           </div>
         </PreviewSection>
@@ -282,22 +278,17 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
         {/* Skills */}
         <PreviewSection title="Skills" stepIndex={2} onGoToStep={onGoToStep}>
           {requiredSkills.length === 0 && preferredSkills.length === 0 ? (
-            <p className="text-xs" style={{ color: 'var(--color-text-subtle)' }}>
-              No skills selected
-            </p>
+            <p className="text-text-muted text-sm">No skills selected</p>
           ) : (
             <div className="space-y-3">
               {requiredSkills.length > 0 && (
                 <div>
-                  <p className="font-body text-text-muted mb-1.5 text-micro font-semibold tracking-wide uppercase">
-                    Required
-                  </p>
+                  <p className="font-body text-text-muted mb-1.5 text-sm font-medium">Required</p>
                   <div className="flex flex-wrap gap-1.5">
                     {requiredSkills.map((js) => (
                       <span
                         key={js.skills.id}
-                        className="font-body inline-flex items-center rounded-full bg-[rgba(74,124,47,0.1)] px-2 py-0.5 text-micro font-medium"
-                        style={{ color: 'var(--color-brand-hover)' }}
+                        className="font-body bg-brand-50 text-brand-900 text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium"
                       >
                         {js.skills.name}
                       </span>
@@ -307,15 +298,12 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
               )}
               {preferredSkills.length > 0 && (
                 <div>
-                  <p className="font-body text-text-muted mb-1.5 text-micro font-semibold tracking-wide uppercase">
-                    Preferred
-                  </p>
+                  <p className="font-body text-text-muted mb-1.5 text-sm font-medium">Preferred</p>
                   <div className="flex flex-wrap gap-1.5">
                     {preferredSkills.map((js) => (
                       <span
                         key={js.skills.id}
-                        className="font-body bg-surface-2 inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium"
-                        style={{ color: 'var(--color-text-muted)' }}
+                        className="font-body bg-surface-2 text-text-muted text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium"
                       >
                         {js.skills.name}
                       </span>
@@ -333,9 +321,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
             {salaryDisplay ? (
               <DataRow label="Salary" value={salaryDisplay} />
             ) : (
-              <p className="text-xs" style={{ color: 'var(--color-text-subtle)' }}>
-                Salary not specified
-              </p>
+              <p className="text-text-muted text-sm">Salary not specified</p>
             )}
             {job.benefits && job.benefits.length > 0 && (
               <DataRow label="Benefits" value={job.benefits} />
@@ -349,15 +335,13 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
           !job.description_daytoday &&
           !job.description_offer &&
           !job.description_ideal ? (
-            <p className="text-xs" style={{ color: 'var(--color-text-subtle)' }}>
-              No description added
-            </p>
+            <p className="text-text-muted text-sm">No description added</p>
           ) : (
             <div className="space-y-3">
-              <DescriptionBlock label="Role Overview" text={job.description_overview} />
-              <DescriptionBlock label="Day-to-Day" text={job.description_daytoday} />
-              <DescriptionBlock label="What We Offer" text={job.description_offer} />
-              <DescriptionBlock label="Ideal Candidate" text={job.description_ideal} />
+              <DescriptionBlock label="Role overview" text={job.description_overview} />
+              <DescriptionBlock label="Day-to-day" text={job.description_daytoday} />
+              <DescriptionBlock label="What we offer" text={job.description_offer} />
+              <DescriptionBlock label="Ideal candidate" text={job.description_ideal} />
             </div>
           )}
         </PreviewSection>
@@ -377,7 +361,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
           className={onBack ? '' : 'ml-auto'}
           onClick={onComplete}
         >
-          Looks good — choose a listing plan
+          Continue to publish
         </Button>
       </div>
     </div>

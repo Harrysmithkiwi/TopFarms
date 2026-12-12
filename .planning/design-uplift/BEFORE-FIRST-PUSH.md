@@ -44,6 +44,12 @@ Collected from every step's handoff; each was built as far as the existing data 
 - **W3 · Match score reaches the worker's browser:** Step 7 fetches `total_score` and shows only the band word. v11 §1.4 is met on screen but not on the wire. Compute the word on the server.
 - **W5 · GST on the placement invoice:** every fee display now says "+ GST" (Pricing, onboarding Step 6, JobStep7Confirm, HireConfirmModal, PlacementFeeModal). But `supabase/functions/create-placement-invoice/index.ts` has no GST or tax line (grep finds none), so the Stripe invoice would charge the bare $200/$400/$800. Add GST (15%) to the invoice, through Stripe Tax or a tax line, and redeploy. Function change plus deploy, so it is yours.
 - **W4 · Match explanation prompt includes scores:** `supabase/functions/generate-match-explanation` sends "Match score n/100" and per-dimension n/max, and still uses the v2 dimensions. The explanation is now hidden from workers (v11 §1.4). To show it to them again, rewrite the prompt for v3 with no numbers, then redeploy.
+- **W5 · `mark_job_filled` takes no hire date:** the field was removed from MarkFilled. Add a column and parameter if the date matters.
+- **W5 · No note column on `application_events`:** the status-transition note was removed from ApplicantPanel.
+- **W5 · No pay unit on `jobs`:** an hourly or casual rate can't be entered. Step 4 refuses anything under 1,000 a year.
+- **W5 · Private bucket, public URL:** FileDropzone stores `getPublicUrl()` for `employer-documents`, which is private, so `document_url` never resolves. Check how the admin documents queue opens files.
+- **W5 · Verification storage leftovers:** replaced documents stay in storage, a gallery photo whose record failed returns on reload, and there is no photo delete.
+- **W5 · Your call:** "Fully verified" now uses the green success pair, not brown. The new fee-modal button reads "Shortlist and see contact details". `src/components/stripe/PaymentForm.tsx` is dead code (delete it, or keep it?).
 - _(later waves add below)_
 
 ## Decisions only Harry can make

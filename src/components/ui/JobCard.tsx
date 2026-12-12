@@ -1,7 +1,8 @@
 import { Eye, Pencil, Pause, Play, Archive, CheckCircle, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
-import type { JobListing, JobStatus } from '@/types/domain'
+import { labelFrom, type JobListing, type JobStatus } from '@/types/domain'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
 
 interface JobCardProps {
   job: JobListing
@@ -10,6 +11,8 @@ interface JobCardProps {
   onArchive?: () => void
   onMarkFilled?: () => void
   onDuplicate?: () => void
+  /** An action on this listing is in flight: the buttons disable so a double tap cannot double-fire. */
+  busy?: boolean
   className?: string
 }
 
@@ -55,6 +58,7 @@ export function JobCard({
   onArchive,
   onMarkFilled,
   onDuplicate,
+  busy = false,
   className,
 }: JobCardProps) {
   const statusCfg = STATUS_CONFIG[job.status]
@@ -86,7 +90,7 @@ export function JobCard({
         {/* Status badge */}
         <span
           className={cn(
-            'font-body flex-shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+            'font-body text-micro flex-shrink-0 rounded-full px-2.5 py-1 font-medium',
             statusCfg.bgClass,
             statusCfg.textClass,
           )}
@@ -98,11 +102,11 @@ export function JobCard({
       {/* Job meta */}
       <div className="font-body text-text-muted flex flex-wrap gap-3 text-[12px]">
         {salary && <span>{salary}</span>}
-        <span className="capitalize">{job.contract_type}</span>
+        {job.contract_type && <span>{labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}</span>}
         {job.views_count > 0 && (
           <span className="flex items-center gap-1">
-            <Eye className="h-3.5 w-3.5" />
-            {job.views_count} {job.views_count === 1 ? 'view' : 'views'}
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            {job.views_count.toLocaleString('en-NZ')} {job.views_count === 1 ? 'view' : 'views'}
           </span>
         )}
       </div>
@@ -112,32 +116,34 @@ export function JobCard({
         <p
           className={cn(
             'font-body text-[12px]',
-            daysLeft <= 7 ? 'text-danger font-medium' : 'text-text-muted',
+            daysLeft <= 7 ? 'text-danger-text-on-bg font-medium' : 'text-text-muted',
           )}
         >
-          {daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining` : 'Expired today'}
+          {/* Ceil of the time left: 0 or below means expires_at has already passed, whatever
+              the day count, so it never claims "today" for a listing a week overdue. */}
+          {daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining` : 'Past its end date'}
         </p>
       )}
 
       {/* Action buttons */}
       <div className="border-border flex flex-wrap gap-2 border-t pt-1">
         {canEdit && (
-          <Button variant="ghost" size="sm" onClick={onEdit} className="flex items-center gap-1.5">
-            <Pencil className="h-3.5 w-3.5" />
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onEdit} className="flex items-center gap-1.5">
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             Edit
           </Button>
         )}
 
         {canPause && (
-          <Button variant="ghost" size="sm" onClick={onPause} className="flex items-center gap-1.5">
-            <Pause className="h-3.5 w-3.5" />
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onPause} className="flex items-center gap-1.5">
+            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
             Pause
           </Button>
         )}
 
         {canResume && (
-          <Button variant="ghost" size="sm" onClick={onPause} className="flex items-center gap-1.5">
-            <Play className="h-3.5 w-3.5" />
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onPause} className="flex items-center gap-1.5">
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Resume
           </Button>
         )}
@@ -146,11 +152,12 @@ export function JobCard({
           <Button
             variant="ghost"
             size="sm"
+            disabled={busy}
             onClick={onMarkFilled}
             className="flex items-center gap-1.5"
           >
-            <CheckCircle className="h-3.5 w-3.5" />
-            Mark as Filled
+            <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            Mark as filled
           </Button>
         )}
 
@@ -158,10 +165,11 @@ export function JobCard({
           <Button
             variant="ghost"
             size="sm"
+            disabled={busy}
             onClick={onDuplicate}
             className="flex items-center gap-1.5"
           >
-            <Copy className="h-3.5 w-3.5" />
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             Duplicate
           </Button>
         )}
@@ -170,10 +178,11 @@ export function JobCard({
           <Button
             variant="ghost"
             size="sm"
+            disabled={busy}
             onClick={onArchive}
             className="text-text-subtle hover:text-text-muted flex items-center gap-1.5"
           >
-            <Archive className="h-3.5 w-3.5" />
+            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             Archive
           </Button>
         )}

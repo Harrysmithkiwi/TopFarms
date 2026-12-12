@@ -538,6 +538,9 @@ export interface ApplicationEvent {
 
 export type PlacementFeeTier = 'entry' | 'experienced' | 'senior'
 
+// Amounts EXCLUDE GST (TopFarms is GST-registered, DECISIONS P3-5). `displayAmount` is the bare
+// figure; every place that shows a fee appends "+ GST" (Pricing, onboarding Step 6, JobStep7Confirm,
+// HireConfirmModal, PlacementFeeModal).
 export const PLACEMENT_FEE_TIERS: Record<
   PlacementFeeTier,
   { label: string; amount: number; displayAmount: string }

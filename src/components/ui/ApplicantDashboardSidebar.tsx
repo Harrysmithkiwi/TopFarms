@@ -30,14 +30,14 @@ export function ApplicantDashboardSidebar({
       {/* Farm header */}
       <div className="overflow-hidden rounded-12">
         <div className="bg-brand-900 px-4 py-3 text-white">
-          {/* Card title at 16px — Inter 600, not the display face. See JobDetailSidebar. */}
-          <h2 className="font-body text-[16px] font-semibold">{farmName}</h2>
+          {/* Card title: Satoshi 700, not the display face (canon v3.0). */}
+          <h2 className="font-body text-base font-bold break-words">{farmName}</h2>
         </div>
         {/* Listing selector */}
         <div className="bg-surface border-border rounded-b-12 border border-t-0 p-3">
           <label
             htmlFor="applicant-dashboard-listing"
-            className="font-body text-text-subtle mb-1.5 block text-[11px] font-semibold tracking-wide uppercase"
+            className="font-body text-text-muted mb-1.5 block text-label font-medium"
           >
             Listing
           </label>
@@ -45,7 +45,9 @@ export function ApplicantDashboardSidebar({
             id="applicant-dashboard-listing"
             value={selectedJobId}
             onChange={(e) => onJobSelect(e.target.value)}
-            className="font-body text-text border-border bg-surface focus:border-brand w-full cursor-pointer rounded-8 border px-2 py-1.5 text-[13px]"
+            // Native select kept: a listing switch is one choice from a short list, and the OS picker
+            // is the best one on a phone. Styled to the Input recipe (white, 46px, 8 radius, ring).
+            className="font-body text-text border-border bg-surface focus-visible:outline-brand min-h-11.5 w-full cursor-pointer rounded-8 border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {jobs.map((job) => (
               <option key={job.id} value={job.id}>
@@ -58,8 +60,8 @@ export function ApplicantDashboardSidebar({
 
       {/* Quick stats */}
       <div className="bg-surface border-border rounded-12 border p-4">
-        <h3 className="font-body text-text-subtle mb-3 text-[11px] font-semibold tracking-wide uppercase">
-          Quick Stats
+        <h3 className="font-body text-text-muted mb-3 text-label font-medium">
+          At a glance
         </h3>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
@@ -68,8 +70,8 @@ export function ApplicantDashboardSidebar({
             { label: 'Hired', value: stats.hired },
           ].map((stat) => (
             <div key={stat.label}>
-              <p className="font-body text-text text-[16px] font-semibold">{stat.value}</p>
-              <p className="font-body text-text-subtle text-[11px]">{stat.label}</p>
+              <p className="font-body text-text text-base font-bold tabular-nums">{stat.value}</p>
+              <p className="font-body text-text-muted text-label">{stat.label}</p>
             </div>
           ))}
         </div>

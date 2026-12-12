@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { useDropzone } from 'react-dropzone'
-import { UploadCloud, FileText, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useDropzone, type FileRejection } from 'react-dropzone'
+import { UploadCloud, FileText, X, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { reportError } from '@/lib/observability'
 import { cn } from '@/lib/utils'
 import { Spinner } from '@/components/ui/Pending'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 
 interface FileDropzoneProps {
   /** Supabase Storage bucket name */
@@ -14,12 +16,18 @@ interface FileDropzoneProps {
   accept: Record<string, string[]>
   /** Max file size in bytes. Defaults to 5MB. */
   maxSize?: number
-  /** Called with the public URL after a successful upload (single-file mode) */
-  onUploadComplete: (url: string) => void
-  /** Label shown inside the dropzone */
+  /**
+   * Called with the public URL after a successful upload (single-file mode). May return a
+   * promise: the zone stays pending until it settles, and a rejection is shown inline as
+   * "We could not save …", so the caller's own write fails where the user is looking.
+   */
+  onUploadComplete: (url: string) => void | Promise<void>
+  /** Prose shown inside the dropzone */
   label?: string
   /** Pre-existing file URL to show on initial render (single-file mode) */
   existingUrl?: string
+  /** After a successful upload, return to the empty zone (for "add another" flows). */
+  resetOnComplete?: boolean
   className?: string
 
   /** Enable multi-file upload. Defaults to false for backward compat. */
@@ -42,14 +50,39 @@ interface UploadedFile {
   status: 'uploading' | 'done' | 'error'
 }
 
+/** Storage keys reject some non-ASCII characters, so "Rōpū lease.pdf" becomes "Ropu-lease.pdf". */
+function storageSafeName(name: string) {
+  return name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^\w.-]+/g, '-')
+}
+
+/** ".pdf", ".jpg" → "PDF, JPG" for the hint and the refusal sentence. */
+function formatList(accept: Record<string, string[]>) {
+  return [
+    ...new Set(
+      Object.values(accept)
+        .flat()
+        .map((e) => e.replace('.', '').toUpperCase()),
+    ),
+  ]
+    .filter((e) => e !== 'JPEG')
+    .join(', ')
+}
+
 /**
- * Drag-and-drop file upload component backed by Supabase Storage.
- * Shows thumbnail preview for images, file icon for PDFs.
- * Drag-active state highlights with fern border and light green background.
+ * Drag-and-drop file upload backed by Supabase Storage.
+ *
+ * Wave 5 ticket D: the zone used to be a focusable <div> with no role or name, so a keyboard
+ * user landed on something that announced as nothing. Now the zone is only a drop target and
+ * a mouse target; the keyboard path is a real button inside it (its click bubbles to the
+ * zone's opener, so there is one handler and one tab stop). A refused file or a failed upload
+ * is a role="alert" sentence under the zone, tied to the input and the button.
  *
  * Supports two modes:
- * - Single-file (default): backward-compatible, calls onUploadComplete with public URL
- * - Multi-file (multiple=true): tracks list of files, calls onUploadsComplete with storage paths
+ * - Single-file (default): calls onUploadComplete with the public URL
+ * - Multi-file (multiple=true): tracks a list of files, calls onUploadsComplete with paths
  */
 export function FileDropzone({
   bucket,
@@ -57,8 +90,9 @@ export function FileDropzone({
   accept,
   maxSize = 5 * 1024 * 1024,
   onUploadComplete,
-  label = 'Drag and drop, or click to select',
+  label,
   existingUrl,
+  resetOnComplete = false,
   className,
   multiple = false,
   maxFiles = 5,
@@ -70,24 +104,32 @@ export function FileDropzone({
   const [preview, setPreview] = useState<string | null>(existingUrl ?? null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [uploadState, setUploadState] = useState<UploadState>('idle')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const objectUrl = useRef<string | null>(null)
 
   // ---- Multi-file mode state ----
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(() => {
-    if (!existingPaths) return []
-    return existingPaths.map((p) => ({
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(() =>
+    (existingPaths ?? []).map((p) => ({
       name: p.split('/').pop() ?? p,
       path: p,
       status: 'done' as const,
-    }))
-  })
-  const [multiErrorMessage, setMultiErrorMessage] = useState<string | null>(null)
+    })),
+  )
 
-  function clearFile() {
-    setPreview(null)
-    setFileName(null)
-    setUploadState('idle')
-    setErrorMessage(null)
+  const [error, setError] = useState<string | null>(null)
+  const errorId = useId()
+  const hintId = useId()
+
+  useEffect(
+    () => () => {
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+    },
+    [],
+  )
+
+  function showPreview(file: File | null) {
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+    objectUrl.current = file?.type.startsWith('image/') ? URL.createObjectURL(file) : null
+    setPreview(objectUrl.current)
   }
 
   async function removeFile(filePath: string) {
@@ -97,294 +139,271 @@ export function FileDropzone({
     onUploadsComplete?.(remaining.map((f) => f.path))
   }
 
+  const maxMb = Math.round(maxSize / 1024 / 1024)
+  const formats = formatList(accept)
   const isAtMaxFiles = multiple && uploadedFiles.length >= maxFiles
+  const isUploading =
+    uploadState === 'uploading' || uploadedFiles.some((f) => f.status === 'uploading')
 
-  const { getRootProps, getInputProps, isDragActive, fileRejections } = useDropzone({
+  function refuse(rejections: FileRejection[]) {
+    const code = rejections[0]?.errors[0]?.code
+    const name = rejections[0]?.file.name ?? 'That file'
+    // react-dropzone's own messages are developer text ("File type must be …").
+    setError(
+      code === 'file-too-large'
+        ? `${name} is too large. The limit is ${maxMb}MB.`
+        : code === 'file-invalid-type'
+          ? `${name} is not a file type we accept. Use ${formats}.`
+          : code === 'too-many-files'
+            ? `That is more than ${multiple ? maxFiles : 1} file${multiple ? 's' : ''}. Choose fewer.`
+            : `We could not add ${name}. Try another file.`,
+    )
+  }
+
+  async function uploadOne(file: File, upsert: boolean) {
+    const filePath = `${path}/${Date.now()}-${storageSafeName(file.name)}`
+    const { error: uploadError } = await supabase.storage
+      .from(bucket)
+      .upload(filePath, file, { upsert })
+    if (uploadError) {
+      reportError('file dropzone: upload', uploadError, { bucket })
+      return null
+    }
+    return filePath
+  }
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept,
     maxSize,
     multiple,
     maxFiles: multiple ? maxFiles : 1,
-    disabled: isAtMaxFiles,
+    disabled: isAtMaxFiles || isUploading,
+    // The button below is the keyboard path; a focusable zone as well would be a second,
+    // unnamed tab stop for the same action.
+    noKeyboard: true,
+    onDropRejected: refuse,
     onDrop: async (acceptedFiles) => {
       if (acceptedFiles.length === 0) return
+      setError(null)
 
       if (!multiple) {
-        // ---- Single-file upload path (unchanged behavior) ----
         const file = acceptedFiles[0]
-        setErrorMessage(null)
         setUploadState('uploading')
         setFileName(file.name)
+        showPreview(file)
 
-        // Show image preview immediately
-        if (file.type.startsWith('image/')) {
-          const objectUrl = URL.createObjectURL(file)
-          setPreview(objectUrl)
-        } else {
-          setPreview(null)
-        }
-
-        // Upload to Supabase Storage
-        const filePath = `${path}/${Date.now()}-${file.name}`
-        const { error } = await supabase.storage
-          .from(bucket)
-          .upload(filePath, file, { upsert: true })
-
-        if (error) {
+        const filePath = await uploadOne(file, true)
+        if (!filePath) {
+          showPreview(null)
+          setFileName(null)
           setUploadState('error')
-          setErrorMessage(`Upload failed: ${error.message}`)
+          setError(`We could not upload ${file.name}. Check your connection and try again.`)
           return
         }
 
-        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(filePath)
-
-        setUploadState('done')
-        onUploadComplete(urlData.publicUrl)
-      } else {
-        // ---- Multi-file upload path ----
-        setMultiErrorMessage(null)
-
-        // Filter out files that would exceed maxFiles
-        const slotsAvailable = maxFiles - uploadedFiles.length
-        const filesToUpload = acceptedFiles.slice(0, slotsAvailable)
-
-        // Add uploading placeholders
-        const newEntries: UploadedFile[] = filesToUpload.map((f) => ({
-          name: f.name,
-          path: '',
-          status: 'uploading' as const,
-        }))
-        const updatedFiles = [...uploadedFiles, ...newEntries]
-        setUploadedFiles(updatedFiles)
-
-        const finalFiles = [...uploadedFiles]
-
-        for (let i = 0; i < filesToUpload.length; i++) {
-          const file = filesToUpload[i]
-          const filePath = `${path}/${Date.now()}-${file.name}`
-
-          const { error } = await supabase.storage
-            .from(bucket)
-            .upload(filePath, file, { upsert: false })
-
-          if (error) {
-            // Mark this entry as error
-            setUploadedFiles((prev) => {
-              const copy = [...prev]
-              const idx = copy.findIndex((f) => f.name === file.name && f.status === 'uploading')
-              if (idx !== -1) {
-                copy[idx] = { ...copy[idx], status: 'error' }
-              }
-              return copy
-            })
-            setMultiErrorMessage(`Upload failed for ${file.name}: ${error.message}`)
-          } else {
-            const storedPath = privateMode
-              ? filePath
-              : supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl
-
-            finalFiles.push({ name: file.name, path: storedPath, status: 'done' })
-
-            setUploadedFiles((prev) => {
-              const copy = [...prev]
-              const idx = copy.findIndex((f) => f.name === file.name && f.status === 'uploading')
-              if (idx !== -1) {
-                copy[idx] = { name: file.name, path: storedPath, status: 'done' }
-              }
-              return copy
-            })
-          }
+        try {
+          await onUploadComplete(
+            supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl,
+          )
+        } catch (e) {
+          reportError('file dropzone: onUploadComplete', e, { bucket })
+          showPreview(null)
+          setFileName(null)
+          setUploadState('error')
+          setError(`We could not save ${file.name}. Try again.`)
+          return
         }
 
-        // Call callback with all done paths (existing + newly uploaded)
+        // With resetOnComplete the zone goes back to empty, but the status line below
+        // keeps "<name> uploaded": it is the only thing saying the file saved.
+        if (resetOnComplete) showPreview(null)
+        setUploadState('done')
+        return
+      }
+
+      // ---- Multi-file upload path ----
+      const filesToUpload = acceptedFiles.slice(0, maxFiles - uploadedFiles.length)
+      setUploadedFiles((prev) => [
+        ...prev,
+        ...filesToUpload.map((f) => ({ name: f.name, path: '', status: 'uploading' as const })),
+      ])
+
+      const settle = (name: string, next: UploadedFile) =>
         setUploadedFiles((prev) => {
-          const donePaths = prev.filter((f) => f.status === 'done').map((f) => f.path)
-          onUploadsComplete?.(donePaths)
-          return prev
+          const copy = [...prev]
+          const idx = copy.findIndex((f) => f.name === name && f.status === 'uploading')
+          if (idx !== -1) copy[idx] = next
+          return copy
         })
+
+      for (const file of filesToUpload) {
+        const filePath = await uploadOne(file, false)
+        if (!filePath) {
+          settle(file.name, { name: file.name, path: '', status: 'error' })
+          setError(`We could not upload ${file.name}. Check your connection and try again.`)
+          continue
+        }
+        const storedPath = privateMode
+          ? filePath
+          : supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl
+        settle(file.name, { name: file.name, path: storedPath, status: 'done' })
       }
-    },
-    onDropRejected: (rejections) => {
-      const firstError = rejections[0]?.errors[0]
-      const setMsg = multiple ? setMultiErrorMessage : setErrorMessage
-      if (firstError?.code === 'file-too-large') {
-        const maxMb = Math.round(maxSize / 1024 / 1024)
-        setMsg(`File is too large. Maximum size is ${maxMb}MB.`)
-      } else if (firstError?.code === 'file-invalid-type') {
-        setMsg('File type not accepted. Please check the allowed formats.')
-      } else {
-        setMsg(firstError?.message ?? 'File rejected.')
-      }
+
+      setUploadedFiles((prev) => {
+        onUploadsComplete?.(prev.filter((f) => f.status === 'done').map((f) => f.path))
+        return prev
+      })
     },
   })
 
-  // Sync file rejection errors from fileRejections (synchronous path)
-  const hasRejections = fileRejections.length > 0
+  const describedBy = error ? `${hintId} ${errorId}` : hintId
+  const hasFile = !multiple && !(resetOnComplete && uploadState === 'done') && (preview || fileName)
 
-  const isUploading = uploadState === 'uploading'
-  const hasFile = preview || fileName
+  const zone = isAtMaxFiles ? (
+    <div className="border-border-strong bg-surface rounded-12 border-2 border-dashed p-4 text-center">
+      <p className="font-body text-text-muted text-sm">
+        Maximum {maxFiles} files reached. Remove a file to upload more.
+      </p>
+    </div>
+  ) : (
+    <div
+      {...getRootProps()}
+      className={cn(
+        'rounded-12 border-2 border-dashed p-6 text-center transition-colors duration-150',
+        'flex min-h-[140px] flex-col items-center justify-center gap-3',
+        isUploading ? 'cursor-progress' : 'cursor-pointer',
+        isDragActive
+          ? 'border-brand bg-brand-50'
+          : error
+            ? 'border-danger bg-surface'
+            : 'border-border-strong bg-surface hover:border-brand',
+      )}
+    >
+      <input
+        {...getInputProps()}
+        aria-label={label ?? (multiple ? 'Upload files' : 'Upload a file')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+      />
 
-  // ---- Multi-file render ----
-  if (multiple) {
-    return (
-      <div className={cn('w-full', className)}>
-        {isAtMaxFiles ? (
-          <div
-            className={cn(
-              'rounded-12 border-2 border-dashed p-4 text-center',
-              'border-border bg-surface-2 cursor-not-allowed opacity-60',
-            )}
-          >
-            <p className="font-body text-text-muted text-[13px]">
-              Maximum {maxFiles} files reached. Remove a file to upload more.
-            </p>
-          </div>
+      {hasFile && !isDragActive ? (
+        preview ? (
+          <img
+            src={preview}
+            alt={fileName ? `Preview of ${fileName}` : 'Current file'}
+            className="rounded-8 max-h-40 max-w-full object-contain"
+          />
         ) : (
-          <div
-            {...getRootProps()}
-            className={cn(
-              'cursor-pointer rounded-12 border-2 border-dashed p-6 text-center transition-all duration-200',
-              'flex min-h-[120px] flex-col items-center justify-center gap-3',
-              isDragActive
-                ? 'border-brand-hover bg-[rgba(74,124,47,0.06)]'
-                : 'border-border bg-surface-2 hover:border-border-strong',
-              (multiErrorMessage || hasRejections) && 'border-danger',
-            )}
-          >
-            <input {...getInputProps()} aria-label={label} />
-            <div className="flex flex-col items-center gap-2">
-              <UploadCloud
-                className={cn('h-8 w-8', isDragActive ? 'text-brand-hover' : 'text-text-muted')}
-              />
-              <p
-                className={cn(
-                  'font-body text-[13px]',
-                  isDragActive ? 'text-brand-hover' : 'text-text-muted',
-                )}
-              >
-                {isDragActive ? 'Drop files here...' : label}
-              </p>
-              <p className="font-body text-text-subtle text-[11px]">
-                Max {Math.round(maxSize / 1024 / 1024)}MB per file · up to {maxFiles} files
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Uploaded files list */}
-        {uploadedFiles.length > 0 && (
-          <ul className="mt-3 space-y-2">
-            {uploadedFiles.map((f) => (
-              <li key={f.path || f.name} className="font-body flex items-center gap-2 text-[13px]">
-                {f.status === 'uploading' ? (
-                  <Spinner size="sm" className="text-brand-hover" />
-                ) : (
-                  <FileText className="text-brand-hover h-4 w-4 flex-shrink-0" />
-                )}
-                <span className="text-text max-w-[200px] truncate">{f.name}</span>
-                {f.status === 'done' && (
-                  <button
-                    type="button"
-                    onClick={() => removeFile(f.path)}
-                    className="text-text-subtle hover:text-text ml-auto"
-                    aria-label={`Remove ${f.name}`}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {f.status === 'error' && (
-                  <span className="text-danger ml-auto text-[11px]">Failed</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Error message */}
-        {multiErrorMessage && (
-          <p className="font-body text-danger mt-1 text-[12px]">{multiErrorMessage}</p>
-        )}
-      </div>
-    )
-  }
-
-  // ---- Single-file render (unchanged behavior) ----
-  return (
-    <div className={cn('w-full', className)}>
-      <div
-        {...getRootProps()}
-        className={cn(
-          'cursor-pointer rounded-12 border-2 border-dashed p-6 text-center transition-all duration-200',
-          'flex min-h-[120px] flex-col items-center justify-center gap-3',
-          isDragActive
-            ? 'border-brand-hover bg-[rgba(74,124,47,0.06)]'
-            : 'border-border bg-surface-2 hover:border-border-strong',
-          isUploading && 'pointer-events-none opacity-70',
-          (errorMessage || hasRejections) && 'border-danger',
-        )}
-      >
-        <input {...getInputProps()} aria-label={label} />
-
-        {/* Preview / uploading / idle state */}
-        {isUploading ? (
-          <div className="flex flex-col items-center gap-2">
-            <Spinner size="lg" className="text-brand-hover" />
-            <p className="font-body text-text-muted text-[13px]">Uploading {fileName}…</p>
-          </div>
-        ) : hasFile ? (
-          <div className="flex flex-col items-center gap-2">
-            {preview && (
-              <img
-                src={preview}
-                alt="Preview"
-                className="max-h-40 max-w-full rounded-8 object-contain"
-              />
-            )}
-            {!preview && fileName && (
-              <div className="text-text-muted flex items-center gap-2">
-                <FileText className="text-brand-hover h-6 w-6" />
-                <span className="font-body text-text max-w-[200px] truncate text-[13px]">
-                  {fileName}
-                </span>
-              </div>
-            )}
-            <p className="font-body text-text-muted text-[11px]">
-              {isDragActive ? 'Drop to replace file' : 'Click or drag to replace'}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <UploadCloud
-              className={cn('h-8 w-8', isDragActive ? 'text-brand-hover' : 'text-text-muted')}
-            />
-            <p
-              className={cn(
-                'font-body text-[13px]',
-                isDragActive ? 'text-brand-hover' : 'text-text-muted',
-              )}
-            >
-              {isDragActive ? 'Drop file here...' : label}
-            </p>
-            <p className="font-body text-text-subtle text-[11px]">
-              Max {Math.round(maxSize / 1024 / 1024)}MB
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Remove button when file present */}
-      {hasFile && uploadState !== 'uploading' && (
-        <button
-          type="button"
-          onClick={clearFile}
-          className="font-body text-text-muted hover:text-text mt-1.5 flex items-center gap-1 text-[11px] transition-colors"
-        >
-          <X className="h-3 w-3" />
-          Remove file
-        </button>
+          <span className="text-text flex items-center gap-2">
+            <FileText className="text-brand-hover h-6 w-6 flex-shrink-0" aria-hidden="true" />
+            <span className="font-body max-w-[240px] truncate text-sm">{fileName}</span>
+          </span>
+        )
+      ) : (
+        <UploadCloud
+          aria-hidden="true"
+          className={cn('h-8 w-8', isDragActive ? 'text-brand-hover' : 'text-text-muted')}
+        />
       )}
 
-      {/* Error message */}
-      {errorMessage && <p className="font-body text-danger mt-1 text-[12px]">{errorMessage}</p>}
+      <p
+        className={cn(
+          'font-body text-sm',
+          isDragActive ? 'text-brand-900 font-medium' : 'text-text-muted',
+        )}
+      >
+        {isDragActive
+          ? multiple
+            ? 'Drop the files to upload them'
+            : 'Drop the file to upload it'
+          : (label ?? (multiple ? 'Drag and drop files here' : 'Drag and drop a file here'))}
+      </p>
+
+      {/* No onClick: the click bubbles to the zone's own opener. A handler here as well
+          would open the picker twice. aria-disabled, not disabled, so focus stays put
+          while an upload runs. */}
+      <button
+        type="button"
+        aria-disabled={isUploading || undefined}
+        aria-describedby={describedBy}
+        className={buttonClasses({
+          variant: 'outline',
+          size: 'sm',
+          className: cn(isUploading && 'cursor-progress opacity-60'),
+        })}
+      >
+        {multiple ? 'Choose files' : hasFile ? 'Choose another file' : 'Choose a file'}
+      </button>
+
+      <p id={hintId} className="font-body text-text-subtle text-sm">
+        {formats}, up to {maxMb}MB{multiple ? ` each, ${maxFiles} files at most` : ''}
+      </p>
+    </div>
+  )
+
+  return (
+    <div className={cn('w-full', className)}>
+      {zone}
+
+      {/* One polite region for progress. Storage gives no byte progress, so this names the
+          step instead of inventing a percentage. */}
+      {!multiple && (
+        <p
+          role="status"
+          className="font-body text-text-muted mt-2 flex min-h-5 items-center gap-2 text-sm"
+        >
+          {uploadState === 'uploading' && (
+            <>
+              <Spinner size="sm" className="text-brand-hover" />
+              Uploading {fileName}…
+            </>
+          )}
+          {uploadState === 'done' && (
+            <>
+              <Check className="text-brand h-4 w-4" aria-hidden="true" />
+              {fileName} uploaded
+            </>
+          )}
+        </p>
+      )}
+
+      {multiple && uploadedFiles.length > 0 && (
+        <ul className="mt-3 space-y-1">
+          {uploadedFiles.map((f) => (
+            <li
+              key={f.path || f.name}
+              className="font-body flex min-h-11 items-center gap-2 text-sm"
+            >
+              {f.status === 'uploading' ? (
+                <Spinner size="sm" className="text-brand-hover" />
+              ) : (
+                <FileText className="text-brand-hover h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              )}
+              <span className="text-text max-w-[240px] truncate">{f.name}</span>
+              {f.status === 'uploading' && <span className="sr-only">Uploading</span>}
+              {f.status === 'done' && (
+                <button
+                  type="button"
+                  onClick={() => removeFile(f.path)}
+                  className="text-text-subtle hover:text-text focus-visible:outline-brand rounded-8 ml-auto inline-flex h-11 w-11 items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  aria-label={`Remove ${f.name}`}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+              {f.status === 'error' && (
+                <span className="text-danger-text-on-bg ml-auto">Not uploaded</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {error && (
+        <p id={errorId} role="alert" className="font-body text-danger-text-on-bg mt-2 text-sm">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

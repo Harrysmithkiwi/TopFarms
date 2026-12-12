@@ -70,8 +70,11 @@ describe('MarkFilledModal — mark_job_filled RPC contract', () => {
     const onFilled = vi.fn()
     render(<MarkFilledModal jobId="job-1" isOpen onClose={onClose} onFilled={onFilled} />)
 
-    // Default selectedApplicantId is null ('Hired externally' branch); confirm with that
-    fireEvent.click(screen.getByRole('button', { name: /confirm filled/i }))
+    // No applicants, so the only outcome is 'Hired externally' (p_applicant_id null).
+    // Confirm waits for the applicant list (an early click must not record an external hire).
+    const confirm = screen.getByRole('button', { name: /confirm filled/i })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
 
     await waitFor(() => {
       expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', {
@@ -93,7 +96,10 @@ describe('MarkFilledModal — mark_job_filled RPC contract', () => {
     const onFilled = vi.fn()
     render(<MarkFilledModal jobId="job-1" isOpen onClose={onClose} onFilled={onFilled} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /confirm filled/i }))
+    // Confirm waits for the applicant list (an early click must not record an external hire).
+    const confirm = screen.getByRole('button', { name: /confirm filled/i })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
 
     await waitFor(() => expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', expect.any(Object)))
 

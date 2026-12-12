@@ -153,12 +153,12 @@ export function TrainingDemandCard({
         type="button"
         onClick={dismiss}
         aria-label="Dismiss training question"
-        className="text-text-subtle hover:text-text focus-visible:outline-brand absolute top-3 right-3 rounded p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="text-text-subtle hover:bg-surface-2 hover:text-text focus-visible:outline-brand absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <X size={16} aria-hidden="true" />
       </button>
 
-      <h2 className="font-body text-text pr-8 text-[17px] leading-6 font-semibold">{heading}</h2>
+      <h2 className="font-body text-text pr-10 text-[17px] leading-6 font-bold">{heading}</h2>
 
       {phase === 'loading' && <SectionSkeleton rows={1} label="Loading training question" />}
 
@@ -209,10 +209,10 @@ export function TrainingDemandCard({
                   aria-pressed={active}
                   onClick={() => toggle(s.id)}
                   className={cn(
-                    'font-body rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors',
+                    'font-body text-label inline-flex min-h-11 items-center rounded-full border px-3 font-medium transition-colors md:min-h-9',
                     'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
                     active
-                      ? 'bg-brand-50 border-brand/40 text-success-text-on-bg'
+                      ? 'bg-brand-50 border-brand text-brand-900'
                       : 'bg-surface-2 border-border text-text-muted hover:border-border-strong',
                   )}
                 >
@@ -244,8 +244,12 @@ export function TrainingDemandCard({
           )}
 
           <div className="mt-3 flex items-center gap-3">
-            <Button onClick={() => void submit()} disabled={phase === 'submitting' || selected.size === 0}>
-              {phase === 'submitting' ? 'Saving' : hadResponse ? 'Update my answer' : 'Send'}
+            <Button
+              onClick={() => void submit()}
+              pending={phase === 'submitting'}
+              disabled={selected.size === 0}
+            >
+              {hadResponse ? 'Update my answer' : 'Send'}
             </Button>
             <span className="font-body text-text-subtle text-[13px]">
               {selected.size === 0 ? 'Pick at least one skill' : `${selected.size} selected`}

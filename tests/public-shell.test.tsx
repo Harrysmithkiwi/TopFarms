@@ -147,7 +147,7 @@ describe('ShellNav: the Menu disclosure', () => {
 })
 
 describe('ShellNav: signed in', () => {
-  it('a seeker keeps the role links, a 44px avatar and Sign Out', async () => {
+  it('a seeker keeps the role links, a 44px avatar and Sign out', async () => {
     authState.session = { user: { email: 'shepherd@example.com' } }
     authState.role = 'seeker'
     renderShell()
@@ -160,7 +160,7 @@ describe('ShellNav: signed in', () => {
     expect(avatar).toHaveTextContent('S')
     expect(avatar).toHaveClass('h-11', 'w-11')
     await userEvent.click(avatar)
-    await userEvent.click(screen.getByText('Sign Out'))
+    await userEvent.click(screen.getByText('Sign out'))
     expect(authState.signOut).toHaveBeenCalledOnce()
   })
 

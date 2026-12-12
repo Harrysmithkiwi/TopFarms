@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 
 interface JobStep8SuccessProps {
   jobId: string
@@ -37,7 +38,7 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
   async function handleShare() {
     try {
       await navigator.clipboard.writeText(listingUrl)
-      toast.success('Link copied!')
+      toast.success('Link copied')
     } catch {
       toast.error('Could not copy link. Please copy it manually.')
     }
@@ -46,23 +47,16 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
   return (
     <div className="flex flex-col items-center space-y-6 py-8 text-center">
       {/* Success icon */}
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-full"
-        style={{ backgroundColor: 'rgba(74,124,47,0.1)' }}
-      >
-        <CheckCircle className="h-10 w-10" style={{ color: 'var(--color-brand-hover)' }} />
+      <div className="bg-brand-50 flex h-16 w-16 items-center justify-center rounded-full">
+        <CheckCircle aria-hidden="true" className="text-brand h-10 w-10" />
       </div>
 
-      {/* Heading */}
-      <div className="space-y-2">
-        <h2
-          className="font-display text-2xl font-medium"
-          style={{ color: 'var(--color-brand-900)' }}
-        >
-          Your job is now live!
-        </h2>
+      {/* Heading. The page h1 already reads "Your job is live" in Display M, so this is the
+          step's own h2 at the step-heading size, and a status region so it is announced. */}
+      <div role="status" className="space-y-2">
+        <h2 className="text-text text-lg font-bold">Your listing is live and searchable</h2>
         {job && (
-          <p className="text-[14px]" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-text-muted text-sm">
             {job.title} &middot; {job.region}
           </p>
         )}
@@ -78,14 +72,9 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
           (see CountersSection, which uses the real get_platform_stats RPC). */}
 
       {/* What happens next — process, not statistics. */}
-      <div className="border-border bg-surface-2 w-full max-w-md rounded-12 border p-4 text-left">
-        <p className="font-body text-[13px] font-semibold" style={{ color: 'var(--color-text)' }}>
-          What happens next
-        </p>
-        <ul
-          className="font-body mt-2 space-y-1.5 text-[13px]"
-          style={{ color: 'var(--color-text-muted)' }}
-        >
+      <div className="bg-surface-2 rounded-12 w-full max-w-md p-4 text-left">
+        <h3 className="font-body text-text text-sm font-bold">What happens next</h3>
+        <ul className="font-body text-text-muted mt-2 space-y-1.5 text-sm">
           <li>Your listing is live and searchable now.</li>
           <li>We score every applicant against what this role actually needs.</li>
           <li>You&rsquo;ll get an email when someone applies.</li>
@@ -96,32 +85,39 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
       <div className="w-full max-w-xs space-y-3">
         <Link
           to={`/jobs/${jobId}`}
-          className="font-body flex w-full items-center justify-center gap-2 rounded-8 px-6 py-3 text-[14px] font-bold text-white transition-all duration-200 hover:opacity-90"
-          style={{ backgroundColor: 'var(--color-brand)' }}
+          className={buttonClasses({ variant: 'primary', size: 'lg', className: 'w-full gap-2' })}
         >
-          <Briefcase className="h-4 w-4" />
+          <Briefcase aria-hidden="true" className="h-4 w-4" />
           View listing
         </Link>
 
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleShare}>
-          <Share2 className="mr-2 h-4 w-4" />
+          <Share2 aria-hidden="true" className="mr-2 h-4 w-4" />
           Share listing
         </Button>
 
         <Link
+          to="/dashboard/employer"
+          className={buttonClasses({
+            variant: 'ghost',
+            size: 'md',
+            className: 'text-text-muted w-full gap-2',
+          })}
+        >
+          <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
+          Back to dashboard
+        </Link>
+      </div>
+
+      {/* "Post a job" is the only label for this action, so the "another" lives in the
+          heading, not the button (W5-post-job-steps-01). */}
+      <div className="border-border w-full max-w-xs space-y-3 border-t pt-6">
+        <h3 className="font-body text-text text-sm font-bold">Hiring for another role?</h3>
+        <Link
           to="/jobs/new"
-          className="font-body border-border text-text-muted hover:border-border-strong flex w-full items-center justify-center gap-2 rounded-8 border px-6 py-3 text-[14px] font-bold transition-all duration-200"
+          className={buttonClasses({ variant: 'outline', size: 'md', className: 'w-full' })}
         >
           Post a job
-        </Link>
-
-        <Link
-          to="/dashboard/employer"
-          className="font-body flex w-full items-center justify-center gap-2 px-4 py-2 text-[13px] font-medium transition-colors duration-200"
-          style={{ color: 'var(--color-text-muted)' }}
-        >
-          <LayoutDashboard className="h-4 w-4" />
-          Back to dashboard
         </Link>
       </div>
     </div>

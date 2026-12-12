@@ -14,7 +14,7 @@ interface Applicant {
   seeker_id: string
   status: string
   display_name: string
-  match_score: number
+  match_score: number | null
 }
 
 interface MarkFilledModalProps {
@@ -27,15 +27,21 @@ interface MarkFilledModalProps {
 /**
  * Modal for marking a job listing as filled.
  * Loads applicants for the job (Phase 3+ feature).
- * Allows employer to select hired candidate (if any) and confirm hire date.
+ * Allows employer to select hired candidate (if any). No hire-date field: mark_job_filled takes
+ * no date, so collecting one would drop the employer's input (W5-modals-03).
  * Updates job status to 'filled' and optionally marks selected application as 'hired'.
  */
 export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilledModalProps) {
   const [applicants, setApplicants] = useState<Applicant[]>([])
   const [loadError, setLoadError] = useState(false)
-  const [loadingApplicants, setLoadingApplicants] = useState(false)
-  const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null)
-  const [hireDate, setHireDate] = useState('')
+  // Starts true so Confirm is never live for the frame before the list fetch begins.
+  const [loadingApplicants, setLoadingApplicants] = useState(true)
+  // undefined = not chosen yet; null = hired externally. No preselection when there are
+  // applicants, so a hire is never recorded as external by default (W5-modals-08).
+  const [selectedApplicantId, setSelectedApplicantId] = useState<string | null | undefined>(
+    undefined,
+  )
+  const [reloadKey, setReloadKey] = useState(0)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -43,6 +49,7 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
 
     async function loadApplicants() {
       setLoadingApplicants(true)
+      setLoadError(false)
       try {
         const { data, error } = await supabase.rpc('get_applicants_for_job', { p_job_id: jobId })
 
@@ -62,9 +69,8 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
     }
 
     loadApplicants()
-    setSelectedApplicantId(null)
-    setHireDate('')
-  }, [isOpen, jobId])
+    setSelectedApplicantId(undefined)
+  }, [isOpen, jobId, reloadKey])
 
   async function handleConfirm() {
     if (!jobId) return
@@ -78,7 +84,7 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
       // Migration: 026_mark_job_filled_rpc.sql.
       const { error } = await supabase.rpc('mark_job_filled', {
         p_job_id: jobId,
-        p_applicant_id: selectedApplicantId, // null OK — RPC handles "Hired externally" branch
+        p_applicant_id: selectedApplicantId ?? null, // null OK — RPC handles "Hired externally" branch
       })
 
       if (error) {
@@ -97,6 +103,11 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
 
   if (!isOpen) return null
 
+  // A loading list, a failed list or an unmade choice would record an external hire for a job
+  // the employer may have filled through TopFarms, so Confirm waits for all three.
+  const needsChoice =
+    loadingApplicants || loadError || (applicants.length > 0 && selectedApplicantId === undefined)
+
   return (
     <Dialog
       open
@@ -110,7 +121,13 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
               Cancel
             </Button>
           </DialogClose>
-          <Button variant="primary" size="md" onClick={handleConfirm} pending={submitting}>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleConfirm}
+            pending={submitting}
+            disabled={needsChoice}
+          >
             Confirm filled
           </Button>
         </>
@@ -124,14 +141,14 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
 
         {/* Applicants section */}
         <div>
-          <p className="font-body text-text mb-2 text-[13px] font-medium">Who did you hire?</p>
+          <p className="font-body text-text text-label mb-2 font-medium">Who did you hire?</p>
 
           {loadingApplicants ? (
             <SectionSkeleton rows={2} label="Loading applicants" />
           ) : loadError ? (
             <ErrorState
               message="We could not load your applicants"
-              onRetry={() => setLoadError(false)}
+              onRetry={() => setReloadKey((k) => k + 1)}
               compact
             />
           ) : applicants.length === 0 ? (
@@ -145,7 +162,11 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
               </p>
             </div>
           ) : (
-            <div className="max-h-48 space-y-2 overflow-y-auto">
+            <div
+              role="radiogroup"
+              aria-label="Who did you hire?"
+              className="max-h-48 space-y-2 overflow-y-auto"
+            >
               {/* "Hired externally" option */}
               <label
                 className={cn(
@@ -184,35 +205,15 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
                     onChange={() => setSelectedApplicantId(applicant.id)}
                     className="accent-brand h-4 w-4"
                   />
-                  <span className="font-body text-text text-sm">
+                  <span className="font-body text-text min-w-0 truncate text-sm">
                     {applicant.display_name} •{' '}
-                    <span className="capitalize">{applicant.status}</span> • {applicant.match_score}
-                    pts
+                    <span className="capitalize">{applicant.status}</span>
+                    {applicant.match_score != null && <> • {applicant.match_score}pts</>}
                   </span>
                 </label>
               ))}
             </div>
           )}
-        </div>
-
-        {/* Hire date */}
-        <div>
-          <label
-            htmlFor="hire-date"
-            className="font-body text-text mb-1.5 block text-[13px] font-medium"
-          >
-            Hire date <span className="text-text-subtle font-normal">(optional)</span>
-          </label>
-          <input
-            id="hire-date"
-            type="date"
-            value={hireDate}
-            onChange={(e) => setHireDate(e.target.value)}
-            className={cn(
-              'border-border font-body rounded-8 w-full border-[1.5px] px-3 py-2 text-sm',
-              'text-text bg-surface focus:border-brand transition-colors',
-            )}
-          />
         </div>
       </div>
     </Dialog>

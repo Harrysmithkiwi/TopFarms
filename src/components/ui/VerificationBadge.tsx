@@ -1,39 +1,43 @@
-import { useState } from 'react'
-import { Shield, Check, Clock } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Shield, ShieldCheck, Check, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { EmployerVerification, TrustLevel, VerificationMethod } from '@/types/domain'
 
 interface VerificationBadgeProps {
   verifications: EmployerVerification[]
   trustLevel: TrustLevel
-  /** When true (default), clicking the badge expands the verification list */
+  /** When true (default), the badge is a button that discloses the method list */
   expandable?: boolean
   className?: string
 }
 
-const TRUST_CONFIG: Record<TrustLevel, { label: string; shieldClass: string; badgeClass: string }> =
+// Status pills: a semantic tint and its AA-safe text partner (canon §Badges).
+//
+// Wave 5 (W5-verification-01): the top tier wore the warn pair, so "Fully Verified" read as
+// brown caution on the hub and on every job a worker opened. The highest trust is the success
+// pair, the same as "Verified"; the two are told apart by the filled shield and the word, not
+// by spending a caution colour on good news.
+const TRUST_CONFIG: Record<TrustLevel, { label: string; icon: typeof Shield; badgeClass: string }> =
   {
     unverified: {
       label: 'Unverified',
-      shieldClass: 'text-text-subtle',
+      icon: Shield,
       badgeClass: 'bg-surface-2 text-text-muted border-border',
     },
     basic: {
-      label: 'Basic Verified',
-      // contrast-exempt-non-text: shieldClass paints the Shield ICON (line ~87), never a word.
-      shieldClass: 'text-info',
+      label: 'Basic verified',
+      icon: Shield,
       badgeClass: 'bg-info-bg text-info-text-on-bg border-info/30',
     },
     verified: {
       label: 'Verified',
-      // shieldClass paints the shield ICON. contrast-exempt-non-text
-      shieldClass: 'text-brand',
+      icon: Shield,
       badgeClass: 'bg-brand-50 text-success-text-on-bg border-brand/30',
     },
     fully_verified: {
-      label: 'Fully Verified',
-      shieldClass: 'text-warn-text-on-bg',
-      badgeClass: 'bg-warn-bg text-warn-text-on-bg border-warn/30',
+      label: 'Fully verified',
+      icon: ShieldCheck,
+      badgeClass: 'bg-brand-50 text-success-text-on-bg border-brand',
     },
   }
 
@@ -41,17 +45,24 @@ const METHOD_LABELS: Record<VerificationMethod, string> = {
   email: 'Email',
   phone: 'Phone',
   nzbn: 'Business (NZBN)',
-  document: 'ID Document',
-  farm_photo: 'Farm Photo',
+  document: 'Business documents',
+  farm_photo: 'Farm photos',
 }
 
-// All possible methods in display order
-const ALL_METHODS: VerificationMethod[] = ['email', 'phone', 'nzbn', 'document', 'farm_photo']
+// Phone left the ladder on 2026-08-17 (useVerifications). Listing it offered a rung nobody
+// can complete (W5-verification-03); the Record key stays so a stored phone row still types.
+const LISTED_METHODS: VerificationMethod[] = ['email', 'nzbn', 'document', 'farm_photo']
+
+const PILL =
+  'font-body inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium'
 
 /**
- * Aggregate trust level badge with optional expandable popover.
- * Shows shield icon + trust level text.
- * On click (if expandable), toggles a dropdown listing each verification method with status icon.
+ * Aggregate trust-level badge. Expandable, it is a disclosure button listing each method's
+ * status; otherwise it is plain text (W5-dashboard-20: a button that does nothing is a dead
+ * tab stop).
+ *
+ * The list is read by workers on JobDetail, so a rejected method reads "Not verified": the
+ * employer sees the rejection on their own hub, a worker has no use for it.
  */
 export function VerificationBadge({
   verifications,
@@ -60,39 +71,52 @@ export function VerificationBadge({
   className,
 }: VerificationBadgeProps) {
   const [expanded, setExpanded] = useState(false)
+  const listId = useId()
   const config = TRUST_CONFIG[trustLevel]
+  const Icon = config.icon
 
-  // Build a map of method -> verification record
-  const methodMap = new Map(verifications.map((v) => [v.method, v]))
+  useEffect(() => {
+    if (!expanded) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [expanded])
 
-  function toggle() {
-    if (expandable) setExpanded((prev) => !prev)
+  const content = (
+    <>
+      <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+      {config.label}
+    </>
+  )
+
+  if (!expandable) {
+    return <span className={cn(PILL, config.badgeClass, className)}>{content}</span>
   }
+
+  const methodMap = new Map(verifications.map((v) => [v.method, v]))
 
   return (
     <div className={cn('relative inline-block', className)}>
-      {/* Badge trigger */}
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => setExpanded((prev) => !prev)}
         className={cn(
-          'font-body flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150',
+          PILL,
+          'hover:border-brand relative cursor-pointer transition-colors duration-150',
+          // 44px hit area without growing the pill (the pill sits inline in a line of text).
+          'after:absolute after:-inset-x-1 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[""]',
           'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
           config.badgeClass,
-          expandable && 'cursor-pointer hover:opacity-80',
-          !expandable && 'cursor-default',
         )}
         aria-expanded={expanded}
-        aria-haspopup={expandable ? 'listbox' : undefined}
+        aria-controls={listId}
       >
-        <Shield className={cn('h-3.5 w-3.5 flex-shrink-0', config.shieldClass)} />
-        {config.label}
+        {content}
       </button>
 
-      {/* Expandable dropdown */}
-      {expandable && expanded && (
+      {expanded && (
         <>
-          {/* Backdrop — clicking outside closes */}
+          {/* Outside click closes */}
           <div
             className="fixed inset-0 z-10"
             onClick={() => setExpanded(false)}
@@ -100,58 +124,51 @@ export function VerificationBadge({
           />
 
           <div
-            className={cn(
-              'absolute top-full left-0 z-20 mt-1.5 min-w-[220px]',
-              'bg-surface border-border rounded-12 border py-2 shadow-md',
-            )}
-            role="listbox"
-            aria-label="Verification details"
+            id={listId}
+            className="bg-surface border-border rounded-12 absolute top-full left-0 z-20 mt-1.5 min-w-[240px] border py-2 shadow-md"
           >
-            <p className="font-body text-text-subtle px-3 py-1 text-[10px] font-semibold tracking-wide uppercase">
-              Verification Status
+            <p className="font-body text-text-muted px-3 py-1 text-[12px] font-medium">
+              Verification status
             </p>
+            <ul>
+              {LISTED_METHODS.map((method) => {
+                const status = methodMap.get(method)?.status
+                const isVerified = status === 'verified'
+                const isPending = status === 'pending'
 
-            {ALL_METHODS.map((method) => {
-              const record = methodMap.get(method)
-              const isVerified = record?.status === 'verified'
-              const isPending = record?.status === 'pending'
+                return (
+                  <li key={method} className="flex items-center gap-2.5 px-3 py-1.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full',
+                        isVerified ? 'bg-brand' : isPending ? 'bg-warn-bg' : 'bg-surface-2',
+                      )}
+                    >
+                      {isVerified && (
+                        <Check className="text-text-on-brand h-2.5 w-2.5 stroke-[3]" />
+                      )}
+                      {isPending && <Clock className="text-warn-text-on-bg h-2.5 w-2.5" />}
+                    </span>
 
-              return (
-                <div
-                  key={method}
-                  className="flex items-center gap-2.5 px-3 py-1.5"
-                  role="option"
-                  aria-selected={isVerified}
-                >
-                  {/* Status icon */}
-                  <div
-                    className={cn(
-                      'flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full',
-                      isVerified && 'bg-brand',
-                      isPending && 'bg-warn/20',
-                      !record && 'bg-surface-2',
-                    )}
-                  >
-                    {isVerified && <Check className="text-text-on-brand h-2.5 w-2.5 stroke-[3]" />}
-                    {isPending && <Clock className="text-warn-text-on-bg h-2.5 w-2.5" />}
-                  </div>
+                    <span className="font-body text-text text-[13px]">{METHOD_LABELS[method]}</span>
 
-                  <span className="font-body text-text text-[12px]">{METHOD_LABELS[method]}</span>
-
-                  {/* Status label */}
-                  <span
-                    className={cn(
-                      'font-body ml-auto text-[11px]',
-                      isVerified && 'text-brand-hover',
-                      isPending && 'text-warn-text-on-bg',
-                      !record && 'text-text-subtle',
-                    )}
-                  >
-                    {isVerified ? 'Verified' : isPending ? 'Pending' : 'Not started'}
-                  </span>
-                </div>
-              )
-            })}
+                    <span
+                      className={cn(
+                        'font-body ml-auto text-[12px]',
+                        isVerified
+                          ? 'text-success-text-on-bg'
+                          : isPending
+                            ? 'text-warn-text-on-bg'
+                            : 'text-text-muted',
+                      )}
+                    >
+                      {isVerified ? 'Verified' : isPending ? 'Pending' : 'Not verified'}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         </>
       )}

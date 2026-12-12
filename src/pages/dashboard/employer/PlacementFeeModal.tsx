@@ -42,7 +42,7 @@ export function PlacementFeeModal({
       open
       onOpenChange={(o) => !o && onCancel()}
       title="Shortlist candidate"
-      icon={<Lock className="text-warn h-5 w-5" />}
+      icon={<Lock className="text-text-muted h-5 w-5" />}
       footer={
         <>
           <DialogClose asChild>
@@ -51,40 +51,37 @@ export function PlacementFeeModal({
             </Button>
           </DialogClose>
           <Button variant="primary" size="md" onClick={handleConfirm} pending={loading}>
-            I understand — release contact details
+            Shortlist and see contact details
           </Button>
         </>
       }
     >
       <div className="space-y-6">
-        <p className="font-body text-text text-[14px] font-bold">{candidateName}</p>
+        <p className="font-body text-text text-sm font-bold">{candidateName}</p>
 
         {/* Fee tier badge + fee amount */}
         <div className="space-y-2">
           <span className="font-body bg-warn-bg text-warn-text-on-bg text-label inline-block rounded-full px-2 py-1 font-medium">
             {feeTierLabel}
           </span>
-          <p className="font-body text-text text-[16px] font-bold">{feeDisplayAmount} NZD</p>
+          <p className="font-body text-text text-base font-bold">{feeDisplayAmount} NZD + GST</p>
         </div>
 
-        <p className="font-body text-text-muted text-[13px]">
-          Placement fee applies if you hire this candidate. Shortlisting is free — this creates a
-          record that you&apos;ve seen their contact details.
+        <p className="font-body text-text-muted text-label">
+          Shortlisting shows you their phone and email and records that you accept this fee. You pay
+          it only if you hire them.
         </p>
 
-        {/* Blurred contact preview */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+        {/* Masked contact preview: shapes only, never a fabricated address (W5-modals-02) */}
+        <p className="sr-only">Phone and email are hidden until you shortlist.</p>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-2" aria-hidden="true">
           <div>
-            <span className="font-body text-text-subtle text-[11px]">Phone</span>
-            <p className="text-text-muted font-mono text-[13px] blur-sm select-none">
-              ••• ••• ••••
-            </p>
+            <span className="font-body text-text-subtle text-micro">Phone</span>
+            <p className="text-text-muted text-label font-mono blur-sm select-none">••• ••• ••••</p>
           </div>
           <div>
-            <span className="font-body text-text-subtle text-[11px]">Email</span>
-            <p className="text-text-muted font-mono text-[13px] blur-sm select-none">
-              j•••@gmail.com
-            </p>
+            <span className="font-body text-text-subtle text-micro">Email</span>
+            <p className="text-text-muted text-label font-mono blur-sm select-none">•••••@•••••</p>
           </div>
         </div>
       </div>

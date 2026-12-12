@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { StepIndicator } from '@/components/ui/StepIndicator'
@@ -7,7 +7,7 @@ import { LivePreviewSidebar } from '@/components/ui/LivePreviewSidebar'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
-import { useWizard } from '@/hooks/useWizard'
+import { isSessionExpiredError, useWizard } from '@/hooks/useWizard'
 import { computeJobCompleteness } from '@/lib/wizardUtils'
 import { JobStep1Basics } from './steps/JobStep1Basics'
 import { JobStep2FarmDetails } from './steps/JobStep2FarmDetails'
@@ -19,10 +19,14 @@ import { JobStep7Confirm } from './steps/JobStep7Confirm'
 import { JobStep8Success } from './steps/JobStep8Success'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Pending } from '@/components/ui/Pending'
+import { Shimmer } from '@/components/ui/Skeleton'
+import { buttonClasses } from '@/components/ui/buttonClasses'
+import { SHED_TYPES, labelFrom } from '@/types/domain'
+import { usePageMeta } from '@/lib/usePageMeta'
 
 const STEP_LABELS = [
   'Basics',
-  'Farm Details',
+  'Farm details',
   'Skills',
   'Compensation',
   'Description',
@@ -93,7 +97,52 @@ export interface EmployerProfileDefaults {
   accommodation_type?: string
 }
 
+/** A cleared answer ('' from an emptied input or select) is saved as null, not as an empty
+ *  string the matcher and the listing would both read as an answer. */
+function orNull<T>(v: T | '' | undefined | null): T | null {
+  return v === '' || v === undefined ? null : v
+}
+
+/** Sidebar salary: "$65k–$80k", one figure when min equals max. */
+function salaryRange(min?: number, max?: number): string | undefined {
+  const fmt = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`)
+  if (min && max) return min === max ? fmt(min) : `${fmt(min)}–${fmt(max)}`
+  if (min) return `From ${fmt(min)}`
+  if (max) return `Up to ${fmt(max)}`
+  return undefined
+}
+
+/** First load: the wizard's own shape (title, steps, card), announced once. Same shape as the
+ *  onboarding wizard's (EmployerOnboarding.tsx). */
+function WizardSkeleton({ label }: { label: string }) {
+  return (
+    <div className="mx-auto max-w-2xl space-y-8">
+      <span role="status" aria-live="polite" className="sr-only">
+        {label}
+      </span>
+      <div aria-hidden="true" className="space-y-8">
+        <Shimmer className="rounded-8 h-8 w-1/2" />
+        <Shimmer className="h-8 w-full rounded-full" />
+        <div className="bg-surface border-border rounded-16 space-y-4 border p-6 shadow-sm">
+          <Shimmer className="rounded-8 h-6 w-1/2" />
+          <Shimmer className="rounded-12 h-12 w-full" />
+          <Shimmer className="rounded-12 h-12 w-full" />
+          <Shimmer className="rounded-12 h-12 w-3/4" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Step 8's "Post a job" links to /jobs/new, which is where the router already thinks it is
+ *  (the draft's /edit URL is a replaceState). Keying on the history entry starts a fresh
+ *  wizard instead of leaving the employer on the success screen. */
 export function PostJob() {
+  const location = useLocation()
+  return <PostJobWizard key={location.key} />
+}
+
+function PostJobWizard() {
   const { session } = useAuth()
   const navigate = useNavigate()
   const { id: urlJobId } = useParams<{ id: string }>()
@@ -106,7 +155,14 @@ export function PostJob() {
   // here treats an unknown as a known and misroutes the user.
   const [profileError, setProfileError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
+  // W5-post-job-09: an edit whose job fails to load, or is not this employer's, used to toast and
+  // then render an empty Basics form bound to that id, whose save updated zero rows silently.
+  const [jobLoadError, setJobLoadError] = useState<'failed' | 'missing' | null>(null)
   const [saving, setSaving] = useState(false)
+  // A ref, not state: two clicks in one frame both see `saving === false`, and each ran an
+  // insert, creating two drafts (same fix as the onboarding wizard, W3-employer-onboarding-06).
+  const inFlight = useRef(false)
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   const wizard = useWizard({ totalSteps: TOTAL_STEPS })
 
@@ -180,8 +236,13 @@ export function PostJob() {
           .single()
 
         if (jobError) {
-          toast.error('Could not load job draft')
-          reportError('post job: load draft', jobError)
+          // PGRST116 = no row: the id does not exist or belongs to another employer.
+          if (jobError.code === 'PGRST116') {
+            setJobLoadError('missing')
+          } else {
+            reportError('post job: load draft', jobError)
+            setJobLoadError('failed')
+          }
         } else if (job) {
           const acc = job.accommodation as JobPostingData['accommodation'] | null
           setJobData({
@@ -237,20 +298,57 @@ export function PostJob() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user?.id, reloadNonce])
 
-  async function handleStep1Complete(stepData: Partial<JobPostingData>) {
-    if (!session?.user) return
+  /** Runs one save with the double-submit guard and the expired-session check. Returns true
+   *  when the save went through. */
+  async function guardedSave(save: () => Promise<boolean>) {
+    if (inFlight.current) return
+    if (!session?.user) {
+      setSessionExpired(true)
+      return
+    }
+    inFlight.current = true
+    setSaving(true)
+    try {
+      if (await save()) {
+        setSessionExpired(false)
+        wizard.nextStep()
+      }
+    } finally {
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
 
+  /** False when the save failed; says why. */
+  function saveFailed(
+    error: { code?: string; message?: string } | null,
+    where: string,
+    msg: string,
+  ) {
+    if (!error) return false
+    if (isSessionExpiredError(error)) {
+      setSessionExpired(true)
+    } else {
+      toast.error(msg)
+      reportError(where, error)
+    }
+    return true
+  }
+
+  function handleStep1Complete(stepData: Partial<JobPostingData>) {
+    return guardedSave(() => saveStep1(stepData))
+  }
+
+  async function saveStep1(stepData: Partial<JobPostingData>): Promise<boolean> {
     const updatedData = { ...jobData, ...stepData }
     setJobData(updatedData)
-    setSaving(true)
 
     if (!jobId) {
       // First submission — INSERT new draft job
       // employer_id must be employer_profiles.id (UUID), not auth.users.id
       if (!employerProfile.id) {
         toast.error('Employer profile not loaded. Please refresh and try again.')
-        setSaving(false)
-        return
+        return false
       }
 
       const { data, error } = await supabase
@@ -269,17 +367,22 @@ export function PostJob() {
         .select('id')
         .single()
 
-      setSaving(false)
-
-      if (error || !data) {
-        toast.error('Failed to create job draft. Please try again.')
-        reportError('post job step 1: insert draft', error)
-        return
+      if (
+        saveFailed(
+          error,
+          'post job step 1: insert draft',
+          'Failed to create job draft. Please try again.',
+        )
+      ) {
+        return false
       }
+      if (!data) return false
 
       setJobId(data.id)
-      // Update URL without navigation so browser back works properly
-      window.history.replaceState(null, '', `/jobs/${data.id}/edit`)
+      // Update the URL without navigating: /jobs/new and /jobs/:id/edit are separate route
+      // entries, so navigate() would remount this wizard and refetch it mid-flow. A reload of
+      // the new URL resumes the draft through the edit load above.
+      window.history.replaceState(window.history.state, '', `/jobs/${data.id}/edit`)
     } else {
       // Editing existing draft — UPDATE step 1 fields
       const { error } = await supabase
@@ -294,24 +397,21 @@ export function PostJob() {
         })
         .eq('id', jobId)
 
-      setSaving(false)
-
-      if (error) {
-        toast.error('Failed to save. Please try again.')
-        reportError('post job step 1: update draft', error)
-        return
+      if (saveFailed(error, 'post job step 1: update draft', 'Failed to save. Please try again.')) {
+        return false
       }
     }
-
-    wizard.nextStep()
+    return true
   }
 
-  async function handleStepComplete(stepData: Partial<JobPostingData>, _stepIndex: number) {
-    if (!session?.user || !jobId) return
+  function handleStepComplete(stepData: Partial<JobPostingData>) {
+    if (!jobId) return
+    return guardedSave(() => saveStep(jobId, stepData))
+  }
 
+  async function saveStep(id: string, stepData: Partial<JobPostingData>): Promise<boolean> {
     const updatedData = { ...jobData, ...stepData }
     setJobData(updatedData)
-    setSaving(true)
 
     const { error } = await supabase
       .from('jobs')
@@ -321,59 +421,64 @@ export function PostJob() {
         herd_size_max: updatedData.herd_size_max ?? null,
         visa_sponsorship: updatedData.visa_sponsorship ?? false,
         couples_welcome: updatedData.couples_welcome ?? false,
-        accommodation: updatedData.accommodation ?? null,
+        // Accommodation off saves `{ available: false }` alone: the type and the four details
+        // were kept by the form while hidden and rode along onto a listing that has no housing.
+        accommodation: updatedData.accommodation
+          ? updatedData.accommodation.available
+            ? updatedData.accommodation
+            : { available: false }
+          : null,
         salary_min: updatedData.salary_min ?? null,
         salary_max: updatedData.salary_max ?? null,
         benefits: updatedData.benefits ?? null,
-        description_overview: updatedData.description_overview ?? null,
-        description_daytoday: updatedData.description_daytoday ?? null,
-        description_offer: updatedData.description_offer ?? null,
-        description_ideal: updatedData.description_ideal ?? null,
+        description_overview: orNull(updatedData.description_overview),
+        description_daytoday: orNull(updatedData.description_daytoday),
+        description_offer: orNull(updatedData.description_offer),
+        description_ideal: orNull(updatedData.description_ideal),
         // Phase 8 new fields:
-        breed: updatedData.breed ?? null,
-        milking_frequency: updatedData.milking_frequency ?? null,
-        calving_system: updatedData.calving_system ?? null,
+        breed: orNull(updatedData.breed),
+        milking_frequency: orNull(updatedData.milking_frequency),
+        calving_system: orNull(updatedData.calving_system),
         farm_area_ha: updatedData.farm_area_ha ?? null,
-        nearest_town: updatedData.nearest_town ?? null,
-        distance_from_town_km: updatedData.distance_from_town_km ?? null,
-        min_dairy_experience: updatedData.min_dairy_experience ?? null,
-        seniority_level: updatedData.seniority_level ?? null,
+        nearest_town: orNull(updatedData.nearest_town),
+        distance_from_town_km: orNull(updatedData.distance_from_town_km),
+        min_dairy_experience: orNull(updatedData.min_dairy_experience),
+        seniority_level: orNull(updatedData.seniority_level),
         qualifications: updatedData.qualifications ?? null,
         visa_requirements: updatedData.visa_requirements ?? null,
-        pay_frequency: updatedData.pay_frequency ?? null,
+        pay_frequency: orNull(updatedData.pay_frequency),
         on_call_allowance: updatedData.on_call_allowance ?? false,
         hours_min: updatedData.hours_min ?? null,
         hours_max: updatedData.hours_max ?? null,
-        weekend_roster: updatedData.weekend_roster ?? null,
+        weekend_roster: orNull(updatedData.weekend_roster),
       })
-      .eq('id', jobId)
+      .eq('id', id)
 
-    setSaving(false)
-
-    if (error) {
-      toast.error('Failed to save. Please try again.')
-      reportError('post job: save step', error)
-      return
-    }
-
-    wizard.nextStep()
+    return !saveFailed(error, 'post job: save step', 'Failed to save. Please try again.')
   }
 
-  function handlePreviewComplete() {
-    // Advance to payment step (Plan 05)
-    wizard.nextStep()
+  const currentStep = wizard.currentStep
+  // The title says where the employer is: posting, editing a listing they already have, or done.
+  const title =
+    currentStep === TOTAL_STEPS - 1
+      ? 'Your job is live'
+      : urlJobId
+        ? 'Edit your listing'
+        : 'Post a job'
+  usePageMeta(`${title} | TopFarms`)
+
+  function retry() {
+    setProfileError(false)
+    setJobLoadError(null)
+    // Back to the skeleton, so a retry never flashes an empty form before the refetch lands.
+    setLoading(true)
+    setReloadNonce((n) => n + 1)
   }
 
   if (profileError) {
     return (
       <DashboardLayout>
-        <ErrorState
-          message="We could not load your farm profile"
-          onRetry={() => {
-            setProfileError(false)
-            setReloadNonce((n) => n + 1)
-          }}
-        />
+        <ErrorState message="We could not load your farm profile" onRetry={retry} />
       </DashboardLayout>
     )
   }
@@ -381,29 +486,48 @@ export function PostJob() {
   if (loading) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your listing" className="min-h-[400px]" />
+        <WizardSkeleton label={urlJobId ? 'Loading your listing' : 'Loading'} />
       </DashboardLayout>
     )
   }
 
-  const currentStep = wizard.currentStep
+  if (jobLoadError === 'failed') {
+    return (
+      <DashboardLayout>
+        <ErrorState message="We could not load this listing" onRetry={retry} />
+      </DashboardLayout>
+    )
+  }
+
+  if (jobLoadError === 'missing') {
+    return (
+      <DashboardLayout>
+        <div className="mx-auto max-w-2xl space-y-4 py-12 text-center">
+          <h1 className="font-display text-brand-900 text-display-m font-black">
+            We could not find this listing
+          </h1>
+          <p className="text-text-muted text-sm">
+            It may have been removed, or it belongs to another account.
+          </p>
+          <Link to="/dashboard/employer" className={buttonClasses({ variant: 'primary' })}>
+            Back to dashboard
+          </Link>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
   // Show LivePreviewSidebar for steps 2-5 (currentStep 1-4)
   const showSidebar = currentStep >= 1 && currentStep <= 4
 
   return (
     <DashboardLayout>
       <div className={showSidebar ? 'mx-auto max-w-5xl space-y-8' : 'mx-auto max-w-2xl space-y-8'}>
-        {/* Header */}
-        <div>
-          <h1
-            className="font-display text-[20px] leading-7 font-medium"
-            style={{ color: 'var(--color-brand-900)' }}
-          >
-            Post a job
-          </h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            Complete all steps to publish your job listing
-          </p>
+        {/* Header. The save indicator sits beside the title, not above the step, so it
+            appearing never pushes the form down (as in the onboarding wizard). */}
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-display text-brand-900 text-display-m font-black">{title}</h1>
+          <Pending variant="inline" active={saving} label="Saving…" showLabel />
         </div>
 
         {/* Step indicator */}
@@ -416,16 +540,24 @@ export function PostJob() {
           }
         >
           <div className="bg-surface border-border rounded-16 border p-6 shadow-sm">
-            <Pending
-              variant="inline"
-              active={saving}
-              label="Saving"
-              showLabel
-              className={saving ? 'mb-4 flex' : 'flex'}
-            />
+            {sessionExpired && (
+              <div
+                role="alert"
+                className="bg-danger-bg text-danger-text-on-bg rounded-12 mb-6 px-4 py-3 text-sm"
+              >
+                Your session has expired, so this step was not saved. Your earlier steps are kept.{' '}
+                <Link
+                  to="/login"
+                  className="focus-visible:outline-brand font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  Sign in again
+                </Link>
+              </div>
+            )}
 
             {currentStep === 0 && (
               <JobStep1Basics
+                pending={saving}
                 onComplete={handleStep1Complete}
                 defaultValues={{
                   title: jobData.title,
@@ -440,7 +572,8 @@ export function PostJob() {
 
             {currentStep === 1 && (
               <JobStep2FarmDetails
-                onComplete={(data) => handleStepComplete(data, 1)}
+                pending={saving}
+                onComplete={(data) => handleStepComplete(data)}
                 onBack={() => wizard.prevStep()}
                 sector={jobData.sector}
                 defaultValues={{
@@ -469,6 +602,7 @@ export function PostJob() {
 
             {currentStep === 2 && jobId && (
               <JobStep3Skills
+                pending={saving}
                 jobId={jobId}
                 sector={jobData.sector ?? 'dairy'}
                 defaultValues={{
@@ -477,16 +611,15 @@ export function PostJob() {
                   qualifications: jobData.qualifications,
                   visa_requirements: jobData.visa_requirements,
                 }}
-                onComplete={(data) => {
-                  handleStepComplete(data as Partial<JobPostingData>, 2)
-                }}
+                onComplete={(data) => handleStepComplete(data as Partial<JobPostingData>)}
                 onBack={() => wizard.prevStep()}
               />
             )}
 
             {currentStep === 3 && (
               <JobStep4Compensation
-                onComplete={(data) => handleStepComplete(data, 3)}
+                pending={saving}
+                onComplete={(data) => handleStepComplete(data)}
                 onBack={() => wizard.prevStep()}
                 defaultValues={{
                   salary_min: jobData.salary_min,
@@ -503,7 +636,8 @@ export function PostJob() {
 
             {currentStep === 4 && (
               <JobStep5Description
-                onComplete={(data) => handleStepComplete(data, 4)}
+                pending={saving}
+                onComplete={(data) => handleStepComplete(data)}
                 onBack={() => wizard.prevStep()}
                 defaultValues={{
                   description_overview: jobData.description_overview,
@@ -517,7 +651,7 @@ export function PostJob() {
             {currentStep === 5 && jobId && (
               <JobStep6Preview
                 jobId={jobId}
-                onComplete={handlePreviewComplete}
+                onComplete={() => wizard.nextStep()}
                 onBack={() => wizard.prevStep()}
                 onGoToStep={(step) => wizard.goToStep(step)}
               />
@@ -544,12 +678,9 @@ export function PostJob() {
                         title: jobData.title,
                         farmName: employerProfile.farm_name ?? '',
                         location: jobData.region ?? '',
-                        salaryRange:
-                          jobData.salary_min && jobData.salary_max
-                            ? `$${(jobData.salary_min / 1000).toFixed(0)}k - $${(jobData.salary_max / 1000).toFixed(0)}k`
-                            : undefined,
+                        salaryRange: salaryRange(jobData.salary_min, jobData.salary_max),
                         tags: [
-                          ...(jobData.shed_type ?? []),
+                          ...(jobData.shed_type ?? []).map((s) => labelFrom(SHED_TYPES, s)),
                           ...(jobData.accommodation?.available ? ['Accommodation'] : []),
                         ].filter(Boolean),
                       }

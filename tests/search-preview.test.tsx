@@ -97,24 +97,24 @@ describe('LivePreviewSidebar', () => {
     expect(aside?.className).toContain('w-[320px]')
   })
 
-  it('renders Listing Preview heading', () => {
+  it('renders Listing preview heading', () => {
     render(<LivePreviewSidebar completenessPercent={65} />)
-    expect(screen.getByText('Listing Preview')).toBeInTheDocument()
+    expect(screen.getByText('Listing preview')).toBeInTheDocument()
   })
 
   it('renders completeness percentage as text', () => {
     render(<LivePreviewSidebar completenessPercent={65} />)
-    expect(screen.getByText('65%')).toBeInTheDocument()
+    expect(screen.getByText('65% complete')).toBeInTheDocument()
   })
 
-  it('renders Match Pool Estimate heading', () => {
+  it('renders Match pool estimate heading', () => {
     render(<LivePreviewSidebar completenessPercent={50} />)
-    expect(screen.getByText('Match Pool Estimate')).toBeInTheDocument()
+    expect(screen.getByText('Match pool estimate')).toBeInTheDocument()
   })
 
   it('renders fill-in prompt when no matchCriteria provided', () => {
     render(<LivePreviewSidebar completenessPercent={50} />)
-    expect(screen.getByText('Fill in fields to see estimates')).toBeInTheDocument()
+    expect(screen.getByText('Pick a region to see an estimate.')).toBeInTheDocument()
   })
 
   it('renders AI tip box with ai-bg background', () => {
@@ -124,7 +124,7 @@ describe('LivePreviewSidebar', () => {
     const tipText = screen.getByText(/accommodation details/)
     expect(tipText).toBeInTheDocument()
     // Check that the tip box parent has ai-bg
-    const tipBox = tipText.closest('[class*="bg-ai-bg"]')
+    const tipBox = tipText.closest('[class*="bg-surface-2"]')
     expect(tipBox).toBeInTheDocument()
   })
 
@@ -146,13 +146,13 @@ describe('LivePreviewSidebar', () => {
 
   it('renders placeholder when miniCard is not provided', () => {
     render(<LivePreviewSidebar completenessPercent={20} />)
-    expect(screen.getByText('Complete fields to see preview')).toBeInTheDocument()
+    expect(screen.getByText('Add a job title to see the card.')).toBeInTheDocument()
   })
 
   it('renders sticky positioning class', () => {
     const { container } = render(<LivePreviewSidebar completenessPercent={50} />)
     const aside = container.querySelector('aside')
     expect(aside?.className).toContain('sticky')
-    expect(aside?.className).toContain('top-6')
+    expect(aside?.className).toContain('top-20')
   })
 })

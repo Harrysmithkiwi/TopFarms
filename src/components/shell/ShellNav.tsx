@@ -148,7 +148,7 @@ export function ShellNav() {
                       }}
                       className="text-danger-text-on-bg hover:bg-surface-2 w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-colors"
                     >
-                      Sign Out
+                      Sign out
                     </button>
                   </div>
                 </>

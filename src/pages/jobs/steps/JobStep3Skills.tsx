@@ -29,9 +29,21 @@ interface Step3Props {
   onComplete: (data: Record<string, unknown>) => void
   onBack?: () => void
   defaultValues?: Step3DefaultValues
+  /** The parent's save is in flight. */
+  pending?: boolean
 }
 
-export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Step3Props) {
+export function JobStep3Skills({
+  jobId,
+  sector,
+  onComplete,
+  onBack,
+  defaultValues,
+  pending,
+}: Step3Props) {
+  // W5-post-job-steps-05: "Minimum dairy experience" is a dairy question. Same rule as step 2:
+  // only a positively non-dairy sector hides it, and a hidden answer is cleared on save.
+  const showsDairyFields = !sector || sector === 'dairy' || sector === 'mixed'
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([])
   const [saving, setSaving] = useState(false)
   const [minExperience, setMinExperience] = useState(defaultValues?.min_dairy_experience ?? '')
@@ -85,8 +97,9 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     // Refuse to save on a failed prefill: selectedSkills would be empty and the
-    // delete-then-insert below would destroy the job's real skills.
-    if (prefillError) return
+    // delete-then-insert below would destroy the job's real skills. `saving` also stops a
+    // second click from running a second delete-then-insert over the first.
+    if (prefillError || saving || pending) return
     setSaving(true)
 
     try {
@@ -125,7 +138,7 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
       }
 
       onComplete({
-        min_dairy_experience: minExperience || undefined,
+        min_dairy_experience: (showsDairyFields && minExperience) || undefined,
         seniority_level: seniority || undefined,
         qualifications: qualifications.length > 0 ? qualifications : undefined,
         visa_requirements: visaRequirements.length > 0 ? visaRequirements : undefined,
@@ -155,11 +168,9 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Required skills
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-          Select skills and whether they are required or preferred for this role
+        <h2 className="text-text text-lg font-bold">Skills</h2>
+        <p className="text-text-muted mt-1 text-sm">
+          Choose the skills this role needs, and mark each one required or preferred
         </p>
       </div>
 
@@ -169,14 +180,15 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
         requirementMode={true}
       />
 
-      {/* Minimum dairy experience */}
-      <Select
-        label="Minimum dairy experience"
-        placeholder="Select minimum experience"
-        options={MIN_DAIRY_EXPERIENCE_OPTIONS}
-        value={minExperience}
-        onValueChange={setMinExperience}
-      />
+      {showsDairyFields && (
+        <Select
+          label="Minimum dairy experience"
+          placeholder="Select minimum experience"
+          options={MIN_DAIRY_EXPERIENCE_OPTIONS}
+          value={minExperience}
+          onValueChange={setMinExperience}
+        />
+      )}
 
       {/* Seniority level */}
       <Select
@@ -218,9 +230,9 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
           variant="primary"
           size="md"
           className={onBack ? '' : 'ml-auto'}
-          disabled={saving}
+          pending={saving || pending}
         >
-          {saving ? 'Saving...' : 'Save & Continue'}
+          Save &amp; continue
         </Button>
       </div>
     </form>

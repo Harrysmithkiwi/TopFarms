@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Pending } from '@/components/ui/Pending'
+import { ErrorState } from '@/components/ui/ErrorState'
 import { supabase } from '@/lib/supabase'
+import { reportError } from '@/lib/observability'
 
 interface MiniCardData {
   title: string
@@ -28,11 +30,11 @@ interface LivePreviewSidebarProps {
 function CompletenessMeter({ percent }: { percent: number }) {
   return (
     <div className="px-4 pt-4 pb-3">
-      <h3 className="text-text-subtle text-[13px] font-semibold tracking-wide uppercase">
-        Listing Preview
-      </h3>
-      <div className="mt-2 flex items-center justify-between">
-        <span className="font-body text-brand-hover text-[13px]">{percent}%</span>
+      <div className="flex items-center justify-between">
+        <h3 className="font-body text-text text-sm font-bold">Listing preview</h3>
+        <span className="font-body text-brand text-sm font-medium tabular-nums">
+          {percent}% complete
+        </span>
       </div>
       <ProgressBar progress={percent} className="mt-2" />
     </div>
@@ -42,9 +44,9 @@ function CompletenessMeter({ percent }: { percent: number }) {
 function MiniJobCard({ title, farmName, location, salaryRange, tags }: MiniCardData) {
   return (
     <div className="px-4 py-3">
-      <p className="font-body text-text text-[16px] font-semibold">{title}</p>
-      <p className="text-text-muted font-body mt-1 text-[13px]">{farmName}</p>
-      <p className="text-text-subtle font-body mt-0.5 text-[13px]">
+      <p className="font-body text-text text-[17px] leading-[23px] font-bold">{title}</p>
+      <p className="text-text-muted font-body mt-1 text-sm">{farmName}</p>
+      <p className="text-text-muted font-body mt-0.5 text-sm">
         {location}
         {salaryRange && ` \u00B7 ${salaryRange}`}
       </p>
@@ -53,7 +55,7 @@ function MiniJobCard({ title, farmName, location, salaryRange, tags }: MiniCardD
           {tags.map((tag) => (
             <span
               key={tag}
-              className="bg-surface-2 text-text font-body rounded-full px-2 py-0.5 text-[13px]"
+              className="bg-surface-2 text-text-muted font-body text-micro rounded-full px-2 py-0.5 font-medium"
             >
               {tag}
             </span>
@@ -67,9 +69,7 @@ function MiniJobCard({ title, farmName, location, salaryRange, tags }: MiniCardD
 function MiniCardPlaceholder() {
   return (
     <div className="px-4 py-3">
-      <p className="text-text-subtle font-body text-[13px] italic">
-        Complete fields to see preview
-      </p>
+      <p className="text-text-muted font-body text-sm">Add a job title to see the card.</p>
     </div>
   )
 }
@@ -82,9 +82,12 @@ interface EstimateData {
 
 type EstimateState = 'idle' | 'loading' | 'done' | 'error'
 
+const seekers = (n: number) => `${n} ${n === 1 ? 'seeker' : 'seekers'}`
+
 function MatchPoolEstimate({ criteria }: { criteria?: MatchCriteria }) {
   const [estimate, setEstimate] = useState<EstimateData | null>(null)
   const [state, setState] = useState<EstimateState>('idle')
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -98,11 +101,13 @@ function MatchPoolEstimate({ criteria }: { criteria?: MatchCriteria }) {
         setEstimate(data as EstimateData)
         setState('done')
       } else {
+        if (error) reportError('live preview: estimate match pool', error)
         setState('error')
       }
     }, 500)
     return () => clearTimeout(timer)
-  }, [criteria?.region, criteria?.shedTypes?.join(','), criteria?.hasAccommodation])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shedTypes is compared by value
+  }, [criteria?.region, criteria?.shedTypes?.join(','), criteria?.hasAccommodation, reloadNonce])
 
   const noMatches =
     estimate &&
@@ -112,47 +117,50 @@ function MatchPoolEstimate({ criteria }: { criteria?: MatchCriteria }) {
 
   return (
     <div className="px-4 py-3">
-      <h3 className="text-text-subtle pb-2 text-[13px] font-semibold tracking-wide uppercase">
-        Match Pool Estimate
-      </h3>
-      {state === 'loading' ? (
+      <h3 className="font-body text-text pb-2 text-sm font-bold">Match pool estimate</h3>
+      {/* An RPC failure used to fall through to the "fill in fields" copy (the F-25 pattern):
+          an unknown read as a known. */}
+      {state === 'error' ? (
+        <ErrorState
+          compact
+          message="We could not estimate the match pool"
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
+      ) : state === 'loading' ? (
         <Pending variant="inline" label="Calculating…" showLabel />
       ) : estimate ? (
         <>
           <ul className="space-y-1">
-            <li className="text-text font-body text-[14px]">
-              {estimate.seekers_in_region} seekers in region
+            <li className="text-text font-body text-sm tabular-nums">
+              {seekers(estimate.seekers_in_region)} in the region
             </li>
-            <li className="text-text font-body text-[14px]">
+            <li className="text-text font-body text-sm tabular-nums">
               {estimate.seekers_with_shed} with shed experience
             </li>
-            <li className="text-text font-body text-[14px]">
+            <li className="text-text font-body text-sm tabular-nums">
               {estimate.seekers_active} actively looking
             </li>
           </ul>
           {noMatches && (
-            <p className="text-text-muted font-body mt-2 text-[13px] italic">
-              Post your listing to attract seekers in this area
+            <p className="text-text-muted font-body mt-2 text-sm">
+              No seekers match yet. Publishing puts the listing in front of new sign-ups.
             </p>
           )}
         </>
       ) : (
-        <p className="text-text-subtle font-body text-[13px] italic">
-          Fill in fields to see estimates
-        </p>
+        <p className="text-text-muted font-body text-sm">Pick a region to see an estimate.</p>
       )}
     </div>
   )
 }
 
-function AITipBox() {
+// A static tip, not AI output, so it no longer wears the purple `ai` semantic.
+function TipBox() {
   return (
     <div className="p-4">
-      <div className="bg-ai-bg rounded-8 p-3">
-        <p className="text-text font-body text-[13px]">
-          Tip: accommodation details are one of the first things seekers look for
-        </p>
-      </div>
+      <p className="bg-surface-2 text-text-muted font-body rounded-8 p-3 text-sm">
+        Tip: accommodation details are one of the first things seekers look for.
+      </p>
     </div>
   )
 }
@@ -172,8 +180,10 @@ export function LivePreviewSidebar({
 }: LivePreviewSidebarProps) {
   return (
     <aside
+      aria-label="Listing preview"
       className={cn(
-        'bg-surface border-border sticky top-6 w-[320px] overflow-hidden rounded-12 border',
+        // top-20 clears the 56px sticky nav; top-6 slid the sidebar under it on scroll.
+        'bg-surface border-border rounded-12 sticky top-20 w-[320px] overflow-hidden border',
         className,
       )}
     >
@@ -189,7 +199,7 @@ export function LivePreviewSidebar({
 
       <div className="border-border border-t" />
 
-      <AITipBox />
+      <TipBox />
     </aside>
   )
 }

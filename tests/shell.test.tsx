@@ -103,12 +103,12 @@ describe('ShellNav states', () => {
     expect(screen.getByText('Dashboard')).toHaveAttribute('href', '/dashboard/employer')
   })
 
-  it('avatar menu opens and Sign Out calls signOut', async () => {
+  it('avatar menu opens and Sign out calls signOut', async () => {
     authState.session = { user: { email: 'farm@example.com' } }
     authState.role = 'employer'
     renderShell(<ShellNav />)
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }))
-    await userEvent.click(screen.getByText('Sign Out'))
+    await userEvent.click(screen.getByText('Sign out'))
     expect(authState.signOut).toHaveBeenCalledOnce()
   })
 })

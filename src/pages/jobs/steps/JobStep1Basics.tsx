@@ -30,6 +30,8 @@ type FormData = z.infer<typeof schema>
 interface Step1Props {
   onComplete: (data: FormData) => void
   defaultValues?: Partial<FormData>
+  /** The parent's save is in flight. */
+  pending?: boolean
 }
 
 // Shared with the seeker lane via lib/constants — see ROLE_TYPES there for why.
@@ -45,7 +47,7 @@ const CONTRACT_TYPE_OPTIONS = [
 // writes the column compute_match_score compares by exact string equality. Two copies is how
 // the Manawatū macron diverged in the first place.
 
-export function JobStep1Basics({ onComplete, defaultValues }: Step1Props) {
+export function JobStep1Basics({ onComplete, defaultValues, pending }: Step1Props) {
   const {
     register,
     handleSubmit,
@@ -63,137 +65,107 @@ export function JobStep1Basics({ onComplete, defaultValues }: Step1Props) {
     },
   })
 
+  // W5-post-job-01/02/04: the step used to sit as a cream panel beside a dark "Why TopFarms?"
+  // stat block, inset inside the wizard's white card (card in card in card, heading order
+  // h1 → h3 → h2). It is now a plain form like the other seven steps; the one honest line from
+  // the panel is the step's description.
   return (
-    <div className="grid min-h-[400px] grid-cols-1 md:grid-cols-[280px_1fr]">
-      {/* Left panel — soil background with stats */}
-      <div
-        className="hidden flex-col justify-center rounded-l-16 p-6 md:flex"
-        style={{ backgroundColor: 'var(--color-brand-900)' }}
-      >
-        {/* Honest value points — replaced fabricated 85%/500+/92% stats (TF-003 truth pass). */}
-        {/* text-lg is 18px — under the display floor. Not in the audit's list of five;
-            found by re-listing every font-display site WITH its size before the flip. */}
-        <h3 className="font-body mb-4 text-lg font-semibold text-white">Why TopFarms?</h3>
-        <div className="space-y-4">
-          <div>
-            <p className="text-2xl font-semibold text-white">Free</p>
-            <p className="font-body text-[13px] text-white/70">listing this job costs nothing</p>
-          </div>
-          <div>
-            <p className="text-2xl font-semibold text-white">Matched</p>
-            <p className="font-body text-[13px] text-white/70">
-              candidates scored against your requirements
-            </p>
-          </div>
-          <div>
-            <p className="text-2xl font-semibold text-white">30 days</p>
-            <p className="font-body text-[13px] text-white/70">every listing runs a full month</p>
-          </div>
-        </div>
+    <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
+      <div>
+        <h2 className="text-text text-lg font-bold">Job basics</h2>
+        <p className="text-text-muted mt-1 text-sm">
+          Listing is free and runs for 30 days. Start with the essentials.
+        </p>
       </div>
 
-      {/* Right panel — cream form */}
-      <div className="p-6" style={{ backgroundColor: 'var(--color-bg)' }}>
-        <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
-          <div>
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-              Job basics
-            </h2>
-            <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-              Start with the essential details about this role
-            </p>
-          </div>
+      <div className="space-y-4">
+        <Input
+          label="Job title"
+          required
+          placeholder="e.g. Dairy farm manager"
+          error={errors.title?.message}
+          {...register('title')}
+        />
 
-          <div className="space-y-4">
-            <Input
-              label="Job title"
+        {/* Sector select */}
+        <Controller
+          control={control}
+          name="sector"
+          render={({ field }) => (
+            <Select
+              label="Sector"
               required
-              placeholder="e.g. Farm Manager — Dairy"
-              error={errors.title?.message}
-              {...register('title')}
+              placeholder="Select a sector"
+              options={FARM_TYPE_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+              error={errors.sector?.message}
             />
+          )}
+        />
 
-            {/* Sector select */}
-            <Controller
-              control={control}
-              name="sector"
-              render={({ field }) => (
-                <Select
-                  label="Sector"
-                  required
-                  placeholder="Select a sector"
-                  options={FARM_TYPE_OPTIONS}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={errors.sector?.message}
-                />
-              )}
+        <Controller
+          control={control}
+          name="role_type"
+          render={({ field }) => (
+            <Select
+              label="Role type"
+              required
+              placeholder="Select a role type"
+              options={ROLE_TYPE_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+              error={errors.role_type?.message}
             />
+          )}
+        />
 
-            <Controller
-              control={control}
-              name="role_type"
-              render={({ field }) => (
-                <Select
-                  label="Role type"
-                  required
-                  placeholder="Select a role type"
-                  options={ROLE_TYPE_OPTIONS}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={errors.role_type?.message}
-                />
-              )}
+        <Controller
+          control={control}
+          name="contract_type"
+          render={({ field }) => (
+            <Select
+              label="Contract type"
+              required
+              placeholder="Select contract type"
+              options={CONTRACT_TYPE_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+              error={errors.contract_type?.message}
             />
+          )}
+        />
 
-            <Controller
-              control={control}
-              name="contract_type"
-              render={({ field }) => (
-                <Select
-                  label="Contract type"
-                  required
-                  placeholder="Select contract type"
-                  options={CONTRACT_TYPE_OPTIONS}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={errors.contract_type?.message}
-                />
-              )}
+        <Input
+          label="Start date"
+          type="date"
+          min={new Date().toLocaleDateString('en-CA')}
+          error={errors.start_date?.message}
+          {...register('start_date')}
+        />
+
+        <Controller
+          control={control}
+          name="region"
+          render={({ field }) => (
+            <Select
+              label="Region"
+              required
+              placeholder="Select a region"
+              options={NZ_REGIONS.map((r) => ({ value: r, label: r }))}
+              value={field.value}
+              onValueChange={field.onChange}
+              error={errors.region?.message}
             />
-
-            <Input
-              label="Start date"
-              type="date"
-              min={new Date().toLocaleDateString('en-CA')}
-              error={errors.start_date?.message}
-              {...register('start_date')}
-            />
-
-            <Controller
-              control={control}
-              name="region"
-              render={({ field }) => (
-                <Select
-                  label="Region"
-                  required
-                  placeholder="Select a region"
-                  options={NZ_REGIONS.map((r) => ({ value: r, label: r }))}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={errors.region?.message}
-                />
-              )}
-            />
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <Button type="submit" variant="primary" size="md">
-              Save &amp; Continue
-            </Button>
-          </div>
-        </form>
+          )}
+        />
       </div>
-    </div>
+
+      <div className="flex justify-end pt-2">
+        <Button type="submit" variant="primary" size="md" pending={pending}>
+          Save &amp; continue
+        </Button>
+      </div>
+    </form>
   )
 }

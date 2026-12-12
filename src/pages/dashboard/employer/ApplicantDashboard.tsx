@@ -5,6 +5,9 @@ import { toast } from 'sonner'
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
 import { Sheet } from '@/components/ui/Dialog'
 import { cn } from '@/lib/utils'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ApplicantPanel } from '@/components/ui/ApplicantPanel'
 import { ApplicantDashboardSidebar } from '@/components/ui/ApplicantDashboardSidebar'
@@ -18,6 +21,7 @@ import type { ApplicationStatus, MatchScore, SeekerContact } from '@/types/domai
 import {
   APPLICATION_STATUS_LABELS,
   PLACEMENT_FEE_TIERS,
+  VALID_TRANSITIONS,
   calculatePlacementFee,
 } from '@/types/domain'
 
@@ -73,14 +77,33 @@ function buildSeekerLabel(app: Applicant): string {
     .join(' - ')
 }
 
+// W5-applicants-10: every field quoted, quotes doubled, and a leading = + - @ (or
+// tab/CR) defused with an apostrophe so a spreadsheet reads text, not a formula.
+function csvField(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'match', label: 'Match score' },
+]
+
+// Toolbar toggles (status chips, list/grid): 44px targets, the selected state is the
+// brand-50 tint with a brand edge, and aria-pressed says which one is on.
+const TOGGLE =
+  'font-body min-h-11 border text-label font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+const TOGGLE_ON = 'bg-brand-50 border-brand text-brand-900'
+const TOGGLE_OFF = 'bg-surface border-border text-text-muted hover:border-border-strong'
+
 function SkeletonRow() {
   return (
     <div
-      className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4"
+      className="bg-surface border-border rounded-12 animate-pulse border-[1.5px] p-4"
       aria-hidden="true"
     >
       <div className="flex items-center gap-4">
-        <div className="bg-surface-2 h-4 flex-1 rounded-8" />
+        <div className="bg-surface-2 rounded-8 h-4 flex-1" />
         <div className="bg-surface-2 h-9 w-9 rounded-full" />
         <div className="bg-surface-2 h-5 w-20 rounded-full" />
       </div>
@@ -108,6 +131,12 @@ export function ApplicantDashboard() {
   // Phase 5.6: failed is not empty. Without this the render below cannot tell
   // "nobody applied" from "we could not find out", and shows the former.
   const [loadError, setLoadError] = useState(false)
+  // W5-applicants-11: the list loaded but scores, skills or contacts did not. Not an
+  // empty state and not a page failure: a compact notice with a retry.
+  const [detailsFailed, setDetailsFailed] = useState(false)
+  // W5-applicants-07: no profile, no such job, or not this employer's job. Rendered in
+  // place (DESIGN §5 Unauthorised), never a redirect.
+  const [denied, setDenied] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
 
   // Employer jobs for sidebar listing selector
@@ -128,9 +157,12 @@ export function ApplicantDashboard() {
   // AI summaries cache
   const [aiSummaries, setAiSummaries] = useState<Map<string, string>>(new Map())
 
-  // Placement fee modal state
-  const [pendingShortlistApp, setPendingShortlistApp] = useState<Applicant | null>(null)
-  const [showPlacementFeeModal, setShowPlacementFeeModal] = useState(false)
+  // Placement fee modal state. A queue, not a single slot (W5-applicants-06): bulk
+  // Shortlist used to open the modal once per id in a loop, so only the last one
+  // stayed pending and the rest were silently dropped. Each candidate is its own fee,
+  // so each gets its own confirm; the head of the queue is the one on screen.
+  const [shortlistQueue, setShortlistQueue] = useState<Applicant[]>([])
+  const pendingShortlistApp = shortlistQueue[0] ?? null
   const [contactsMap, setContactsMap] = useState<Map<string, SeekerContact>>(new Map())
 
   // Hire confirmation modal state
@@ -139,7 +171,12 @@ export function ApplicantDashboard() {
 
   useEffect(() => {
     async function loadData() {
+      // Back to loading on every run (retry, listing switch), so a retry never
+      // flashes the empty state and a switch never shows the last listing's people.
+      setLoading(true)
       setLoadError(false)
+      setDetailsFailed(false)
+      setDenied(false)
       if (!session?.user || !activeJobId) {
         setLoading(false)
         return
@@ -162,7 +199,8 @@ export function ApplicantDashboard() {
         return
       }
       if (!empProfile) {
-        navigate('/dashboard/employer')
+        setDenied(true)
+        setLoading(false)
         return
       }
 
@@ -182,13 +220,9 @@ export function ApplicantDashboard() {
         setLoading(false)
         return
       }
-      if (!jobData) {
-        navigate('/dashboard/employer')
-        return
-      }
-
-      if (jobData.employer_id !== empProfile.id) {
-        navigate('/dashboard/employer')
+      if (!jobData || jobData.employer_id !== empProfile.id) {
+        setDenied(true)
+        setLoading(false)
         return
       }
 
@@ -243,10 +277,15 @@ export function ApplicantDashboard() {
       const skillsMap = new Map<string, Omit<SeekerSkill, 'seeker_id'>[]>()
 
       if (seekerIds.length > 0) {
-        const { data: skillsData } = await supabase
+        const { data: skillsData, error: skillsError } = await supabase
           .from('seeker_skills')
           .select('skill_id, seeker_id, proficiency, skills(name, category)')
           .in('seeker_id', seekerIds)
+
+        if (skillsError) {
+          reportError('applicant dashboard: load skills', skillsError)
+          setDetailsFailed(true)
+        }
 
         if (skillsData) {
           for (const row of skillsData as unknown as SeekerSkill[]) {
@@ -275,11 +314,16 @@ export function ApplicantDashboard() {
 
       if (seekerIds.length > 0) {
         // Load all pre-computed scores for this job in one query
-        const { data: scoreRows } = await supabase
+        const { data: scoreRows, error: scoreError } = await supabase
           .from('match_scores')
           .select('seeker_id, total_score, breakdown, explanation')
           .eq('job_id', activeJobId)
           .in('seeker_id', seekerIds)
+
+        if (scoreError) {
+          reportError('applicant dashboard: load match scores', scoreError)
+          setDetailsFailed(true)
+        }
 
         if (scoreRows) {
           for (const row of scoreRows) {
@@ -300,12 +344,26 @@ export function ApplicantDashboard() {
       // contradicted the "matched, not sorted" framing.
       setApplicants(appsWithSkills)
 
-      // Build employer jobs list with applicant counts
+      // Build employer jobs list with applicant counts. Every other listing used to
+      // read "(0)" whatever its real count; one query over job_id gives the truth.
+      const otherJobIds = (jobsList ?? []).map((j) => j.id).filter((id) => id !== activeJobId)
+      const counts = new Map<string, number>()
+      if (otherJobIds.length > 0) {
+        const { data: countRows, error: countError } = await supabase
+          .from('applications')
+          .select('job_id')
+          .in('job_id', otherJobIds)
+        if (countError) {
+          reportError('applicant dashboard: count other listings', countError)
+        } else {
+          for (const r of countRows ?? []) counts.set(r.job_id, (counts.get(r.job_id) ?? 0) + 1)
+        }
+      }
       setEmployerJobs(
         (jobsList ?? []).map((j) => ({
           id: j.id,
           title: j.title,
-          applicant_count: j.id === activeJobId ? appsWithSkills.length : 0,
+          applicant_count: j.id === activeJobId ? appsWithSkills.length : (counts.get(j.id) ?? 0),
         })),
       )
 
@@ -317,10 +375,16 @@ export function ApplicantDashboard() {
         .filter((id): id is string => !!id)
 
       if (acknowledgedSeekerUserIds.length > 0) {
-        const { data: contactRows } = await supabase
+        const { data: contactRows, error: contactsError } = await supabase
           .from('seeker_contacts')
           .select('user_id, phone, email')
           .in('user_id', acknowledgedSeekerUserIds)
+
+        // A failure here showed a paid-for shortlist as "unlock when you shortlist".
+        if (contactsError) {
+          reportError('applicant dashboard: load contacts', contactsError)
+          setDetailsFailed(true)
+        }
 
         if (contactRows) {
           const cMap = new Map<string, SeekerContact>()
@@ -354,8 +418,7 @@ export function ApplicantDashboard() {
     if (newStatus === 'shortlisted') {
       const applicant = applicants.find((a) => a.id === applicationId)
       if (applicant) {
-        setPendingShortlistApp(applicant)
-        setShowPlacementFeeModal(true)
+        setShortlistQueue([applicant])
         return // Block until modal confirmed
       }
     }
@@ -442,8 +505,51 @@ export function ApplicantDashboard() {
     }
 
     toast.success('Contact details released')
-    setShowPlacementFeeModal(false)
-    setPendingShortlistApp(null)
+    // Next candidate in a bulk shortlist, if any; the modal remounts on its key.
+    setShortlistQueue((q) => q.slice(1))
+  }
+
+  function handleBulkShortlist() {
+    // Only people the state machine lets reach shortlisted. Without this, bulk
+    // re-opened the fee for someone already shortlisted, declined or hired.
+    const eligible = applicants.filter(
+      (a) => selectedIds.has(a.id) && VALID_TRANSITIONS[a.status].includes('shortlisted'),
+    )
+    const skipped = selectedIds.size - eligible.length
+    if (eligible.length === 0) {
+      toast.info('None of the selected applicants can be shortlisted from their current stage')
+      return
+    }
+    if (skipped > 0) {
+      toast.info(
+        `${skipped} selected ${skipped === 1 ? 'applicant is' : 'applicants are'} past shortlisting and ${skipped === 1 ? 'was' : 'were'} skipped`,
+      )
+    }
+    setShortlistQueue(eligible)
+    setSelectedIds(new Set())
+  }
+
+  function handleExport() {
+    const selected = applicants.filter((a) => selectedIds.has(a.id))
+    const csv = [['Name', 'Region', 'Experience', 'Status']]
+      .concat(
+        selected.map((a) => [
+          buildSeekerLabel(a),
+          a.seeker_profiles?.region ?? '',
+          String(a.seeker_profiles?.years_experience ?? ''),
+          APPLICATION_STATUS_LABELS[a.status],
+        ]),
+      )
+      .map((row) => row.map(csvField).join(','))
+      .join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'applicants.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+    toast.success('Exported selected applicants')
   }
 
   async function handleHireConfirm(rating: number | null) {
@@ -524,39 +630,67 @@ export function ApplicantDashboard() {
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     })
 
+  // W5-applicants-07: in place, inside the portal shell, one way out. Same words for
+  // "no such listing" and "not yours": the second must not confirm the first exists.
+  if (denied) {
+    return (
+      <DashboardLayout>
+        <div className="flex max-w-md flex-col gap-4">
+          <div role="alert" className="border-danger bg-danger-bg rounded-12 border-[1.5px] p-4">
+            <h1 className="font-body text-danger-text-on-bg text-[17px] font-bold">
+              We couldn't open this listing
+            </h1>
+            <p className="font-body text-text-muted mt-1 text-[15px]">
+              It isn't one of your listings, or it no longer exists.
+            </p>
+          </div>
+          <Link
+            to="/dashboard/employer"
+            className={buttonClasses({ variant: 'primary', size: 'md', className: 'self-start' })}
+          >
+            Back to your dashboard
+          </Link>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
   return (
-    <DashboardLayout hideSidebar>
+    // The portal sidebar shows here like every other employer page. The listing rail
+    // moves to lg (1024+) so it never squeezes the list: at md the portal rail (240) +
+    // this rail (260) left ~196px for applicants. Below lg it lives in the sheet.
+    <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
         <div>
           <Link
             to="/dashboard/employer"
-            className="font-body text-text-muted hover:text-text mb-3 flex items-center gap-1.5 text-sm transition-colors"
+            className="font-body text-text-muted hover:text-text focus-visible:outline-brand rounded-8 mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Dashboard
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to dashboard
           </Link>
-          <div className="flex items-center gap-3">
-            <h1
-              className="font-display text-[36px] leading-[44px] font-medium"
-              style={{ color: 'var(--color-brand-900)' }}
-            >
+          {/* W5-applicants-09: the display recipe, and it wraps — a 100-character
+              listing title used to push the count off the line at 390. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="font-display text-display-m text-brand-900 min-w-0 font-black break-words">
               {jobTitle ? `Applicants for ${jobTitle}` : 'Applicants'}
             </h1>
             {!loading && applicants.length > 0 && (
-              <span
-                className="font-body rounded-full px-2.5 py-1 text-[12px] font-semibold"
-                style={{ backgroundColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}
-              >
+              <span className="font-body bg-surface-2 text-text-muted text-label rounded-full px-2.5 py-1 font-medium">
                 {applicants.length}
+                <span className="sr-only">
+                  {' '}
+                  {applicants.length === 1 ? 'applicant' : 'applicants'}
+                </span>
               </span>
             )}
           </div>
         </div>
 
-        {/* Mobile: listing selector + stats live in a side sheet (Phase 4.2,
+        {/* Below lg: listing selector + stats live in a side sheet (Phase 4.2,
             same pattern as JobSearch's FilterSidebar drawer) */}
-        <div className="mb-4 md:hidden">
+        <div className="lg:hidden">
           <Sheet
             open={sidebarSheetOpen}
             onOpenChange={setSidebarSheetOpen}
@@ -564,9 +698,9 @@ export function ApplicantDashboard() {
             trigger={
               <button
                 type="button"
-                className="border-border bg-surface font-body text-text-muted hover:border-border-strong flex min-h-11 items-center gap-2 rounded-8 border px-3 py-2 text-[13px] transition-colors"
+                className="border-border bg-surface font-body text-text-muted hover:border-border-strong focus-visible:outline-brand rounded-8 text-label flex min-h-11 items-center gap-2 border px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                 Listing &amp; stats
               </button>
             }
@@ -587,11 +721,11 @@ export function ApplicantDashboard() {
           </Sheet>
         </div>
 
-        {/* Main layout: sidebar + content */}
+        {/* Main layout: rail + content */}
         <div className="flex gap-6">
-          {/* 260px sidebar — desktop only; mobile uses the sheet above */}
+          {/* 260px rail, lg and up; below lg it is the sheet above */}
           <ApplicantDashboardSidebar
-            className="hidden md:block"
+            className="hidden lg:block"
             farmName={farmName}
             jobs={employerJobs}
             selectedJobId={activeJobId}
@@ -603,28 +737,28 @@ export function ApplicantDashboard() {
           <div className="min-w-0 flex-1 space-y-4">
             {/* Filter toolbar */}
             <div className="flex flex-wrap items-center gap-3">
-              {/* Search input */}
-              <input
-                type="text"
-                aria-label="Search applicants"
-                placeholder="Search applicants..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="border-border font-body text-text bg-surface focus:border-brand w-48 rounded-8 border px-3 py-1.5 text-[13px]"
-              />
+              <div className="w-full sm:w-60">
+                <Input
+                  type="text"
+                  aria-label="Search applicants"
+                  placeholder="Search applicants…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
 
-              {/* Status filter chips — use STATUS_LABELS for display text */}
+              {/* Status filter chips. flex-wrap: five chips do not fit 342px at 390. */}
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(STATUS_LABELS).map(([status, label]) => (
                   <button
                     key={status}
                     type="button"
+                    aria-pressed={statusFilter === status}
                     onClick={() => setStatusFilter(status)}
                     className={cn(
-                      'font-body rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors',
-                      statusFilter === status
-                        ? 'bg-brand/10 border-brand text-success-text-on-bg'
-                        : 'bg-surface border-border text-text-muted hover:border-border-strong',
+                      TOGGLE,
+                      'rounded-full px-4',
+                      statusFilter === status ? TOGGLE_ON : TOGGLE_OFF,
                     )}
                   >
                     {label}
@@ -635,45 +769,32 @@ export function ApplicantDashboard() {
               {/* Spacer */}
               <div className="flex-1" />
 
-              {/* Sort dropdown */}
-              <select
-                aria-label="Sort applicants"
+              <Select
+                ariaLabel="Sort applicants"
+                options={SORT_OPTIONS}
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'newest' | 'match')}
-                className="border-border font-body text-text bg-surface focus:border-brand cursor-pointer rounded-8 border px-2 py-1.5 text-[12px]"
-              >
-                <option value="newest">Newest first</option>
-                <option value="match">Match score</option>
-              </select>
+                onValueChange={(v) => setSortBy(v as 'newest' | 'match')}
+                className="w-auto min-w-40"
+              />
 
               {/* View toggle (list/grid) */}
-              <div className="border-border flex overflow-hidden rounded-8 border">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  className={cn(
-                    'px-2 py-1.5 text-[12px]',
-                    viewMode === 'list'
-                      ? 'bg-brand/10 text-success-text-on-bg'
-                      : 'bg-surface text-text-muted hover:bg-bg',
-                  )}
-                  aria-label="List view"
-                >
-                  List
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={cn(
-                    'border-border border-l px-2 py-1.5 text-[12px]',
-                    viewMode === 'grid'
-                      ? 'bg-brand/10 text-success-text-on-bg'
-                      : 'bg-surface text-text-muted hover:bg-bg',
-                  )}
-                  aria-label="Grid view"
-                >
-                  Grid
-                </button>
+              <div className="flex" role="group" aria-label="Layout">
+                {(['list', 'grid'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={viewMode === mode}
+                    onClick={() => setViewMode(mode)}
+                    className={cn(
+                      TOGGLE,
+                      'px-3',
+                      mode === 'list' ? 'rounded-l-8' : 'rounded-r-8 -ml-px',
+                      viewMode === mode ? cn(TOGGLE_ON, 'relative') : TOGGLE_OFF,
+                    )}
+                  >
+                    {mode === 'list' ? 'List' : 'Grid'}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -698,35 +819,58 @@ export function ApplicantDashboard() {
               />
             )}
 
-            {/* Empty — verified zero, not unknown */}
+            {/* The list loaded, some of its detail did not (W5-applicants-11) */}
+            {!loading && !loadError && detailsFailed && (
+              <ErrorState
+                compact
+                message="Match scores and some applicant details didn't load"
+                onRetry={() => setReloadNonce((n) => n + 1)}
+              />
+            )}
+
+            {/* Empty — verified zero, not unknown. One next action (W5-applicants-14). */}
             {!loading && !loadError && applicants.length === 0 && (
-              <div className="bg-surface-2 rounded-12 p-12 text-center">
-                <p className="font-body mb-1 text-base font-semibold">No applicants yet.</p>
-                <p className="text-text-muted text-sm">Share your listing to attract candidates.</p>
+              <div className="bg-surface-2 rounded-12 flex flex-col items-center gap-3 p-12 text-center">
+                <div>
+                  <p className="font-body text-text text-base font-bold">No applicants yet</p>
+                  <p className="font-body text-text-muted mt-1 text-sm">
+                    When someone applies, they appear here with their match score.
+                  </p>
+                </div>
+                {activeJobId && (
+                  <Link
+                    to={`/jobs/${activeJobId}`}
+                    className={buttonClasses({ variant: 'outline', size: 'md' })}
+                  >
+                    View your listing
+                  </Link>
+                )}
               </div>
             )}
 
             {/* No results after filter */}
             {!loading && !loadError && applicants.length > 0 && filteredApplicants.length === 0 && (
-              <div
-                className="rounded-12 p-8 text-center"
-                style={{ backgroundColor: 'var(--color-surface-2)' }}
-              >
-                <p
-                  className="font-body mb-1 text-base font-semibold"
-                  style={{ color: 'var(--color-text)' }}
-                >
-                  No applicants match your filters.
+              <div className="bg-surface-2 rounded-12 p-8 text-center">
+                <p className="font-body text-text text-base font-bold">
+                  No applicants match your filters
                 </p>
-                <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                  Try adjusting the status filter or search query.
+                <p className="font-body text-text-muted mt-1 text-sm">
+                  Try another status or a different search.
                 </p>
               </div>
             )}
 
-            {/* Applicant list */}
-            {!loading && filteredApplicants.length > 0 && (
-              <div className={cn(viewMode === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3')}>
+            {/* Applicant list. Grid is intrinsic, not a breakpoint (W5-applicants-08):
+                a second column only appears once each can be 20rem, so 390 and the
+                1024 portal layout stay single-column. */}
+            {!loading && !loadError && filteredApplicants.length > 0 && (
+              <div
+                className={cn(
+                  viewMode === 'grid'
+                    ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-3'
+                    : 'space-y-3',
+                )}
+              >
                 {filteredApplicants.map((app) => (
                   <ApplicantPanel
                     key={app.id}
@@ -739,14 +883,20 @@ export function ApplicantDashboard() {
                       setExpandedId((prev) => (prev === app.id ? null : app.id))
                       // View tracking: set viewed_at on first expand
                       if (!app.viewed_at) {
+                        const viewedAt = new Date().toISOString()
                         supabase
                           .from('applications')
-                          .update({ viewed_at: new Date().toISOString() })
+                          .update({ viewed_at: viewedAt })
                           .eq('id', app.id)
-                          .then(() => {
+                          .then(({ error }) => {
+                            // Only mark it viewed locally once the server has it.
+                            if (error) {
+                              reportError('applicant dashboard: mark viewed', error)
+                              return
+                            }
                             setApplicants((prev) =>
                               prev.map((a) =>
-                                a.id === app.id ? { ...a, viewed_at: new Date().toISOString() } : a,
+                                a.id === app.id ? { ...a, viewed_at: viewedAt } : a,
                               ),
                             )
                           })
@@ -777,53 +927,32 @@ export function ApplicantDashboard() {
             {/* Bulk actions bar */}
             <BulkActionsBar
               selectedCount={selectedIds.size}
-              onShortlist={async () => {
-                for (const id of selectedIds) {
-                  await handleTransition(id, 'shortlisted')
-                }
-                setSelectedIds(new Set())
-              }}
-              onExport={() => {
-                // Simple CSV export of selected applicants
-                const selected = applicants.filter((a) => selectedIds.has(a.id))
-                const csv = ['Name,Region,Experience,Status']
-                  .concat(
-                    selected.map((a) =>
-                      [
-                        buildSeekerLabel(a),
-                        a.seeker_profiles?.region ?? '',
-                        String(a.seeker_profiles?.years_experience ?? ''),
-                        a.status,
-                      ].join(','),
-                    ),
-                  )
-                  .join('\n')
-                const blob = new Blob([csv], { type: 'text/csv' })
-                const url = URL.createObjectURL(blob)
-                const anchor = document.createElement('a')
-                anchor.href = url
-                anchor.download = 'applicants.csv'
-                anchor.click()
-                URL.revokeObjectURL(url)
-                toast.success('Exported selected applicants')
-              }}
+              onShortlist={handleBulkShortlist}
+              onExport={handleExport}
             />
           </div>
         </div>
       </div>
 
-      {/* Placement fee modal */}
-      {showPlacementFeeModal && pendingShortlistApp && pendingFeeCalc && (
+      {/* Placement fee modal — keyed so each queued candidate gets a fresh dialog */}
+      {pendingShortlistApp && pendingFeeCalc && (
         <PlacementFeeModal
+          key={pendingShortlistApp.id}
           candidateName={buildSeekerLabel(pendingShortlistApp)}
           feeTier={pendingFeeCalc.tier}
           feeAmount={pendingFeeCalc.amount}
           feeDisplayAmount={pendingFeeCalc.displayAmount}
           feeTierLabel={PLACEMENT_FEE_TIERS[pendingFeeCalc.tier].label}
           onConfirm={handlePlacementFeeConfirm}
+          // Cancel stops the whole batch: each fee is a separate commitment, and
+          // walking away from one is not consent to the next.
           onCancel={() => {
-            setShowPlacementFeeModal(false)
-            setPendingShortlistApp(null)
+            const left = shortlistQueue.length - 1
+            if (left > 0)
+              toast.info(
+                `Stopped. ${left} more selected ${left === 1 ? 'applicant was' : 'applicants were'} not shortlisted`,
+              )
+            setShortlistQueue([])
           }}
         />
       )}
