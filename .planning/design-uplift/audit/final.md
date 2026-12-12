@@ -170,3 +170,96 @@ An independent, read-only re-audit. I did not read `audit/phase-4.md` or any han
   - a focus ring clipped by `overflow`
   - chip semantics
   - an sr-only live region missing next to a skeleton
+
+## Re-audit at bac5483
+
+This re-audit covers one commit, `bac5483`. The only `src/` changes are in
+`ApplicantDocuments.tsx`, `JobDetailSidebar.tsx`, `MatchBreakdown.tsx` and `SearchJobCard.tsx`,
+plus one new test, `tests/final-audit-p0.test.tsx`. I read the diff, checked each fix at
+file:line, and swept again.
+
+| | Count now |
+|---|---|
+| **P0** | 0 |
+| **P1** | 2 |
+| **P2** | 13 |
+
+| Gate | Result |
+|---|---|
+| impeccable detector `node …/4.0.4/…/detect.mjs src` | exit 0, no findings |
+| `npm run design-gate` | exit 0, "0 hardcoded value(s)" |
+| vitest via `heavy`: `final-audit-p0`, `wave5-B-applicants`, `wave4-A-match-words`, `job-detail-sidebar-nulls`, `match-breakdown-ui`, `tap-targets`, `match-numbers-hidden-from-seekers`, `match-scoring-v3`, `canonical-tokens`, `radius-scale`, `display-face-floor` | 11 files, 52 tests, all pass, exit 0 |
+| `tsc -b` | **not run.** It writes `.tsbuildinfo`, and this pass is read-only apart from this file. The `GATE_LABELS` re-type is `Record<'worker'\|'employer', …>`, indexed by an `audience` of that same union, so I expect no type error. That is unverified. |
+
+### How F-01 was verified
+
+- **Code** (`SearchJobCard.tsx:108`): the button now carries
+  `after:absolute after:inset-0 after:rounded-12 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand`.
+- **Compiled CSS:** I ran the class list through the repo's own
+  `node_modules/tailwindcss` `compile()`. It emits
+  `.focus-visible\:after\:ring-2:focus-visible::after { box-shadow: …ring-shadow… }` and
+  `--tw-ring-color: var(--color-brand)` on the same pseudo-element. The selector is correct.
+- **Why the h3 no longer clips the ring.** The `::after` is `position:absolute`, so its
+  containing block is the nearest positioned ancestor, the card header `<div class="relative p-4">`
+  (`:96`). Overflow clipping does not apply to an absolutely positioned descendant whose
+  containing block is an ancestor of the clipping box. Both the `h3` and the button's own
+  `truncate` are non-positioned boxes inside that header, so neither clips the ring.
+  - Because `inset-0` makes the ring the header's outline, it draws 2px outside the header's
+    rounded edge, sitting on the card's 1px border.
+  - The card root (`bg-surface border rounded-12 border`) has no `overflow`. I also checked
+    `JobSearch.tsx`, the list wrapper, and found no `overflow-hidden`.
+- **Rendered check.** I rebuilt the same structure in plain CSS: a cream ground, a white card,
+  a `position:relative; padding:16px` header, an `h3` and button both with
+  `overflow:hidden; white-space:nowrap; text-overflow:ellipsis`, and the ring on `::after`. I
+  loaded it in headless Chromium (playwright chromium_headless_shell-1254) and pressed Tab.
+  `document.activeElement` was the button, the computed `::after` box-shadow was
+  `rgb(21,128,61) 0 0 0 2px`, and the screenshot shows an unbroken green ring around the
+  header, with a long title still ellipsised.
+  - Limits: this was a plain-CSS reconstruction, not the app's own build, and the fixture
+    still has 0 jobs.
+- **Nothing else broke.**
+  - `focus-visible:outline-none` sits in the utilities layer and beats both the base
+    `:focus-visible` and `.v13-shell :focus-visible` outlines, so only one indicator shows.
+  - The brand ring on the white card is about 5.0:1, above the 3:1 floor.
+  - The bookmark keeps `z-10` above the stretched hit area, so its own focus outline is
+    unaffected.
+  - It is not the Tailwind v4 `outline-none` + `focus-visible:outline-*` trap: the indicator
+    is a box-shadow on a different box.
+
+| id | was | status at bac5483 | evidence |
+|---|---|---|---|
+| F-01 | P0 | **fixed** | Verified as above, at `SearchJobCard.tsx:108`. |
+| F-02 | P0 | **fixed** | `SearchJobCard.tsx:147, 154, 159, 165, 168, 171`: every `Tag` is `variant="grey"`. |
+| F-03 | P0 | **fixed** | `ApplicantDocuments.tsx:125-128`: `role="status"` wrapper, `sr-only` "Loading documents", and both bars `aria-hidden`. It matches the `Skeleton.tsx` pairing: `aria-hidden` shapes plus one status announcement. |
+| F-04 | P2 | open | `ShellPreview.tsx:25` is unchanged. |
+| F-05 | P1 | **fixed** | `SearchJobCard.tsx:189, 194` and `JobDetailSidebar.tsx:115, 119` now use `text-brand` / `fill-brand` (#15803D, about 5.0:1 on white). |
+| F-06 | P1 | **fixed** | `MatchBreakdown.tsx:70-84, 130`: `GATE_LABELS` is keyed by `audience`, and the worker set is in second person ("You need housing…", "…you asked for"). The employer wording is unchanged. |
+| F-07 | P1 | open | Skill chips at `JobDetail.tsx:748-751` and `JobStep6Preview.tsx:291` are unchanged. Still awaiting an operator ruling. |
+| F-08 | P1 | **open (partly fixed)** | The "?" is now `aria-hidden` (`SearchJobCard.tsx:204`), so screen readers no longer hear "question mark". Still open: the `w-[52px]` column (`:198`) still holds a "Strong match" pill of about 95px, and the "?" circle still shows to a logged-in seeker whose score is not yet computed. Rendering is still unverified because the fixture has 0 jobs. |
+| F-09 | P2 | open | unchanged |
+| F-10 | P2 | open | unchanged |
+| F-11 | P2 | open | unchanged |
+| F-12 | P2 | open | unchanged |
+| F-13 | P2 | open | unchanged |
+| F-14 | P2 | open | unchanged |
+| F-15 | P2 | open | unchanged. `JobDetailSidebar.tsx:136-137` still sits on `warn-bg`. |
+| F-16 | P2 | open | unchanged |
+| F-17 | P2 | open | unchanged (operator ruling) |
+| F-18 | P2 | open | unchanged |
+| F-19 | P2 | open | unchanged |
+| F-20 | P2 | open | unchanged |
+
+**New rows: none.**
+
+- **Swept again under the same rules:**
+  - detector and design gate
+  - weights, radii, `transition-all`, `outline-none`, palette classes and hex
+  - action labels, "sorted" and "Click" copy
+  - numeric scores on seeker paths
+  - `onClick` on non-interactive elements
+  - skeleton live regions
+- The only changes since `49d701d` are the four files above, and none of them introduces a
+  new P0.
+- **Remaining P1s:** F-07 needs a ruling. F-08 is a layout risk that will stay unverifiable
+  until one job is seeded into the design-states fixture, which remains the highest-leverage
+  next step.

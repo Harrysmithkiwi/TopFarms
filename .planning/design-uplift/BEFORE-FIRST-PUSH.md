@@ -58,6 +58,7 @@ Collected from every step's handoff; each was built as far as the existing data 
 - _(later waves add below)_
 
 ## Decisions only Harry can make
+- **Final audit F-07 · Required-skill chips.** On `JobDetail` and the post-a-job preview, required skills are tinted green. If "required" is a signal, keep the tint; if it is just a fact about the job, use the grey meta chip like every other attribute. Recommendation: grey, with the word "Required" carrying the meaning.
 - **P4 · White bands vs "cream on every surface."** Concept C (`design-lab/`) uses full-width white bands on Home and For employers; the canon text says cream everywhere. Either the canon wording gets an exception for marketing bands, or the bands go cream. Pages unchanged.
 - **P4 · Container width.** The landing `Container` is 1120px; the canon says 1280. A landing value against canon, flagged per CLAUDE.md §10; neither changed.
 - **P4 · Taste rules.** Five candidates in `waves/phase-4/taste-rules-proposed.md` need your yes before they go into canon.
