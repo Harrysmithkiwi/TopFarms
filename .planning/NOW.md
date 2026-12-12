@@ -9,9 +9,9 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 
 ---
 
-## 🎨 DESIGN UPLIFT v3.0 — 2026-12-12. Done locally, NOT pushed.
+## 🎨 DESIGN UPLIFT v3.0 — 2026-12-12. LIVE IN PROD (pushed `9e74b8d`).
 
-The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`a080537` → `0300c5e`); Wave 7 landed after Phase 4 because it waited on a question, and Phase 4 has a close-out commit. **Nothing is pushed or deployed.**
+The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`a080537` → `0300c5e`); Wave 7 landed after Phase 4 because it waited on a question, and Phase 4 has a close-out commit. **Pushed 2026-12-12 as `9e74b8d`; Vercel production deploy succeeded and `/terms` reads 12 December 2026 live. Supabase Deploy redeployed every edge function on the same push, so the Wave 7 email templates are live.**
 
 - **Read before pushing:** `.planning/design-uplift/BEFORE-FIRST-PUSH.md`, which covers the edge-function redeploy list for Wave 7's emails, already-stored employer document URLs that need a one-off fix, decisions owed to Harry, and backend gaps.
 - **Where each step stopped:** `.planning/design-uplift/waves/<step>/handoff.md`; the run log is `.planning/design-uplift/HANDOVER.md`; the retro is `waves/phase-4/retro.md`.
