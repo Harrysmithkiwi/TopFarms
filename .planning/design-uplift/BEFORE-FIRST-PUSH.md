@@ -18,9 +18,9 @@ because after a push the public repo's history is permanent.
 
 ## Private data in the repo
 **Done 2026-12-12:** unpushed history rewritten on Harry's word; the test account id/email and `shots/after/wave-6/`, `shots/after/phase-4/` are gone from every unpushed commit (backup tag `pre-redact-2026-12-12`, local only; delete after the push).
-4. **`ce2244b` and DECISIONS P3-5** publish the prod seeker test account's user id and login email.
+4. **`c03f535` and DECISIONS P3-5** publish the prod seeker test account's user id and login email.
    Redact before pushing. Rewriting history is your call (CLAUDE.md §4); a forward redaction commit
-   still leaves it in `ce2244b`.
+   still leaves it in `c03f535`.
 
 ## Legal
 **Done:** set to 12 December 2026 (`71e01e3`); push today or move it again.
@@ -57,7 +57,7 @@ Collected from every step's handoff; each was built as far as the existing data 
 - **W5 · Your call:** "Fully verified" now uses the green success pair, not brown. The new fee-modal button reads "Shortlist and see contact details". `src/components/stripe/PaymentForm.tsx` is dead code (delete it, or keep it?).
 - **P4 · Sector links:** Home's Horticulture, Viticulture and Forestry links land on the board with a "Sector: Other" pill, because the `jobs.sector` CHECK (migration 013) and the post-a-job wizard have no such values. Adding them is a schema change, so it is yours.
 - **P4 · Not run in a browser test:** `tests/e2e/auth.setup.ts` and `scripts/seeker-signup-walk.mjs` were edited for "Sign in" without being run (the setup project is off-limits). `tests/e2e/admin-gate.spec.ts:34` looks for "Founder Analytics", now "Founder analytics"; Playwright name matching ignores case unless `exact`, but that is reasoning, not a run. Run the e2e suite in CI before merging.
-- **P4 · Committed screenshots hold live admin data:** `shots/after/wave-6/` and `shots/after/phase-4/` (committed locally in `0646526`, `ed901ff`) show real lead business names and your own email. If the repo or its history is ever shared, remove them before the first push; dropping them from history is a rewrite, so it's your call.
+- **P4 · Committed screenshots hold live admin data:** `shots/after/wave-6/` and `shots/after/phase-4/` (committed locally in `8e2f267`, `9225665`) show real lead business names and your own email. If the repo or its history is ever shared, remove them before the first push; dropping them from history is a rewrite, so it's your call.
 - _(later waves add below)_
 
 ## Decisions only Harry can make

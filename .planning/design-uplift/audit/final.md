@@ -1,4 +1,4 @@
-# Final whole-app impeccable audit — 2026-12-12, HEAD 49d701d
+# Final whole-app impeccable audit — 2026-12-12, HEAD 09be422
 
 An independent, read-only re-audit. I did not read `audit/phase-4.md` or any handoff.
 
@@ -171,9 +171,9 @@ An independent, read-only re-audit. I did not read `audit/phase-4.md` or any han
   - chip semantics
   - an sr-only live region missing next to a skeleton
 
-## Re-audit at bac5483
+## Re-audit at 15e04e2
 
-This re-audit covers one commit, `bac5483`. The only `src/` changes are in
+This re-audit covers one commit, `15e04e2`. The only `src/` changes are in
 `ApplicantDocuments.tsx`, `JobDetailSidebar.tsx`, `MatchBreakdown.tsx` and `SearchJobCard.tsx`,
 plus one new test, `tests/final-audit-p0.test.tsx`. I read the diff, checked each fix at
 file:line, and swept again.
@@ -226,7 +226,7 @@ file:line, and swept again.
   - It is not the Tailwind v4 `outline-none` + `focus-visible:outline-*` trap: the indicator
     is a box-shadow on a different box.
 
-| id | was | status at bac5483 | evidence |
+| id | was | status at 15e04e2 | evidence |
 |---|---|---|---|
 | F-01 | P0 | **fixed** | Verified as above, at `SearchJobCard.tsx:108`. |
 | F-02 | P0 | **fixed** | `SearchJobCard.tsx:147, 154, 159, 165, 168, 171`: every `Tag` is `variant="grey"`. |
@@ -258,13 +258,14 @@ file:line, and swept again.
   - numeric scores on seeker paths
   - `onClick` on non-interactive elements
   - skeleton live regions
-- The only changes since `49d701d` are the four files above, and none of them introduces a
+- The only changes since `09be422` are the four files above, and none of them introduces a
   new P0.
 - **Remaining P1s:** F-07 needs a ruling. F-08 is a layout risk that will stay unverifiable
   until one job is seeded into the design-states fixture, which remains the highest-leverage
   next step.
 
-## Fix pass after 410e350 (2026-12-12)
+## Fix pass after 817135b (2026-12-12)
 
 Fixed: F-04 (preview page and route deleted), F-08 (band sized by its text, no "?" placeholder), F-09 (`.tf-reveal` grid-rows reveal, reduced motion fades), F-10 (sort buttons 44px, negative margin), F-11, F-12 (`roleLabel()` display only; stored values unchanged), F-13, F-14, F-15 (warn only in the last 7 days), F-16 ("n of total delivered", "No sends yet"), F-18 (DESIGN.md One-Green Rule reworded to v3.0, rgba fallback dropped, `bg-white` → `bg-surface`), F-19 (empty states on the white card; icons not added), F-20 (competency and counts first).
 Open for Harry: F-07, F-17. Gate: tsc, lint, design-gate 0, contrast 0 fails, vitest 202 files, build, detector `[]`. Not rendered: `SearchJobCard` still has no fixture job.
+Follow-up: `roleLabel` has no lookbehind (Safari <16.4); seeker profile roles and the "Swing-over" shed label use sentence case; the board skeleton's match slot is a pill. `SearchJobCard` was rendered at 375px on a throwaway local route with two mock jobs: band fits, no placeholder, title truncates, the card opens to 146px via `.tf-reveal` and the closed card stays `inert`. Reduced motion was not emulated. F-19 is partial (white card, no icons). Hashes in these docs were remapped after the history rewrite.

@@ -1,6 +1,6 @@
 # Phase 4: whole-app impeccable audit (read-only)
 
-Date: 2026-12-12. Base: `main` at `0646526` (Waves 3 to 6 landed). Procedure: impeccable `audit` (reference/audit.md), its regex detector over `src/` (`impeccable detect src`; 1 anti-pattern and 14 advisories), grep sweeps, `npm run design-gate` (passes, 2 of a pin of 9), and all 136 shots in `test-results/design-states/`. The screenshots were read in three parallel passes; each visual finding below was then traced to source. Anything I could not trace is marked **unverified**. No file was edited except this one.
+Date: 2026-12-12. Base: `main` at `8e2f267` (Waves 3 to 6 landed). Procedure: impeccable `audit` (reference/audit.md), its regex detector over `src/` (`impeccable detect src`; 1 anti-pattern and 14 advisories), grep sweeps, `npm run design-gate` (passes, 2 of a pin of 9), and all 136 shots in `test-results/design-states/`. The screenshots were read in three parallel passes; each visual finding below was then traced to source. Anything I could not trace is marked **unverified**. No file was edited except this one.
 
 ## Final re-audit (after the fixes, on the last commit)
 

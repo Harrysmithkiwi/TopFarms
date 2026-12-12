@@ -1,6 +1,6 @@
 # Design uplift v3.0 · retro (GOAL step 7)
 
-Run: 2026-12-12, one session, nine local commits (`beb62e8` → `78148e1`), nothing pushed. Wave 7 landed after Phase 4: it waited on a question about a pinned test, then shipped with that string kept as it was.
+Run: 2026-12-12, one session, nine local commits (`a080537` → `0300c5e`), nothing pushed. Wave 7 landed after Phase 4: it waited on a question about a pinned test, then shipped with that string kept as it was.
 
 ## What went well
 - **Disjoint tickets, run in parallel.** Each wave split into 4–6 tickets with no shared files. Nine agents in Waves 5–6 never collided on a file. Work no ticket owned (shared helpers, cross-ticket wiring) was always mine, done after the reports came in.

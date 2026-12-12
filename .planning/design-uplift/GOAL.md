@@ -56,7 +56,7 @@ For every improvement, ask: is this a one-screen fix, or does the system need to
 
 - `git push`, any deploy, or redeploying edge or email functions.
 - A database schema, migration or RLS change, or any prod data write other than using the app as the test accounts.
-- Rewriting git history (including `ce2244b`: that question is still open, so leave it).
+- Rewriting git history (including `c03f535`: that question is still open, so leave it).
 - A new npm dependency.
 - A gate still red after `superpowers:systematic-debugging` has had a proper go.
 
@@ -107,5 +107,5 @@ For each step, follow RUN-BRIEF's **Per wave** procedure (spec, tickets, design 
 - The full gate in §7 exits 0 on the final commit, and `git status` shows nothing staged or unstaged of yours.
 - The final whole-app `impeccable` audit shows P0 = 0.
 - `Brand_and_Design.md`, `src/index.css` and DECISIONS.md reflect every system change you made.
-- `.planning/design-uplift/BEFORE-FIRST-PUSH.md` exists, listing everything Harry must settle before a push: door-photo licences and the 612px work-door frame, placeholder photos to replace, the `ce2244b` test-account details, the Terms/Privacy "Last updated" date, edge and email function redeploys, deleting the seeker test account, the `design-lab/` archive, and every Backend gap.
+- `.planning/design-uplift/BEFORE-FIRST-PUSH.md` exists, listing everything Harry must settle before a push: door-photo licences and the 612px work-door frame, placeholder photos to replace, the `c03f535` test-account details, the Terms/Privacy "Last updated" date, edge and email function redeploys, deleting the seeker test account, the `design-lab/` archive, and every Backend gap.
 - Your closing message stands alone. It covers what changed, by area, with before/after screenshot paths, the commits, and the push list.
