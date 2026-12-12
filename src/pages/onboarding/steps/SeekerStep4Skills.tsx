@@ -6,6 +6,7 @@ import { SkillsPicker } from '@/components/ui/SkillsPicker'
 import { Button } from '@/components/ui/Button'
 import type { SelectedSkill, SeekerProfileData } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Pending } from '@/components/ui/Pending'
 
 interface SeekerStep4Props {
   onComplete: (data: Partial<SeekerProfileData>) => void
@@ -128,11 +129,7 @@ export function SeekerStep4Skills({
 
   if (loadingSkills) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div
-          className="h-6 w-6 animate-spin rounded-full border-[2px] border-brand-hover border-t-transparent"
-        />
-      </div>
+      <Pending label="Loading skills" size="md" className="py-12" />
     )
   }
 

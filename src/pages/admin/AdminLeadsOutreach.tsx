@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Tag'
 import { supabase } from '@/lib/supabase'
 import { formatLeadName, regionLocalityLabel, sourceLabel } from '@/lib/leadDisplay'
+import { Textarea } from '@/components/ui/Textarea'
 
 /**
  * /admin/leads/outreach — Lane B work surface (PHASE-1-SPEC §E).
@@ -140,8 +141,9 @@ function DraftPanel({ row, onDone }: { row: OutreachRow; onDone: () => void }) {
           template) is set.
         </p>
       )}
-      <textarea
-        className="border-border bg-surface h-40 w-full rounded-8 border px-3 py-2 text-sm focus:border-brand"
+      <Textarea
+        aria-label="Reply draft"
+        className="h-40"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />

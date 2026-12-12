@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router'
 import { toast } from 'sonner'
-import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
+import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
+import { Pending, Spinner } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from '@/lib/authErrors'
 import { reportError } from '@/lib/observability'
@@ -224,11 +225,7 @@ export function ConfirmEmail() {
                 onChange={(e) => setResendEmail(e.target.value)}
               />
               <Button type="submit" disabled={isResending} className="w-full gap-2">
-                <RefreshCw
-                  size={15}
-                  aria-hidden="true"
-                  className={isResending ? 'animate-spin' : ''}
-                />
+                {isResending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />}
                 {isResending ? 'Sending…' : offer.submit}
               </Button>
             </form>
@@ -250,8 +247,8 @@ export function ConfirmEmail() {
 
   return (
     <AuthLayout title="Verifying your email">
-      <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-8">
-        <Loader2 size={40} className="text-brand animate-spin" aria-hidden="true" />
+      <div className="flex flex-col items-center gap-4 py-8">
+        <Pending label="Verifying your email" className="min-h-0 py-0" />
         <p className="text-text-muted text-center text-sm">
           Please wait while we verify your email address and set up your account.
         </p>

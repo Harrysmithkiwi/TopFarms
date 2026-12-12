@@ -6,6 +6,7 @@ import { MatchBand } from '@/components/ui/MatchBand'
 import { Button } from '@/components/ui/Button'
 import type { MatchScore, JobListing, ApplicationStatus } from '@/types/domain'
 import { ACTIVE_STATUSES } from '@/types/domain'
+import { Textarea } from '@/components/ui/Textarea'
 
 type TabId = 'details' | 'match' | 'apply'
 
@@ -187,16 +188,16 @@ export function ExpandableCardTabs({
         {/* Apply tab */}
         {activeTab === 'apply' && !hasActiveApplication && (
           <div className="space-y-3">
-            <textarea
+            <Textarea
+              aria-label="Cover note"
               value={coverNote}
               onChange={(e) => setCoverNote(e.target.value)}
-              placeholder="Add a cover note (optional)..."
+              placeholder="Add a cover note (optional)…"
               rows={3}
               maxLength={500}
-              className="border-border font-body focus:border-brand w-full resize-none rounded-8 border p-3 text-[14px]"
+              showCount
             />
-            <div className="flex items-center justify-between">
-              <span className="font-body text-text-subtle text-[12px]">{coverNote.length}/500</span>
+            <div className="flex items-center justify-end">
               <Button variant="primary" size="sm" onClick={handleApply} disabled={applying}>
                 {applying ? 'Submitting...' : 'Apply Now'}
               </Button>

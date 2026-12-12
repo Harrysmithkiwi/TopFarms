@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { SkillsPicker } from '@/components/ui/SkillsPicker'
 import { Button } from '@/components/ui/Button'
+import { Pending } from '@/components/ui/Pending'
 import { Select } from '@/components/ui/Select'
 import { ChipSelector } from '@/components/ui/ChipSelector'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -148,11 +149,7 @@ export function JobStep3Skills({ jobId, onComplete, onBack, defaultValues }: Ste
   }
 
   if (loadingSkills) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="border-brand-hover h-6 w-6 animate-spin rounded-full border-[2px] border-t-transparent" />
-      </div>
-    )
+    return <Pending label="Loading skills" size="md" className="py-12" />
   }
 
   return (

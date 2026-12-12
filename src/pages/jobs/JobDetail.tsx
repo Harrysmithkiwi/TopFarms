@@ -1,7 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router'
 import { track } from '@vercel/analytics'
-import * as Dialog from '@radix-ui/react-dialog'
 import {
   ClipboardList,
   MapPin,
@@ -29,6 +28,8 @@ import { MatchBand } from '@/components/ui/MatchBand'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
+import { Dialog, DialogClose } from '@/components/ui/Dialog'
+import { Textarea } from '@/components/ui/Textarea'
 import { StatsStrip } from '@/components/ui/StatsStrip'
 import { Timeline } from '@/components/ui/Timeline'
 import { JobDetailSidebar } from '@/components/ui/JobDetailSidebar'
@@ -219,8 +220,6 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
   const [hasApplied, setHasApplied] = useState(false)
   const [applyModalOpen, setApplyModalOpen] = useState(false)
   const [coverNote, setCoverNote] = useState('')
-  const coverNoteId = useId()
-  const coverNoteCountId = `${coverNoteId}-count`
   const [applying, setApplying] = useState(false)
 
   // New: similar jobs and application count
@@ -1080,56 +1079,34 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
       )}
 
       {/* Apply modal */}
-      <Dialog.Root open={applyModalOpen} onOpenChange={setApplyModalOpen}>
-        <Dialog.Portal>
-          {/* Ink tint, not black: "no black shadow anywhere" is the same rule for a scrim. */}
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-text/40" />
-          <Dialog.Content className="bg-surface fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-16 p-6 shadow-xl">
-            <Dialog.Title
-              className="mb-1 text-xl font-semibold text-brand-900"
-            >
-              Apply to {job.title}
-            </Dialog.Title>
-            <Dialog.Description
-              className="mb-4 text-sm text-text-muted"
-            >
-              Your profile will be shared with {employer?.farm_name}. Add an optional note below.
-            </Dialog.Description>
-            {/* The only thing naming this box was its placeholder, which vanishes on the
-                first keystroke - the apply form's one input announced as unlabelled.
-                Found by the pre-launch UAT design pass, 2026-08-25 (axe: label). */}
-            <label htmlFor={coverNoteId} className="mb-1 block text-sm font-medium text-text-muted">
-              Cover note (optional)
-            </label>
-            <textarea
-              id={coverNoteId}
-              value={coverNote}
-              onChange={(e) => setCoverNote(e.target.value)}
-              placeholder="Add a cover note (optional)..."
-              rows={4}
-              maxLength={500}
-              aria-describedby={coverNoteCountId}
-              // 16px below md (R1), or iOS Safari zooms the page on focus.
-              className="border-border focus:border-brand w-full resize-none rounded-8 border p-3 text-base md:text-[15px]"
-            />
-            <p
-              id={coverNoteCountId}
-              className="mt-1 text-right text-micro text-text-muted"
-            >
-              {coverNote.length}/500
-            </p>
-            <div className="mt-4 flex gap-3">
-              {/* No asChild: Button forwards no ref, so Dialog.Close takes the class string. */}
-              <Dialog.Close className={buttonClasses({ variant: 'outline', className: 'flex-1' })}>
-                Cancel
-              </Dialog.Close>
-              <Button onClick={handleApply} disabled={applying} className="flex-1">
-                {applying ? 'Submitting…' : 'Confirm application'}
-              </Button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <Dialog
+        open={applyModalOpen}
+        onOpenChange={setApplyModalOpen}
+        title={`Apply to ${job.title}`}
+        description={`Your profile will be shared with ${employer?.farm_name}. Add an optional note below.`}
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={handleApply} pending={applying}>
+              Confirm application
+            </Button>
+          </>
+        }
+      >
+        {/* Labelled, not placeholder-named: the placeholder vanishes on the first keystroke
+            (pre-launch UAT design pass, 2026-08-25, axe: label). */}
+        <Textarea
+          label="Cover note (optional)"
+          value={coverNote}
+          onChange={(e) => setCoverNote(e.target.value)}
+          placeholder="Add a cover note (optional)…"
+          rows={4}
+          maxLength={500}
+          showCount
+        />
+      </Dialog>
     </div>
   )
 }

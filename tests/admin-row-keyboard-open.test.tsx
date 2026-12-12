@@ -203,6 +203,8 @@ describe('admin list rows open by keyboard', () => {
     await userEvent.keyboard('{Enter}')
 
     expect(await screen.findByRole('dialog', { name: 'Ana Silva' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /copy link/i })).toBeInTheDocument()
+    // The row's Copy link stays rendered; the modal drawer (ui/Dialog Sheet) hides the page
+    // behind it from assistive tech, as a modal should, so query the hidden tree.
+    expect(screen.getByRole('button', { name: /copy link/i, hidden: true })).toBeInTheDocument()
   })
 })

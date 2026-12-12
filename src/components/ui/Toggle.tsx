@@ -34,7 +34,7 @@ export function Toggle({
   const switchId = id || (label ? `toggle-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined)
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
+    <div className={cn('flex items-center gap-3', className)}>
       <Switch.Root
         id={switchId}
         aria-label={ariaLabel}
@@ -42,17 +42,23 @@ export function Toggle({
         onCheckedChange={onCheckedChange}
         disabled={disabled}
         className={cn(
-          'h-[18px] w-[34px] rounded-full transition-colors duration-150',
+          // 44x24 track; the pseudo-element grows the hit area to 44px tall (canon: 44px
+          // touch targets) without changing the look. The off state is an outlined track with
+          // a dark thumb, so it reads against white and cream (WCAG 1.4.11); the old 1.2:1
+          // grey track was effectively invisible.
+          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-[1.5px] transition-colors duration-150 ease-out',
+          'before:absolute before:-inset-y-[11px] before:-inset-x-0.5 before:content-[""]',
           'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
           'cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-          'data-[state=unchecked]:bg-border data-[state=checked]:bg-brand',
+          'data-[state=unchecked]:border-text-subtle data-[state=unchecked]:bg-surface',
+          'data-[state=checked]:border-brand data-[state=checked]:bg-brand',
         )}
       >
         <Switch.Thumb
           className={cn(
-            'bg-surface block h-[14px] w-[14px] rounded-full shadow-sm',
-            'transition-transform duration-150',
-            'translate-x-[2px] data-[state=checked]:translate-x-[16px]',
+            'block rounded-full transition-[translate,width,height,background-color] duration-150 ease-out',
+            'bg-text-subtle h-3.5 w-3.5 translate-x-[3px]',
+            'data-[state=checked]:bg-surface data-[state=checked]:h-[18px] data-[state=checked]:w-[18px] data-[state=checked]:translate-x-[21px]',
           )}
         />
       </Switch.Root>

@@ -18,7 +18,7 @@ describe('HireConfirmModal dialog semantics (Phase 4.4)', () => {
         onCancel={vi.fn()}
       />,
     )
-    const dialog = screen.getByRole('dialog', { name: 'Confirm Hire' })
+    const dialog = screen.getByRole('dialog', { name: 'Confirm hire' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
   })
 
@@ -32,7 +32,7 @@ describe('HireConfirmModal dialog semantics (Phase 4.4)', () => {
         onCancel={onCancel}
       />,
     )
-    const dialog = screen.getByRole('dialog', { name: 'Confirm Hire' })
+    const dialog = screen.getByRole('dialog', { name: 'Confirm hire' })
     expect(dialog.contains(document.activeElement)).toBe(true)
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     expect(onCancel).toHaveBeenCalledOnce()

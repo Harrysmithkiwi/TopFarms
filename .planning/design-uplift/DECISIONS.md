@@ -202,3 +202,16 @@ Harry, in chat: "Claude has complete free rein and ownership but must ensure it 
 - **"Commit only when Harry says so":** one local commit at the end of each step, explicit paths. **Never push.**
 
 Admin items (photo licences, legal dates, redeploys, test-account deletion) are deferred to `BEFORE-FIRST-PUSH.md`.
+
+## P4-1 · Shared primitives and form controls (Claude, under P4-0, 2026-12-12)
+
+The P3-3 shared components, built wider than first ruled because the Wave 3 audit showed the primitives dragging every step with them. Sources consulted: `research/design-sources-plan.md` §Shared components (Astryx for the anatomy, ibelick `baseline-ui` for destructive dialogs, Transitions.dev for timing, make-interfaces-feel-better for hit areas).
+
+- **Dialog and Sheet** (`src/components/ui/Dialog.tsx`) on the installed Radix dialog. Twelve hand-rolled overlays (seven modals with their own focus traps and Escape handlers, four Radix sheets, the admin drawer and mobile nav) move onto it. *Reason:* one behaviour contract instead of twelve; the scrim was black (`bg-black/40`) on eleven of them against the tinted-neutral rule.
+- **Destructive tone:** archive and delete confirms are `alertdialog`s with no outside-click dismiss and no corner close. *Reason:* an irreversible action should not be one stray click away, and the corner X duplicates Cancel.
+- **Pending** (`Pending.tsx`): show after 200ms, hold 400ms, polite status always present, pulse under reduced motion. `Button` gains `pending` and forwards its ref (so `DialogClose asChild` works). *Reason:* 31 spinners had no name, and the global reduced-motion rule froze every one.
+- **Textarea** (`Textarea.tsx`): fifteen raw textareas move onto it.
+- **Ratchet:** `tests/shared-primitives-ratchet.test.ts` holds all three at zero (raw dialog markup or Radix dialog import outside Dialog.tsx; `animate-spin` anywhere; `<textarea` outside Textarea.tsx). Watched red on the real sites before the migration.
+- **Toggle:** 44×24 track, outlined off state with a dark thumb (the old off track was 1.2:1 on white), 44px hit area. **Checkbox:** 22px rounded square, 44px hit area (at 15px the 8px corner made it a circle). **StepIndicator:** ordered list, `aria-current`, a "Step N of M · Name" line below `sm`, future steps outlined (the grey fill was 1.05:1 on cream). **Select:** white trigger at 46px like Input; the highlighted option gets a 2px inset brand ring (the grey wash was 1.1:1 and was the only keyboard indicator).
+- **Button sizes to canon:** md is 44px at every width (was 40 on desktop), lg 54 (was 44/48), sm 36 on desktop and 44 on touch.
+- **Docs:** `Brand_and_Design.md` gains a Craft section and the component entries; `docs/DESIGN.md` prose is reconciled to v3.0 (it still told readers "Don't use Satoshi"); PRODUCT.md principle 1 no longer names Inter.

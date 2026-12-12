@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Button } from '@/components/ui/Button'
+import { Pending } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -280,14 +281,7 @@ export function SeekerProfile() {
   if (loading) {
     return (
       <DashboardLayout>
-        <div
-          className="flex min-h-[400px] items-center justify-center"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="border-brand-hover h-8 w-8 animate-spin rounded-full border-[3px] border-t-transparent" />
-          <span className="sr-only">Loading your profile</span>
-        </div>
+        <Pending label="Loading your profile" className="min-h-[400px]" />
       </DashboardLayout>
     )
   }
@@ -354,16 +348,13 @@ export function SeekerProfile() {
 
               {isEditing ? (
                 <div className="mt-5">
-                  {saving && (
-                    <div
-                      className="text-brand-hover mb-4 flex items-center gap-2 text-sm"
-                      role="status"
-                      aria-live="polite"
-                    >
-                      <div className="border-brand h-4 w-4 animate-spin rounded-full border-[2px] border-t-transparent" />
-                      Saving…
-                    </div>
-                  )}
+                  <Pending
+                    variant="inline"
+                    active={saving}
+                    label="Saving"
+                    showLabel
+                    className={saving ? 'mb-4 flex' : 'flex'}
+                  />
 
                   {section.key === 'contact' && (
                     <form onSubmit={handleContactSave} className="space-y-6">

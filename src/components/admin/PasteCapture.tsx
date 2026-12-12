@@ -5,6 +5,7 @@ import { UploadCloud, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { DrawerSection } from '@/components/admin/DrawerShell'
 import { supabase } from '@/lib/supabase'
+import { Textarea } from '@/components/ui/Textarea'
 
 /**
  * Paste-batch capture — the primary capture path, shared by the employer and seeker
@@ -90,7 +91,7 @@ export function PasteCapture({
 
   // Clipboard-paste an image anywhere in the drawer, not just the textarea.
   //
-  // This used to be an onPaste on the <textarea> alone, while the dropzone below it
+  // This used to be an onPaste on the textarea alone, while the dropzone below it
   // advertised "Drag, click, or paste". Clicking the dropzone is the obvious move when you
   // want to add a picture, and it blurs the textarea — so the one element that listened for
   // a paste was the one you had just left. The label promised something the element did not
@@ -172,8 +173,9 @@ export function PasteCapture({
         <option value="fb_manual_capture">FB (manual capture)</option>
         <option value="manual_paste">Manual / screenshot</option>
       </select>
-      <textarea
-        className={`${inputCls} h-40`}
+      <Textarea
+        aria-label="Post text"
+        className="h-40"
         placeholder={placeholder}
         value={text}
         onChange={(e) => setText(e.target.value)}

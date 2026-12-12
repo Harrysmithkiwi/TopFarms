@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { SectionSkeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
+import { Textarea } from '@/components/ui/Textarea'
 
 /**
  * TrainingDemandCard: demand-validation capture for the training feature
@@ -221,18 +222,17 @@ export function TrainingDemandCard({
             })}
           </div>
 
-          <label className="font-body text-text-muted mt-3 block text-[13px]" htmlFor="training-demand-other">
-            Anything else? (optional)
-          </label>
-          <textarea
-            id="training-demand-other"
-            value={otherText}
-            onChange={(e) => setOtherText(e.target.value)}
-            maxLength={500}
-            rows={2}
-            placeholder="A course, ticket or qualification you have in mind"
-            className="font-body border-border bg-surface-2 text-text focus-visible:outline-brand mt-1 w-full rounded-8 border-[1.5px] p-2.5 text-[15px] focus-visible:outline-2"
-          />
+          <div className="mt-3">
+            <Textarea
+              id="training-demand-other"
+              label="Anything else? (optional)"
+              value={otherText}
+              onChange={(e) => setOtherText(e.target.value)}
+              maxLength={500}
+              rows={2}
+              placeholder="A course, ticket or qualification you have in mind"
+            />
+          </div>
 
           {phase === 'submitError' && (
             <ErrorState

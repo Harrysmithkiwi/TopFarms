@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { consumeReturnTo } from '@/lib/returnTo'
 import { CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/Pending'
 import { MatchBand } from '@/components/ui/MatchBand'
 import { supabase } from '@/lib/supabase'
 import type { SeekerProfileData } from '@/types/domain'
@@ -166,9 +167,7 @@ export function SeekerStep7Complete({ profileData, seekerProfileId }: SeekerStep
 
           {matchesLoading ? (
             <div className="mt-2 flex items-center gap-2">
-              <div
-                className="h-5 w-5 animate-spin rounded-full border-[2px] border-brand-hover border-t-transparent"
-              />
+              <Spinner size="sm" className="text-brand-hover" />
               <p className="font-body text-label text-text-muted">
                 We're calculating your matches
               </p>

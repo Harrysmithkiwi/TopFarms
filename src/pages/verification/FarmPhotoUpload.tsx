@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowLeft, ImageIcon, Loader2 } from 'lucide-react'
+import { ArrowLeft, ImageIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import type { StorageError } from '@supabase/storage-js'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Pending } from '@/components/ui/Pending'
 
 interface StorageObject {
   name: string
@@ -144,9 +145,7 @@ export function FarmPhotoUpload() {
   if (loadingProfile && !employerId) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="text-brand h-6 w-6 animate-spin" />
-        </div>
+        <Pending label="Loading your verification" className="py-16" />
       </DashboardLayout>
     )
   }
@@ -220,9 +219,7 @@ export function FarmPhotoUpload() {
             </h3>
 
             {loadingPhotos ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="text-brand h-5 w-5 animate-spin" />
-              </div>
+              <Pending label="Loading your farm photos" />
             ) : photos.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {photos.map((url, index) => (

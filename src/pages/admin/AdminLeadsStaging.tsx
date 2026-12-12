@@ -31,6 +31,7 @@ import {
   regionLocalityLabel,
   sourceLabel,
 } from '@/lib/leadDisplay'
+import { Textarea } from '@/components/ui/Textarea'
 
 /**
  * /admin/leads/staging — the approval queue (primary) with capture demoted
@@ -185,8 +186,9 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
           onChange={(e) => setSourceRef(e.target.value)}
         />
       </div>
-      <textarea
-        className={`${inputCls} h-20`}
+      <Textarea
+        aria-label="Raw post text"
+        className="h-20"
         placeholder="Raw post text (optional context for review — purged with staging, never stored on the lead)"
         value={rawText}
         onChange={(e) => setRawText(e.target.value)}

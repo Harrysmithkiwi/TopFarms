@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
+import { Textarea } from '@/components/ui/Textarea'
 
 interface SavedNote {
   id: string
@@ -85,11 +86,12 @@ export function AdminNotesField({ targetUserId, initialNotes }: AdminNotesFieldP
       )}
 
       {/* Textarea — exact Tailwind classes per UI-SPEC §"Admin notes UX" */}
-      <textarea
+      <Textarea
+        aria-label="Admin note"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Add a note… (visible to admins only)"
-        className="bg-surface-2 border-border focus:border-brand max-h-[160px] min-h-[44px] w-full resize-none rounded-12 border-[1.5px] px-[14px] py-3 text-[15px] leading-6 focus:border-2"
+        className="max-h-[160px] min-h-[44px]"
         rows={2}
       />
 

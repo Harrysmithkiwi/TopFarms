@@ -17,6 +17,7 @@ import {
   visaLabel,
   dairynzLabel,
 } from '@/types/domain'
+import { Textarea } from '@/components/ui/Textarea'
 
 type TagVariant = 'green' | 'warn' | 'blue' | 'grey' | 'purple' | 'red'
 
@@ -535,12 +536,12 @@ export function ApplicantPanel({
                     </button>
 
                     {showNote && (
-                      <textarea
+                      <Textarea
+                        aria-label="Note for this status change"
                         rows={2}
-                        placeholder="Optional note..."
+                        placeholder="Optional note…"
                         value={transitionNote}
                         onChange={(e) => setTransitionNote(e.target.value)}
-                        className="border-border font-body text-text bg-surface-2 focus:border-brand-hover w-full resize-none rounded-8 border-[1.5px] px-3 py-2 text-[13px]"
                       />
                     )}
 
@@ -605,12 +606,12 @@ export function ApplicantPanel({
           {/* Notes tab */}
           {activeTab === 'notes' && (
             <div className="space-y-3">
-              <textarea
+              <Textarea
+                aria-label="Private notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add private notes about this applicant..."
+                placeholder="Add private notes about this applicant…"
                 rows={4}
-                className="border-border font-body text-text bg-surface focus:border-brand w-full resize-none rounded-8 border-[1.5px] px-3 py-2 text-[13px]"
               />
               <button
                 type="button"

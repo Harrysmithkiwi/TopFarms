@@ -70,7 +70,8 @@ export function Select({
             'flex w-full items-center justify-between',
             // 16px below md (R1). The trigger only: the popup items are not a focusable
             // input, so no browser zooms on them.
-            'font-body bg-surface-2 min-h-[44px] rounded-8 border-[1.5px] px-3 py-2 text-base md:text-[15px]',
+            // Inputs are white on the ground, 46px (canon §Components: Inputs), like Input.
+            'font-body bg-surface min-h-11.5 rounded-8 border px-3 py-2 text-base md:text-[15px]',
             'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
             'cursor-pointer transition-colors duration-150',
             'disabled:cursor-not-allowed disabled:opacity-50',
@@ -89,7 +90,7 @@ export function Select({
         <SelectPrimitive.Portal>
           <SelectPrimitive.Content
             className={cn(
-              'bg-surface border-border rounded-8 border shadow-md',
+              'bg-surface border-border rounded-12 border shadow-lg',
               'z-50 max-h-[280px] overflow-hidden',
             )}
             position="popper"
@@ -106,9 +107,11 @@ export function Select({
                   value={option.value}
                   className={cn(
                     'font-body cursor-pointer rounded-8 px-3 py-2 text-[15px]',
-                    'focus:bg-surface-2 outline-none',
-                    'data-[state=checked]:bg-brand-50 data-[state=checked]:text-success-text-on-bg',
-                    'data-[highlighted]:bg-surface-2',
+                    // The highlight is the only keyboard indicator for an option, so it must
+                    // be visible: a 2px inset brand ring (the old grey wash was 1.1:1).
+                    'outline-none',
+                    'data-[state=checked]:bg-brand-50 data-[state=checked]:text-success-text-on-bg data-[state=checked]:font-medium',
+                    'data-[highlighted]:bg-surface-2 data-[highlighted]:ring-brand data-[highlighted]:ring-2 data-[highlighted]:ring-inset',
                     'select-none',
                   )}
                 >

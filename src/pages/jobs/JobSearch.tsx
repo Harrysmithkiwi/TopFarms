@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import * as Dialog from '@radix-ui/react-dialog'
 import { SlidersHorizontal, Sprout, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -21,6 +20,9 @@ import { ReplaceOldestModal } from '@/components/saved-search/ReplaceOldestModal
 import { SavedSearchesDropdown } from '@/components/saved-search/SavedSearchesDropdown'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { buttonClasses } from '@/components/ui/buttonClasses'
+import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Dialog'
+import { Pending } from '@/components/ui/Pending'
 import type {
   JobListing,
   MatchScore,
@@ -591,33 +593,38 @@ export function JobSearch() {
         <div className="bg-bg sticky top-[var(--header-h)] z-10 mb-4 flex items-center justify-between py-2 md:hidden">
           {/* h2, not h1: SearchHero above already owns the page h1. */}
           <h2 className="text-text text-lg font-bold">Farm jobs</h2>
-          <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
-            <Dialog.Trigger asChild>
+          {/* Mobile filter drawer. FilterSidebar runs in its rail layout here: the Sheet
+              owns the header, close and the "Show results" footer. */}
+          <Sheet
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            title="Filters"
+            trigger={
               <button type="button" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
                 <SlidersHorizontal className="mr-2 h-4 w-4" />
                 Filters
               </button>
-            </Dialog.Trigger>
-
-            {/* Mobile bottom drawer */}
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-              <Dialog.Content
-                className="bg-surface fixed right-0 bottom-0 left-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-16"
-                aria-describedby={undefined}
+            }
+            footer={
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => setDrawerOpen(false)}
+                className="w-full"
               >
-                <Dialog.Title className="sr-only">Job Filters</Dialog.Title>
-                <FilterSidebar
-                  searchParams={searchParams}
-                  onFilterChange={handleFilterChange}
-                  onClearAll={handleClearAll}
-                  resultCount={jobs.length}
-                  onClose={() => setDrawerOpen(false)}
-                  isMobile={true}
-                />
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+                Show {jobs.length} results
+              </Button>
+            }
+          >
+            <div className="pr-4 pb-4">
+              <FilterSidebar
+                searchParams={searchParams}
+                onFilterChange={handleFilterChange}
+                onClearAll={handleClearAll}
+                resultCount={jobs.length}
+              />
+            </div>
+          </Sheet>
         </div>
 
         {/* Desktop: two-column grid */}
@@ -944,12 +951,13 @@ function ResultsArea({
         </div>
       )}
 
-      {/* Loading more indicator */}
-      {loading && jobs.length > 0 && (
-        <div className="mt-6 flex justify-center">
-          <div className="border-brand h-6 w-6 animate-spin rounded-full border-2 border-t-transparent" />
-        </div>
-      )}
+      {/* Loading more indicator. Always mounted: Pending owns the live region and the
+          show-delay / minimum-visible timing. */}
+      <Pending
+        active={loading && jobs.length > 0}
+        label="Loading more jobs"
+        className="mt-6 min-h-0 py-0"
+      />
     </div>
   )
 }

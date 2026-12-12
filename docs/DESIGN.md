@@ -35,25 +35,25 @@ typography:
   display:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "48px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "56px"
     letterSpacing: "-0.02em"
   headline:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "36px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "44px"
     letterSpacing: "-0.02em"
   title:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "20px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "28px"
     letterSpacing: "-0.01em"
   subtitle:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "17px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "24px"
     letterSpacing: "-0.005em"
   bodyLarge:
@@ -71,7 +71,7 @@ typography:
   metric:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "24px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "28px"
     letterSpacing: "0"
   small:
@@ -83,19 +83,19 @@ typography:
   label:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "16px"
     letterSpacing: "0.04em"
   micro:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: "14px"
     letterSpacing: "0.04em"
   marketing-display:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.5rem, 6.2vw, 4.6rem)"
-    fontWeight: 600
+    fontWeight: 700
     letterSpacing: "-0.02em"
   marketing-lead:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
@@ -186,10 +186,8 @@ components:
 > hex. Where this file states a value, it is quoting them — if it disagrees, they are right
 > and this file is stale.
 >
-> **v3.0 (2026-12-09):** the frontmatter above is on v3.0. The prose below still names Inter,
-> Newsreader, `#FAFBF9` and pre-v3.0 radii in places; those lines are stale and v3.0 wins.
-> Phase 3 rewrites them wave by wave. The `fontSize` entries are live: `scripts/design-gate.mjs`
-> reads its type ramp from them.
+> Prose reconciled to v3.0 on 2026-12-12 (DECISIONS P4-1). The frontmatter `fontSize`
+> entries are live: `scripts/design-gate.mjs` reads its type ramp from them.
 >
 > What lives HERE and nowhere else: the four required states, the authorisation boundary,
 > §5 Accessibility, and the component contracts the `impeccable` skill audits.
@@ -204,102 +202,98 @@ components:
 
 **Creative North Star: "The Farm Office."**
 
-TopFarms is the visual register of a respected farm advisor's daily software — clean, dense, trusted, present. It sits in a Kiwi farmer's daily kit alongside Xero (accounting), LIC MINDA (herd management), Halter (collars), FarmIQ (records), Gallagher (fencing). Those tools share a posture: confident clarity, near-white backgrounds, single accent, density done right. TopFarms speaks the same posture, with one bright green doing all the brand work and Inter carrying every word.
+TopFarms is the visual register of a respected farm advisor's daily software — clean, dense, trusted, present. It sits in a Kiwi farmer's daily kit alongside Xero (accounting), LIC MINDA (herd management), Halter (collars), FarmIQ (records), Gallagher (fencing). Those tools share a posture: confident clarity, a calm ground, a single action colour, density done right. TopFarms speaks the same posture: one green for action, straw for the worker's side, Satoshi carrying every word.
 
-This system explicitly rejects the craft-magazine, sepia, cream-background register that the v1.0 brand attempted. The "warmth" of a Kiwi farm-sector product comes through content (real farm photos, real job counts, real NZ-specific copy like "8/2 roster" and "relief milking") — never through chrome (no sepia filters, no rustic-shed clichés, no rolling-hills-at-sunset gradients). It also rejects the generic B2B SaaS register (Salesforce / Monday / HubSpot bloat, glassmorphism, purple-blue gradients, "innovative platform" hero copy) and the slick tech-bro startup register (purple/pink gradients, wave animations, "leveraging AI to revolutionise" copy).
+The "warmth" of a Kiwi farm-sector product comes through content (real job counts, real NZ-specific copy like "8/2 roster" and "relief milking") and the cream ground — never through decorative chrome. Sepia, rustic texture and rolling-hills-at-sunset gradients stay banned (`docs/PRODUCT.md`, DECISIONS D6). It also rejects the generic B2B SaaS register (Salesforce / Monday / HubSpot bloat, glassmorphism, purple-blue gradients, "innovative platform" hero copy) and the slick tech-bro startup register (purple/pink gradients, wave animations, "leveraging AI to revolutionise" copy).
 
-**Key Characteristics:**
-- One brand green (`#16A34A`) carries every accent decision
-- Near-white background (`#FAFBF9`), true white surfaces, deep forest green for occasional dark surfaces
-- Inter throughout — display, body, labels, code-equivalents — at a disciplined 6-step weight ladder
-- Flat by default — borders + spacing signal hierarchy, not shadows
-- 4pt spacing grid, 8px input/button radius, 12px card radius, fully-rounded pills
-- Tinted-toward-green neutrals (the `#FAFBF9` bg has a deliberate green whisper)
+**Key Characteristics** (values in `Brand_and_Design.md`):
+- One action green, four tonal steps; straw is a fill on the seeker side only
+- Cream ground on every surface; cards and inputs stay white on it
+- Satoshi only, at 400 / 500 / 700 / 900
+- Flat by default — borders and spacing signal hierarchy; shadows answer state
+- 4pt spacing grid; five radii (`8` `12` `16` `door` `pill`), and the portals never use `door`
 - Mobile-excellent for seekers (44px tap targets), desktop-primary for employers
 
-**What this system governs.** This is the canon for the three gated portals: admin, employer, seeker. It does **not** govern public marketing surfaces (`Home`, `ForEmployers`, `Pricing`, `legal/`, `src/components/landing/`), which follow `docs/design/v11-DIRECTIVE.md` — a deliberately different world of cream and Archivo/Bricolage. **The two canons are both correct and must never be crossed.** Marketing is settled work: do not audit it, restyle it, or apply these tokens to it. If an audit surfaces a finding on a marketing surface, discard it.
+**What this system governs.** There is one design system (CLAUDE.md §10, ruled 2026-08-25, moved to concept C on 2026-12-09). This file is its implementation contract for the three gated portals — admin, employer, seeker — and for any state, authorisation or accessibility concern wherever it sits. Marketing layout and voice live in `docs/design/MARKETING-DESIGN.md`; a visual finding on a marketing surface is judged against `Brand_and_Design.md` like any other.
 
 **The gate is not only visual.** A screen that renders perfectly and leaks data fails. Authorisation, auth states, and state coverage are part of this contract, not adjacent to it. See §5 Required states.
 
 ## 2. Colors
 
-A disciplined single-accent palette: one green, three shades, tinted neutrals around it.
+Every hex, token name and contrast ratio lives in `Brand_and_Design.md` §Colour tokens; the frontmatter above mirrors them. This section keeps only the rules for choosing between them.
 
 ### Primary
 One green **hue**, four tonal steps. Which step you reach for is decided by whether the thing
-is TEXT, because the brightest step fails AA as text and always did.
+is TEXT, because the brightest step fails AA as text.
 
-- **Brand** (`#15803D`): primary button fill, links, and **any green text**. 5.02:1 on white,
-  4.83:1 on the page background. This token held `#16A34A` until 2026-08-25 and the codebase
-  worked around it by filling every CTA from `brand-hover` instead — the right rule under the
-  wrong name.
-- **Brand Accent** (`#16A34A`): icons, focus rings, the leaf in the logomark, decorative
-  fills. **Non-text only** — 3.30:1 on white, which clears the 3:1 non-text threshold and
-  fails the 4.5:1 text one. `scripts/contrast.mjs` polices that line by name and will reject
-  it on anything it cannot identify as an icon.
-- **Brand 900** (`#14532D`): display headings, dark bands, and the hover for `Brand`. Dark
-  nav, hero-on-dark sections, the AuthLayout left panel. 8.78:1 on the page background. This
-  was `#0F3D22`, which is retired.
-- **Brand 50** (`#E8F5EC`): Subtle brand fill. Selected row highlight, chip background, hover background for branded list rows.
+- **Brand** (`--color-brand`, `#15803D`): primary button fill, links, and **any green text**.
+- **Brand Accent** (`--color-brand-accent`): icons, focus rings, the logo, decorative fills.
+  **Non-text only.** `scripts/contrast.mjs` polices that line by name.
+- **Brand 900** (`--color-brand-900`): display bands, dark panels, and primary:hover.
+- **Brand 50** (`--color-brand-50`): selected states, success pills, subtle brand fills.
+
+### Straw
+A second hue, **fill only, seeker side only** (DECISIONS D3): role doors, the selected role in
+sign-up, seeker highlight panels. Never on Find work or Post a job. Never text on a light
+ground. Text on straw is ink or `Brand 900`; the focus ring on straw is ink.
+`npm run design-gate` hard-fails a violation.
 
 ### Neutral
-- **Page Background** (`#FAFBF9`): Default page background. Near-white with a deliberate whisper of green (chroma toward the brand hue). Replaces v1 cream.
-- **Surface White** (`#FFFFFF`): True white. Card and panel backgrounds, modal backgrounds.
-- **Surface Hover** (`#F7F9F5`): Hover state for cards and interactive list rows. New v2 token; v1 had no equivalent.
-- **Surface 2** (`#F3F5F0`): Input field backgrounds, chip fills, subtle zoning.
-- **Border** (`#E5E8E2`): Default border for cards, inputs, dividers.
-- **Border Strong** (`#D0D5CC`): Emphasised borders, table rows, dividers needing more weight.
-- **Text** (`#0B1F10`): Primary text. Near-black with the faintest green undertone (matches tinted-neutral doctrine).
-- **Text Muted** (`#5B6B5F`): Secondary text, labels, metadata.
-- **Text Subtle** (`#8A968D`): Tertiary text, placeholders, timestamps.
+- **Ground** (`--color-bg`): cream, on every surface.
+- **Surface** (`--color-surface`): white — cards, panels, sheets, popovers, **inputs**.
+- **Surface 2** (`--color-surface-2`): table headers and meta chips. Not an input fill.
+- **Border** (`--color-border`): 1px borders and the input edge.
+- **Border Strong** (`--color-border-strong`): hover borders on interactive surfaces.
+- **Divider** (`--color-divider`): dividers only, never an input boundary.
+- **Text / Text Muted / Text Subtle**: ink, ink-2, and placeholders or disabled-by-intent.
 
 ### Semantic
-- **Warn** (`#F59E0B`): Warnings, featured badges, mid match scores (60–79%).
-- **Warn BG** (`#FEF3C7`): Warning background tints.
-- **Danger** (`#DC2626`): Errors, low match scores (<60%), destructive actions.
-- **Danger BG** (`#FEE2E2`): Error background tints.
-- **Info** (`#0EA5E9`): Info messages, contact-released indicators, neutral alerts.
-- **Info BG** (`#E0F2FE`): Info background tints.
-- **AI** (`#8B5CF6`): AI insight boxes, match-score explanations, Claude-generated content.
-- **AI BG** (`#F5F3FF`): AI insight backgrounds.
+Success, warn, danger, info and AI each carry a fill, a `-bg` tint and an AA-safe
+`-text-on-bg` partner. Text on a tint is always the partner, never the fill.
 
 ### Named Rules
 
-**The One-Green Rule.** Brand Green is the only accent. Never mix `Brand`, `Brand Hover`, and `Brand 900` as competing elements in the same surface — choose one per area. `Brand 900` is for dark backdrops, not for headlines next to a `Brand` button.
+**The One-Green Rule.** Green is the only action colour. Never set `Brand` and `Brand 900` as competing elements in the same area — `Brand 900` is for dark bands and hover, not a headline beside a `Brand` button.
 
-**The No-Brown Rule.** If something looks brown, it is wrong. The v1 soil/moss/fern/meadow/hay palette is fully retired; if a colour reads as warm-earth instead of green, an alias is leaking.
+**The No-Brown Rule.** If something looks brown, it is wrong. The v1 earth palette and the v13 sand tones stay retired; cream is one value, not a return of that family.
 
 **The Sparing-Status Rule.** Status colours (Warn / Danger / Info / AI) are used sparingly. A dashboard with three red badges and four amber warnings at once is a screen failing to prioritise.
 
-**The Tinted-Neutral Rule.** No `#000`, no `#fff` for text. `Text` is `#0B1F10` (near-black with green undertone), backgrounds are `#FAFBF9` (near-white with green whisper). The chroma toward brand hue is the brand making contact with every surface, not a stylistic flourish.
+**The Tinted-Neutral Rule.** No `#000`, no `#fff` for text, no black shadow. Ink and the shadow tint carry the brand's green undertone onto every surface.
 
 ## 3. Typography
 
-**Display Font:** Inter (variable)
-**Body Font:** Inter (variable)
-**Label Font:** Inter (variable, semibold + tracked)
-**Mono Font:** JetBrains Mono (with DM Mono fallback for code snippets)
+**Satoshi, one family** (DECISIONS D2), self-hosted and fetched at build time — never commit
+the font files (D2a). Mono is the system stack, for IDs and code only (P1-3). Weights and the
+display floor are in `Brand_and_Design.md` §Typography:
 
-**Character:** One sans-serif family doing every job at a disciplined weight ladder. Inter chosen because Kiwi farmers already use Xero (which uses Inter) — the type is familiar in their daily kit, not foreign. Used at 400 (body) and 600 (display, headline, title, label) only. No 300, no 800, no italics-for-emphasis-in-UI.
+- **900** display only — marketing H1/H2, app page titles, empty-state headlines. Never under 28px. Tracking −0.03em.
+- **700** buttons and card titles.
+- **500** labels.
+- **400** body. Tracking 0.
+
+No other weight, and no italic for emphasis in UI.
 
 ### Hierarchy
-- **Display** (600, 48/56, -0.02em): Large headlines in PORTAL surfaces. No longer used on the public landing page, which moved to the marketing ramp below on 2026-08-19.
-- **Headline** (600, 36/44, -0.02em): Page titles, major section headers. One per screen.
-- **Title** (600, 20/28, -0.01em): Card titles, modal titles, dashboard widget headers.
-- **Subtitle** (600, 17/24, -0.005em): Subsection headers, applicant card headers.
-- **Body Large** (400, 17/26): Long-form reading copy on landing and detail pages.
-- **Body** (400, 15/24): Default UI text. The workhorse.
-- **Metric** (600, 24/28, `tabular-nums`): The one big number in a KPI or summary card. Not a
-  heading — a figure. Always tabular so a column of them aligns.
-- **Small** (400, 13/20): Metadata, timestamps, tertiary info.
-- **Label** (600, 12/16, 0.04em, UPPERCASE): Eyebrow labels, badge text, table headers.
-- **Micro** (600, 11/14, 0.04em): Tags, badges, dense metadata — the floor. Shipped as the
-  `text-micro` token since Phase 5.2. **Scope it to fragments**: an uppercase sentence at 11px
-  is outside this step, not an instance of it.
+The frontmatter steps are the size ramp `scripts/design-gate.mjs` checks literals against.
+Its weights and tracking predate v3.0; on weight and tracking, canon wins.
 
-**Page titles by surface class.** Headline (36/44) is the ramp's page-title step, and no gated
-portal uses it. Admin ships 20px across all 11 screens via `AdminPageHeader`, which is correct
-for dense internal tooling and is hereby the declared value there:
+- **Display** (48/56): large headlines in portal surfaces. 900.
+- **Headline** (36/44): page titles. One per screen. 900.
+- **Title** (20/28): modal and dashboard widget headers. 700.
+- **Subtitle** (17/24): card titles, applicant card headers. 700.
+- **Body Large** (17/26): long-form reading copy on detail pages. 400.
+- **Body** (15/24): default UI text. 400. Inputs are 16px below `md` (R1).
+- **Metric** (24/28, `tabular-nums`): the one big number in a KPI or summary card. Not a
+  heading — a figure. Always tabular so a column of them aligns. 700.
+- **Small** (13/20): metadata, timestamps, tertiary info. 400.
+- **Label** (12/16): eyebrow labels, badge text, table headers. 500.
+- **Micro** (11/14): tags, badges, dense metadata — the floor. Shipped as the `text-micro`
+  token. **Scope it to fragments**: an uppercase sentence at 11px is outside this step, not an
+  instance of it.
+
+**Page titles by surface class.** Admin ships 20px across all 11 screens via
+`AdminPageHeader`, which is correct for dense internal tooling and is the declared value there:
 
 | Surface | Page title | Colour |
 |---|---|---|
@@ -309,17 +303,11 @@ for dense internal tooling and is hereby the declared value there:
 
 Two tiers, because a wizard already carries a step indicator and its own progress chrome; the
 title does not have to shout over them. A dashboard's title is the only orienting element on
-the page.
+the page. A 20px title is not display, so it is Satoshi 700, not 900 (the 28px floor).
 
 **Page-title colour is set by audience, not by surface.** Seeker-facing titles are
-`--color-brand-900`; employer- and admin-facing titles inherit `--color-text`. This was
-undocumented but shipped **6 of 6** seeker pages and **7 of 7** employer pages, which is
-consistency, not drift — it is the same warm-to-workers instinct the product voice carries
-elsewhere. Recorded rather than changed.
-
-*History, so this is not re-litigated:* before 2026-08-07 the portals shipped `text-3xl` (30px)
-on dashboards and `text-2xl` (24px) on wizards — neither on this ramp, and 24px now collides
-with **Metric**. Both were snapped to declared steps rather than adding two more.
+`--color-brand-900`; employer- and admin-facing titles inherit `--color-text`. Shipped
+consistently on every seeker and employer page; recorded rather than changed.
 
 **The theme is the authority on what a step *is*.** `src/index.css` wins on any token, the
 same way it wins on any hex. `--text-micro` (11/14) and `--text-label` (13/16) are declared
@@ -327,48 +315,14 @@ there; this ramp documents them rather than competing with them. Known open disc
 `--text-label` sets 13/16 while Small above is 13/20 — same size, different leading, two
 different jobs. Reconcile deliberately, not by editing one of them in passing.
 
-### Marketing surface only (v12, 2026-08-19)
-
-**This ramp does NOT apply to any gated portal.** `CLAUDE.md` §10 keeps two design systems on
-purpose; the authority for the public marketing world is `docs/design/v12-DIRECTIVE.md` §2, and
-this section exists so the design-system detector recognises those values instead of reading
-them as ad-hoc literals. A portal that reaches for Cormorant Garamond has crossed the line the
-two-worlds rule draws.
-
-**Display font:** Cormorant Garamond (operator-pinned by the approved comp). Sizes are
-`clamp()` throughout, never fixed steps — the landing headline runs from `1.5rem` to `4.6rem`.
-
-**Body ramp — four steps, and only four:**
-
-| Step | Size | Use |
-|---|---|---|
-| `marketing-micro` | `0.875rem` | chips, feature body |
-| `marketing-body` | `0.9375rem` | card copy, links |
-| `marketing-intro` | `1.0625rem` | section lead-ins, card headings |
-| `marketing-lead` | `1.1875rem` | hero subhead, split-card headings |
-
-The operator's concept HTML carried six values (`0.92 / 0.95 / 1.02 / 1.05 / 1.15 / 1.2rem`),
-which is a collection rather than a scale. They were normalised to the four above; the
-difference is sub-pixel at these sizes, and the approved comp is a rendered PNG rather than a
-type specimen.
+**Marketing type** (display `clamp()` sizes, body L) is in `Brand_and_Design.md` §Typography
+and `docs/design/MARKETING-DESIGN.md`. Same family, same weights.
 
 ### Named Rules
 
-**The One-Family Rule.** Inter is the only typeface in product UI. JetBrains Mono is permitted only for code snippets and schema references. No serif. No display font experiments. No italic-for-emphasis — use weight (400 → 600), not slant.
+**The One-Family Rule.** Satoshi is the only typeface. Every retired face is listed in `Brand_and_Design.md` §Retired. No italic for emphasis — use weight (400 → 700), not slant.
 
-~~**The Second-Canon Rule.**~~ **Struck 2026-08-25.** It described `src/index.css` loading
-Archivo and Bricolage Grotesque for a separate marketing canon, and fenced them out of the
-portals. Both faces are gone from the codebase and there is no second canon: the design-system
-sync put marketing and the portals on one token set, and `CLAUDE.md` §10 was rewritten to say
-so. Nothing to fence.
-
-**The Display Rule.** `--font-display` resolves to **Newsreader**, and it did not until
-2026-08-25 — it pointed at Inter, so the product had a display face on the landing page and
-none in the app. Newsreader is display **only**: marketing H1/H2, app page titles, empty-state
-headlines. Weight 500. **Never under 20px, never a card title, label, table header, chip or
-button** — card titles are Inter 600 / 17px on every surface. `tests/display-face-floor.test.ts`
-enforces the floor and the weight, because the rule was unenforceable while the token pointed
-at Inter and was violated seven times the moment it started applying.
+**The Display Rule.** `--font-display` resolves to Satoshi; display means weight 900, never under 28px, tracking −0.03em. Display is for marketing H1/H2, app page titles at 28px and up, and empty-state headlines — **never a card title, label, table header, chip or button**. `tests/display-face-floor.test.ts` holds the floor as a ratchet that only falls (P1-4).
 
 **The Tabular-Numbers Rule.** Numbers in tables, match scores, salary bands, and counters use `font-variant-numeric: tabular-nums`. Variable-width digits in dense data displays look amateur.
 
@@ -379,8 +333,8 @@ headings, labels, cards, or settings by default. Prefer one concise, self-explan
 or label. Only add supporting copy when it is necessary to prevent misunderstanding or error,
 and **never use it to restate the heading**.
 
-Applies to the **gated portals — admin, employer, seeker**. The public marketing surface is
-settled under `docs/design/v11-DIRECTIVE.md` and is out of scope (`CLAUDE.md` §10).
+Applies to the **gated portals — admin, employer, seeker**. Marketing copy follows
+`docs/design/MARKETING-DESIGN.md`.
 
 The test is whether removing the line loses information. "Review your profile / Check your
 details before completing your profile" loses nothing — the second line is the first line
@@ -397,14 +351,16 @@ Motivation ("Verified employers get more trust") and restatement are not reasons
 
 **Flat by default.** Depth is signalled through borders and spacing, not through shadows. A shadow is a *response* to a state change (hover, modal open, dropdown open) — never a default decoration.
 
-The v1 brand leaned on shadows in some components (legacy from the editorial register). v2 strips them out except where state actually changes.
-
 ### Shadow Vocabulary
-- **shadow-sm** (`0 1px 2px rgba(11, 31, 16, 0.04)`): Rare, subtle lift. Used on cards on hover only.
-- **shadow-md** (`0 4px 12px rgba(11, 31, 16, 0.06)`): Modal, dropdown, hovered card with active state.
-- **shadow-lg** (`0 12px 32px rgba(11, 31, 16, 0.08)`): Dialog overlay only.
+Four levels, values in `Brand_and_Design.md` §Layout & shape, tokens in `src/index.css`:
 
-Shadow rgba uses `(11, 31, 16, *)` — the `Text` colour at the `Text` opacity — so shadows tint toward the brand undertone, not pure black.
+- **flat** — 1px border, no shadow. The default.
+- **raised** (`shadow-raise`, also `shadow-sm`) — subtle lift; interactive cards on hover.
+- **floating** (`shadow-float`, also `shadow-lg`) — dropdowns, popovers, menus.
+- **overlay** (`shadow-overlay`, also `shadow-xl`) — dialogs and sheets only.
+
+Every shadow is tinted `rgb(11 31 16 / *)`, never black. Tailwind's own `shadow-*` names are
+redefined in `@theme` to these values, so no call site can reach a black one.
 
 ### Named Rules
 
@@ -414,24 +370,30 @@ Shadow rgba uses `(11, 31, 16, *)` — the `Text` colour at the `Text` opacity �
 
 ## 5. Components
 
+Motion for every component below: the canon curve `--ease-out`
+(`cubic-bezier(0.23, 1, 0.32, 1)`), under 300ms, transitions that name their properties
+(never `transition-all`), no entrance choreography in the portals, and under reduced motion no
+transforms — opacity fades only. Values in `Brand_and_Design.md` §Motion.
+
 ### Buttons
-- **Shape:** 8px radius (`rounded-md`), 40px desktop / 44px mobile height
-- **Primary:** `Brand` background, white text. The single CTA per screen.
-- **Primary-Dark:** `Brand 900` background, white text. CTA on dark surfaces (auth, hero-on-dark).
-- **Secondary:** `Surface` background, `Text` text, `1.5px solid Border Strong` border.
-- **Ghost:** transparent background, `Text` text, no border. Tertiary action.
-- **Destructive:** `Danger` background, white text. Delete, remove, cancel-application.
-- **Link:** transparent background, `Brand` text, underline on hover.
-- **Hover:** Primary darkens to `Brand Hover`; Secondary fills with `Surface Hover`; Ghost fills with `Surface 2`.
+`Button.tsx`, or `buttonClasses()` for a `<Link>` styled as one — never a hand-rolled pill.
+- **Shape:** all pill (`rounded-full`), Satoshi 700.
+- **Sizes:** `lg` 54px · `md` 44px · `sm` 36px. `sm` renders 44px below `md`, where the pointer is a thumb (R2).
+- **Primary:** `Brand` fill, white text, hover `Brand 900`. The single CTA per screen. Find work and Post a job are always green, never straw.
+- **Outline (secondary):** white with a 1px border, `Text` text; hover fills `Surface Hover`.
+- **Ghost:** transparent, `Text` text, no border; hover fills `Surface 2`. Tertiary action.
+- **Press:** `scale(0.97)` on `:active`, motion-safe only.
 - **Focus:** 2px `Brand` outline, 2px offset. Never removed.
-- **Transitions:** 150ms ease.
+- **Transitions:** `color, background-color, border-color, scale`, 150ms on `--ease-out`.
+- **Pending:** `<Button pending>` — see Pending below.
 
 ### Cards
-- **Shape:** 12px radius (`rounded-lg`)
-- **Background:** `Surface` (white)
+- **Shape:** radius 12 (`rounded-12`)
+- **Background:** `Surface` (white) on the cream ground
 - **Border:** `1px solid Border` default; transitions to `Border Strong` on hover (interactive cards only)
 - **Internal Padding:** 20px default, 24px feature cards, 16px compact list rows
-- **Shadow Strategy:** None at rest. Hover-only `shadow-sm` for interactive cards.
+- **Shadow Strategy:** None at rest. Hover-only `raised` for interactive cards.
+- **Concentric radius:** a nested corner is the outer radius minus the padding, so an inner element sits on 8.
 
 ### Required states
 
@@ -451,10 +413,9 @@ alongside it. §1 already says a screen that renders perfectly and leaks data fa
 logic applies to a screen a keyboard cannot reach. A surface with an accessibility defect in
 the blocking set below is not signed off.
 
-**Accessibility is the one dimension NOT partitioned by canon.** Everywhere else, a design
-finding on a public marketing surface is discarded — that world is settled and answers to
-`docs/design/v11-DIRECTIVE.md` (`CLAUDE.md` §10). An *accessibility* finding is filed
-wherever it is found. A screen reader does not know which design system a page belongs to.
+**Accessibility is filed by dimension, not by route** (`CLAUDE.md` §10). An *accessibility*
+finding is filed wherever it is found — marketing, auth or portal. A screen reader does not
+know which surface a page is on.
 
 Two gates, deliberately split by what a machine can see:
 
@@ -496,98 +457,152 @@ No breakpoints are declared in `@theme`, so Tailwind v4 defaults are the contrac
 - **`xl` and `2xl` are unused.** Two `xl:` occurrences exist in the whole codebase, both in `AdminAnalytics.tsx` (194, 205), where every other two-column grid in the product uses `md:`. Treat a new `xl:` or `2xl:` as a finding, not a choice.
 
 ### Inputs
-- **Shape:** 8px radius (`rounded-md`), 44px height (mobile tap target)
-- **Background:** `Surface 2` (subtle inset feel)
-- **Border:** `1.5px solid Border` default, `2px solid Brand` on focus
-- **Padding:** 0 14px
-- **Label:** above the field, never placeholder-as-label
-- **Error State:** `1.5px solid Danger` border, error message in `Danger` text below field
+- **Shape:** radius 8 (`rounded-8`), 46px minimum height
+- **Background:** `Surface` (white) — never `Surface 2`
+- **Border:** `1px solid Border`; `Brand` on focus, plus the 2px `Brand` focus outline at 2px offset. Never edged with the divider.
+- **Text:** 16px below `md` so iOS does not zoom the page on focus (R1); the ramp's Body from `md` up.
+- **Padding:** 0 12px
+- **Label:** above the field, Satoshi 500, never placeholder-as-label
+- **Error State:** `Danger` border, message below the field in `danger-text-on-bg`, linked by `aria-describedby`
+
+### Textarea
+`Textarea.tsx`: the Input contract — white fill, radius 8, 1px `Border`, 16px below `md`,
+label above, linked error and helper text — plus an optional character counter linked to the
+field, for any text with a `maxLength`.
+
+### Toggle
+`Toggle.tsx` (Radix Switch): a 44×24 pill track. **Off is outlined** — white track, a
+1.5px `Text Subtle` edge and a small dark thumb — so the off state reads on cream without
+colour; on is a `Brand` track with a larger white thumb. The hit area reaches 44px through a
+pseudo-element, so the visual size stays compact. Label beside it, clickable.
+
+### Checkbox
+`Checkbox.tsx`: a 22px rounded square (radius 8 at this size still reads as a square, not a
+radio), 1.5px edge, `Brand` fill with a white tick when checked. 44px hit area via a
+pseudo-element.
 
 ### Pills / Badges
-- **Shape:** Fully rounded (`rounded-full`), 24px tall, 10px horizontal padding
-- **Default:** `Surface 2` background, `Text Muted` text, `12px / 600 / 0.04em` typography
-- **Brand:** `Brand 50` background, `Brand 900` text — for selected / active states
-- **Semantic variants:** Follow `Success BG / Success`, `Warn BG / Warn`, `Danger BG / Danger`, `Info BG / Info`, `AI BG / AI`
+Two families only (`Brand_and_Design.md` §Components):
+- **Status pills** — fully rounded, a semantic `-bg` tint with its `-text-on-bg` partner. `Brand 50` with `Brand 900` text for selected / active.
+- **Meta chips** — `Surface 2` with `Text Muted`, always. Job attributes are facts, not signals.
 
 ### Pipeline Stage Pills (applicant dashboard only)
 | Stage | Background | Text |
 |---|---|---|
-| New | `Info BG` | `Info` |
+| New | `Info BG` | `info-text-on-bg` |
 | Reviewed | `Surface 2` | `Text Muted` |
 | Interviewed | `Brand 50` | `Brand 900` |
-| Shortlisted | `Warn BG` | `#92400E` (amber-900, hardcoded) |
-| Offered | `Success BG` | `Success` |
-| Declined | `Danger BG` | `Danger` |
+| Shortlisted | `Warn BG` | `warn-text-on-bg` |
+| Offered | `Success BG` | `success-text-on-bg` |
+| Declined | `Danger BG` | `danger-text-on-bg` |
 
 ### Match Score Circles (signature component)
-The single most identifying component in the product. Renders on every search result, job card, applicant row, application card.
+The single most identifying component in the product, and **employer-side only**.
+`v11-DIRECTIVE` §1.4: employers see numeric match scores; the worker never sees a score for
+themselves. A seeker sees `MatchBand` — a word (Strong, Good, Possible) against a named job.
+Do not "unify" the two.
 
 - **Sizes:** 56px on list rows, 88px on detail pages
 - **High (80–100%):** `Brand` ring, `Text` number
 - **Mid (60–79%):** `Warn` ring, `Text` number
 - **Low (<60%):** `Danger` ring, `Text` number
-- **Number typography:** Inter 600, tabular-nums, size scales with circle (~18px on 56, ~32px on 88)
+- **Number typography:** Satoshi (`font-body`, never display — it is a figure, not a heading), `tabular-nums`, size scales with the circle
 
 ### Navigation (top nav)
 - **Default variant:** `Surface` (white) with `1px solid Border` bottom border, 56px tall, sticky top
-- **Dark variant** (landing only, optional): `Brand 900` with white text
-- **Logo:** Inter 600 "TopFarms" + a 24px geometric leaf mark in `Brand`
-- **Nav links:** Inter 500 / 15px / `Text Muted` default, `Text` on hover
+- **Logo:** the stroked leaf in `Brand Accent` and the wordmark "TopFarms" in Satoshi 700, followed by a full stop in `Brand Accent` (`Brand_and_Design.md` §Logo)
+- **Nav links:** Satoshi 500 / 15px / `Text Muted` default, `Text` on hover
 - **Active state:** `Text` with a 2px `Brand` underline
-- **Primary CTA in nav:** `Button Primary` styling
+- **Primary CTA in nav:** `Button` primary
 
 ### Wizard / Onboarding Card (signature pattern)
-- **Container:** centred single-column card, 560px max-width, on `Page Background`
-- **Top:** linear progress bar — `Border` track, `Brand` fill, 4px tall
-- **Progress text:** "Step 3 of 7" in `Text Muted`, Inter 500 / 13px
-- **Card:** `Surface` background, 32px padding, 16px radius (`rounded-xl`)
+- **Container:** centred single-column card, 560px max-width, on the cream ground
+- **Top:** `StepIndicator` (below)
+- **Card:** `Surface` background, 32px padding, radius 16 (`rounded-16`) — never `door` in a portal
 - **Optional right panel** (desktop ≥1024px, 40/60 split): contextual hint card or subtle landscape photograph — never a full-bleed dark colour
 
+### StepIndicator
+`StepIndicator.tsx`: an ordered list, with `aria-current="step"` on where the user is.
+- **Done:** `Brand` fill with a tick.
+- **Current:** white with a 2px `Brand` ring and its number.
+- **Future:** white with a `Border Strong` edge, which reads on cream.
+- **Under `sm`:** the circles shrink and the names hide, so a "Step N of M · Name" line in `Text Muted`, Satoshi 500 / 13px, carries the words. Numbers are `tabular-nums`.
+
+### Dialog / Sheet
+`Dialog.tsx` is the one modal surface. Raw dialogs — a `role="dialog"`, `aria-modal`, or a
+direct Radix dialog import anywhere else — are banned by `tests/shared-primitives-ratchet.test.ts`.
+- **Behaviour** is Radix: focus moves in, Tab is trapped, Escape closes, focus returns to the trigger, the page behind is inert.
+- **Material:** an ink scrim, never black; a white panel at radius 16 with the `overlay` elevation.
+- **Motion:** 200ms in, 150ms out, `scale(0.97)` → 1 plus a fade, on `--ease-out`. `Sheet` slides, 240ms. Reduced motion is a fade only.
+- **`tone="destructive"`** for irreversible actions (archive, delete): role `alertdialog`, no dismiss on an outside click, no corner close — Cancel is the way out.
+
+### Pending
+`Pending.tsx` is the one way to show work in progress.
+- **Timing:** the spinner appears only after 200ms and, once shown, holds at least 400ms. Fast work shows nothing; a fast save never looks like a failure.
+- **Announcement:** `role="status"`, `aria-live="polite"`, always mounted, so the label is not lost.
+- **Reduced motion:** the spinner pulses instead of spinning (`.tf-spin`).
+- **`animate-spin`** is banned outside `Pending.tsx` (`tests/shared-primitives-ratchet.test.ts`).
+- **On a button:** `<Button pending>`.
+- **First page loads still prefer a skeleton** (Required states, above); `Pending` is for work inside a settled layout.
+
 ### Stripe PaymentForm (constraint-flagged component)
-Stripe Elements `appearance.variables` API requires literal hex strings — does not parse CSS custom properties. PaymentForm.tsx therefore carries hex values directly:
+Stripe Elements `appearance.variables` API requires literal hex strings — it does not parse CSS custom properties, and Satoshi cannot reach Stripe's iframe, so it uses the system sans. `src/components/stripe/PaymentForm.tsx` therefore carries hex values directly, mirroring the tokens:
 
 ```ts
 appearance: {
   variables: {
-    colorPrimary: '#16A34A',     // Brand
-    colorBackground: '#FFFFFF',  // Surface
-    borderColor: '#E5E8E2',      // Border
-    // active border:
-  }
+    colorPrimary: '#15803D',     // brand
+    colorBackground: '#FFFFFF',  // surface
+    colorText: '#12241A',        // text
+    colorDanger: '#DC2626',      // danger
+    fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+  },
+  // input border '#E5E8E2' (border); focus border '#16A34A' (brand-accent)
 }
 ```
 
-The 4 hardcoded hex values are unavoidable until Stripe Elements supports CSS variables. Phase 6 of the migration replaces all 4 v1 hex values (lines 83, 84, 93, 97) with these v2 hex values.
+It is one of the sanctioned exceptions in `scripts/design-gate.mjs`. Update it by hand when a token moves.
 
 ## 6. Do's and Don'ts
 
 ### Do:
-- **Do** use `Brand` (`#16A34A`) as the only accent. One brand green carries every active state, every primary CTA, every link.
-- **Do** keep backgrounds near-white (`Page Background` `#FAFBF9`) and surfaces true white (`Surface` `#FFFFFF`). The whisper of green in `Page Background` is the brand making contact with every surface.
-- **Do** use Inter at 400 and 600 only. The two-weight ladder is deliberate — no 300 light type, no 800 ultra-bold type.
+- **Do** use green as the only action colour, at the right step: `Brand` for fills, links and green text; `Brand Accent` for non-text only.
+- **Do** keep straw a fill on the seeker side: role doors, the selected role in sign-up, seeker highlight panels. Text on straw is ink or `Brand 900`; the focus ring on straw is ink.
+- **Do** put cream under every surface, with white cards and inputs on it.
+- **Do** use Satoshi at 400 body, 500 labels, 700 buttons and card titles, 900 display only — never under 28px, tracking −0.03em.
 - **Do** use `font-variant-numeric: tabular-nums` for any number that appears in a table, salary band, match score, or counter.
+- **Do** use the five radii only: `8` inputs and in-card chips, `12` cards, `16` modals and large panels, `door` on role doors and marketing/auth panels, `pill` buttons and badges.
 - **Do** signal hierarchy through borders and spacing, not shadows. Shadows are reserved for state changes.
 - **Do** keep tap targets ≥44×44px on mobile. Seeker primary device is mobile.
-- **Do** preserve focus rings on every interactive element — 2px `Brand` outline, 2px offset.
-- **Do** respect `prefers-reduced-motion: reduce` on every animation.
+- **Do** preserve focus rings on every interactive element — 2px `Brand` outline, 2px offset; ink on straw, white on the deep green.
+- **Do** use `--ease-out`, keep portal motion under 300ms, name the properties you transition, and press at `scale(0.97)`.
+- **Do** respect `prefers-reduced-motion: reduce`: no transforms, opacity fades only.
+- **Do** use the shared primitives — `Button`, `Dialog`, `Pending`, `Input`, `Textarea` — rather than raw elements.
 - **Do** lead with content that's specific to the NZ farm sector — "8/2 roster", "relief milking", "calf-rearing season", real job counts, real testimonials. The chrome is the chrome; the warmth is the content.
 - **Do** trust real product screenshots over marketing illustrations. A live filterable job search beats a stylised vector farm scene.
 - **Do** ship loading, empty, error and unauthorised states with the component, in the same commit. A follow-up ticket for states is a state that never ships.
 
 ### Don't:
-- **Don't** use brown. If a surface reads as brown / warm-earth instead of green, a v1 alias is leaking — track it down.
-- **Don't** use cream backgrounds. `Page Background` is `#FAFBF9` (near-white with green whisper), not warm cream. Cream is the v1 register and is fully retired.
-- **Don't** use Fraunces, DM Sans, Satoshi, Archivo or Bricolage Grotesque — all retired. Inter carries the interface, Newsreader the display line, JetBrains Mono the data and code.
-- **Don't** use italics for emphasis in UI. Use weight (400 → 600).
+- **Don't** use brown. If a surface reads as brown / warm-earth instead of green or cream, a retired value is leaking — track it down.
+- **Don't** use any typeface but Satoshi, or load a monospace face. The retired list is in `Brand_and_Design.md` §Retired.
+- **Don't** use any weight but 400 / 500 / 700 / 900, or 900 under 28px.
+- **Don't** use straw on Find work or Post a job, as text on a light ground, or anywhere outside the seeker side.
+- **Don't** use `door` in a portal, or any radius off the five steps.
+- **Don't** use a black shadow (`rgba(0,0,0,*)`) anywhere.
+- **Don't** fill an input with `Surface 2` or edge it with the divider.
+- **Don't** use italics for emphasis in UI. Use weight (400 → 700).
+- **Don't** use `transition-all`, bounce / elastic / spring easing, or entrance choreography in the portals.
+- **Don't** use a raw dialog or `animate-spin`; `tests/shared-primitives-ratchet.test.ts` fails on both.
 - **Don't** use sepia, rolling-hills-at-sunset gradients, smiling-farmer-with-arms-crossed stock photography, drone-overhead-of-paddock cliches, or any other stock agricultural branding tells.
 - **Don't** use glassmorphism, purple-blue gradients, or any other generic B2B SaaS register (Salesforce / Monday / HubSpot direction).
-- **Don't** use bounce / elastic / spring easing. Default easing is `cubic-bezier(0.4, 0, 0.2, 1)`.
 - **Don't** add shadows to default-state surfaces. Shadows are responses to state, not decoration.
 - **Don't** mix `Brand` and `Brand 900` as competing elements in the same surface area.
-- **Don't** use `text-soil`, `bg-moss`, `border-fog`, `bg-cream`, `bg-mist`, `text-hay` — every v1 token name is an anti-pattern in v2 code (Phase 0 keeps them as legacy aliases for incremental migration; they are removed in Phase 6).
+- **Don't** write a hex literal outside `src/index.css`. The sanctioned exceptions are named in `scripts/design-gate.mjs`.
+- **Don't** use a retired token name (`text-soil`, `bg-moss`, `border-fog`, `bg-cream`, `bg-mist`, `text-hay` and the rest). The v1 aliases were removed in Phase 6.
 - **Don't** add a "Layout Principles" or "Motion" or "Responsive Behavior" section to this doc. The six-section spec is fixed; layout/motion guidance lives inline in the relevant sections (Components / Elevation).
-- **Don't** "improve" Inter by suggesting Geist, Söhne, Mona Sans, or any other-tech-startup display font. Inter is a deliberate product-register choice, anchored in the Xero/MINDA daily-tool universe — not a default to be optimised away.
-- **Don't** "improve" the hex palette by suggesting OKLCH conversions during audit. Hex is the canonical format for this project — Brand Spec §12 is authoritative. OKLCH equivalents may live in agent-internal calculations but never in the codebase.
-- **Don't** suggest replacing the single-green palette with a three-or-four-color scheme. "One green means one green" is locked.
+- **Don't** "improve" Satoshi by suggesting Geist, Söhne, Mona Sans, or any other-tech-startup display font. The typeface is a locked decision (DECISIONS D2), not a default to be optimised away.
+- **Don't** "improve" the hex palette by suggesting OKLCH conversions during audit. Hex is the canonical format for this project — `Brand_and_Design.md` is authoritative. OKLCH equivalents may live in agent-internal calculations but never in the codebase.
+- **Don't** suggest replacing the palette with a three-or-four-colour scheme. One action green, plus straw as a seeker-side fill, is locked.
 - **Don't** treat percentage deltas, rates, or scores as safe to display without their denominator. `100%` on n=2 and `↓100%` on a base of 1 are true and worthless. Below a meaningful base, render the raw figures or nothing.
+- **Don't** show a seeker a numeric match score for themselves (`v11-DIRECTIVE` §1.4).
 - **Don't** rely on a client-side role check as the security boundary. If the only thing stopping a seeker reading admin data is a React component, that screen fails this system regardless of how it looks.

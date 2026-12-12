@@ -13,10 +13,12 @@ const variantClasses = {
   ghost: 'bg-transparent text-text hover:bg-surface-2',
 }
 
+// Canon (Brand_and_Design.md §Buttons): lg 54 · md 44 · sm 36. sm keeps 44 below md, where
+// the pointer is a thumb (R2: a 36px button keeps its look and grows its hit area on touch).
 const sizeClasses = {
-  sm: 'h-11 md:h-9 px-3 text-[13px]',
-  md: 'h-11 md:h-10 px-4 text-[15px]',
-  lg: 'h-12 md:h-11 px-6 text-[15px]',
+  sm: 'h-11 md:h-9 px-4 text-[13px]',
+  md: 'h-11 px-5 text-[15px]',
+  lg: 'h-13.5 px-7 text-base',
 }
 
 /** The class string Button renders. Button has no `asChild`, so a <Link> styled as a

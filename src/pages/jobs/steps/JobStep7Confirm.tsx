@@ -4,6 +4,7 @@ import { CheckCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { Button } from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/Pending'
 
 // Step 7 was the payment step. Listings are free and unlimited (directive 1.19), so
 // there is nothing to pay for and nothing to choose: it is now a confirmation screen.
@@ -60,9 +61,9 @@ export function JobStep7Confirm({ jobId, onComplete, onBack }: JobStep7ConfirmPr
           Your listing is live
         </h2>
         <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-          Taking you to the summary...
+          Taking you to the summary…
         </p>
-        <div className="border-brand-hover h-5 w-5 animate-spin rounded-full border-[2px] border-t-transparent" />
+        <Spinner size="sm" className="text-brand-hover" />
       </div>
     )
   }

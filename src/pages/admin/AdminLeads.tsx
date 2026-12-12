@@ -9,6 +9,7 @@ import { ContactGlyphs, LeadContactCard, type LeadContact } from '@/components/a
 import { Tag } from '@/components/ui/Tag'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
+import { Textarea } from '@/components/ui/Textarea'
 
 /**
  * /admin/leads — the pipeline view (L0, PHASE-LEADS-DESIGN §6).
@@ -187,8 +188,9 @@ function CategoriseForm({ lead, onSaved }: { lead: LeadRow; onSaved: () => void 
           </span>
         )}
       </div>
-      <textarea
-        className={`${inputCls} mt-2 h-16 w-full`}
+      <Textarea
+        aria-label="Parking notes"
+        className="mt-2 h-16"
         placeholder="Notes — why parked / context for when you pick this up"
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
@@ -281,9 +283,11 @@ function DraftOutreach({ lead, onContacted }: { lead: LeadRow; onContacted: () =
             value={draft.subject}
             onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
             placeholder="Subject"
+            aria-label="Email subject"
           />
-          <textarea
-            className={`${inputCls} h-48 w-full`}
+          <Textarea
+            aria-label="Email body"
+            className="h-48"
             value={draft.body}
             onChange={(e) => setDraft({ ...draft, body: e.target.value })}
           />

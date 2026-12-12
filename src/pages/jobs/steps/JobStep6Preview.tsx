@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { Button } from '@/components/ui/Button'
+import { Pending } from '@/components/ui/Pending'
 
 interface JobPreviewData {
   id: string
@@ -164,11 +165,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <div
-          className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-hover border-t-transparent"
-        />
-      </div>
+      <Pending label="Loading your listing preview" className="py-16" />
     )
   }
 

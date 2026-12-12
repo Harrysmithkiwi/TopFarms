@@ -109,10 +109,12 @@ describe('Save search modal (SRCH-13)', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('clicking backdrop closes the modal', () => {
+  it('a pointer down outside the dialog (on the scrim) closes the modal', async () => {
     const onClose = vi.fn()
     render(<SaveSearchModal {...baseProps} onClose={onClose} />)
-    fireEvent.click(screen.getByTestId('save-search-backdrop'))
+    // Radix attaches its outside-pointer listener on the next tick.
+    await new Promise((r) => setTimeout(r, 0))
+    fireEvent.pointerDown(document.querySelector('.tf-scrim')!)
     expect(onClose).toHaveBeenCalled()
   })
 

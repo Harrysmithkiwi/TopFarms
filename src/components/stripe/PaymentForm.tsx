@@ -55,19 +55,11 @@ function PaymentFormInner({
         type="submit"
         variant="primary"
         size="lg"
-        disabled={!stripe || loading}
+        disabled={!stripe}
+        pending={loading}
         className="mt-4 w-full"
       >
-        {loading ? (
-          <span className="flex items-center gap-2">
-            <span
-              className="h-4 w-4 animate-spin rounded-full border-[2px] border-white/60 border-t-transparent"
-            />
-            Processing...
-          </span>
-        ) : (
-          'Pay now'
-        )}
+        Pay now
       </Button>
     </form>
   )

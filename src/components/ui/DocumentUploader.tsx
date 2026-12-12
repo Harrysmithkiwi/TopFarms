@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { UploadCloud, FileText, X, Loader2, RotateCcw } from 'lucide-react'
+import { UploadCloud, FileText, X, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Select } from '@/components/ui/Select'
+import { Spinner } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import type { DocumentType, SeekerDocument } from '@/types/domain'
@@ -235,7 +236,7 @@ export function DocumentUploader({
               )}
             >
               {row.status === 'uploading' ? (
-                <Loader2 className="text-brand-hover h-4 w-4 flex-shrink-0 animate-spin" />
+                <Spinner size="sm" className="text-brand-hover" />
               ) : (
                 <FileText className="text-brand-hover h-4 w-4 flex-shrink-0" />
               )}

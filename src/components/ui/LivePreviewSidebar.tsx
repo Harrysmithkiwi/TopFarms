@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { Pending } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 
 interface MiniCardData {
@@ -116,10 +116,7 @@ function MatchPoolEstimate({ criteria }: { criteria?: MatchCriteria }) {
         Match Pool Estimate
       </h3>
       {state === 'loading' ? (
-        <div className="flex items-center gap-2">
-          <Loader2 className="text-brand-hover h-4 w-4 animate-spin" />
-          <p className="font-body text-text-muted text-[13px]">Calculating...</p>
-        </div>
+        <Pending variant="inline" label="Calculating…" showLabel />
       ) : estimate ? (
         <>
           <ul className="space-y-1">

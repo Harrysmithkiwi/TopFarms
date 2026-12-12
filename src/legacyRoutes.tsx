@@ -20,6 +20,7 @@ import { PublicShell } from '@/components/shell/PublicShell'
 import { Home } from '@/pages/Home'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/layout/PublicOnlyRoute'
+import { Pending } from '@/components/ui/Pending'
 // Lazy-chunk recovery (LAUNCH.md O7): after a deploy, an old tab can request a
 // route chunk whose hashed filename no longer exists — the import rejects and
 // the user is stranded on the Suspense spinner. On failure, force one full
@@ -168,18 +169,10 @@ const Privacy = lazy(() => import('@/pages/legal/Privacy').then((m) => ({ defaul
 const Terms = lazy(() => import('@/pages/legal/Terms').then((m) => ({ default: m.Terms })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
-// Full-page fallback shown while a route chunk loads. Mirrors the in-app
-// spinner style (brand-colored ring) so chunk loads read as ordinary loading.
+// Full-page fallback shown while a route chunk loads. Uses the shared Pending
+// so chunk loads read as ordinary loading (and a fast load shows nothing).
 function RouteFallback() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div
-        className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
-        aria-label="Loading page"
-        role="status"
-      />
-    </div>
-  )
+  return <Pending label="Loading page" className="min-h-screen" />
 }
 
 // Each lazy element gets its own boundary so navigation only suspends the

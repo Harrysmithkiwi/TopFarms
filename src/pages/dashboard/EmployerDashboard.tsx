@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Plus, AlertCircle, Wheat, Pin } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,12 +9,12 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { JobCard } from '@/components/ui/JobCard'
 import { VerificationBadge } from '@/components/ui/VerificationBadge'
 import { Button } from '@/components/ui/Button'
+import { Dialog, DialogClose } from '@/components/ui/Dialog'
 import { MarkFilledModal } from '@/pages/jobs/MarkFilledModal'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useVerifications } from '@/hooks/useVerifications'
-import { useFocusTrap } from '@/hooks/useFocusTrap'
 import type { JobListing, JobStatus } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { SectionSkeleton } from '@/components/ui/Skeleton'
@@ -71,10 +71,6 @@ export function EmployerDashboard() {
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null)
-  // Same overlay contract as MarkFilledModal below: dialog semantics in the
-  // markup, keyboard contract in the shared hook.
-  const archiveDialogRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(archiveDialogRef, confirmArchiveId !== null)
 
   const [markFilledJobId, setMarkFilledJobId] = useState<string | null>(null)
   const [isMarkFilledOpen, setIsMarkFilledOpen] = useState(false)
@@ -633,60 +629,31 @@ export function EmployerDashboard() {
       </div>
 
       {/* Archive confirmation dialog */}
-      {confirmArchiveId && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/40"
-            onClick={() => setConfirmArchiveId(null)}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-confirm-heading"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          >
-            <div
-              ref={archiveDialogRef}
-              className="bg-surface border-border w-full max-w-sm rounded-16 border-[1.5px] p-6 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setConfirmArchiveId(null)
-              }}
+      <Dialog
+        open={confirmArchiveId !== null}
+        onOpenChange={(o) => !o && setConfirmArchiveId(null)}
+        tone="destructive"
+        size="sm"
+        title="Archive this listing?"
+        description="Archived listings are hidden from job seekers and cannot be resumed. This cannot be undone."
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="outline" size="md">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => confirmArchiveId && handleArchive(confirmArchiveId)}
+              className="bg-danger hover:bg-danger/90 border-danger"
             >
-              <h3
-                id="archive-confirm-heading"
-                className="font-body mb-2 text-[16px] font-bold"
-                style={{ color: 'var(--color-text)' }}
-              >
-                Archive this listing?
-              </h3>
-              <p className="mb-5 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                Archived listings are hidden from job seekers and cannot be resumed. This cannot be
-                undone.
-              </p>
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  size="md"
-                  onClick={() => setConfirmArchiveId(null)}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => handleArchive(confirmArchiveId)}
-                  className="bg-danger hover:bg-danger/90 border-danger flex-1"
-                >
-                  Archive
-                </Button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+              Archive
+            </Button>
+          </>
+        }
+      />
 
       {/* Mark as Filled modal */}
       <MarkFilledModal

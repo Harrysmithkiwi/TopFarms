@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { UploadCloud, FileText, X, Loader2 } from 'lucide-react'
+import { UploadCloud, FileText, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { Spinner } from '@/components/ui/Pending'
 
 interface FileDropzoneProps {
   /** Supabase Storage bucket name */
@@ -275,7 +276,7 @@ export function FileDropzone({
             {uploadedFiles.map((f) => (
               <li key={f.path || f.name} className="font-body flex items-center gap-2 text-[13px]">
                 {f.status === 'uploading' ? (
-                  <Loader2 className="text-brand-hover h-4 w-4 flex-shrink-0 animate-spin" />
+                  <Spinner size="sm" className="text-brand-hover" />
                 ) : (
                   <FileText className="text-brand-hover h-4 w-4 flex-shrink-0" />
                 )}
@@ -326,8 +327,8 @@ export function FileDropzone({
         {/* Preview / uploading / idle state */}
         {isUploading ? (
           <div className="flex flex-col items-center gap-2">
-            <Loader2 className="text-brand-hover h-8 w-8 animate-spin" />
-            <p className="font-body text-text-muted text-[13px]">Uploading {fileName}...</p>
+            <Spinner size="lg" className="text-brand-hover" />
+            <p className="font-body text-text-muted text-[13px]">Uploading {fileName}…</p>
           </div>
         ) : hasFile ? (
           <div className="flex flex-col items-center gap-2">

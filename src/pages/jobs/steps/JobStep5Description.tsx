@@ -1,8 +1,8 @@
-import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/Button'
+import { Textarea } from '@/components/ui/Textarea'
 
 const schema = z.object({
   description_overview: z
@@ -20,84 +20,6 @@ interface Step5Props {
   onComplete: (data: FormData) => void
   onBack?: () => void
   defaultValues?: Partial<FormData>
-}
-
-interface TextAreaFieldProps {
-  label: string
-  required?: boolean
-  placeholder: string
-  maxLength: number
-  value: string
-  error?: string
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  registration: any
-}
-
-function TextAreaField({
-  label,
-  required,
-  placeholder,
-  maxLength,
-  value,
-  error,
-  registration,
-}: TextAreaFieldProps) {
-  const charCount = value?.length ?? 0
-  const isNearLimit = charCount > maxLength * 0.85
-  // The label was not associated with the textarea: no htmlFor, no id. Four boxes on the
-  // job-description step announced as unlabelled, with only a placeholder to go on - and a
-  // placeholder is not a label, it disappears the moment you type. Found by the
-  // pre-launch UAT design pass, 2026-08-25 (DESIGN.md §5, accessible name, blocking).
-  const id = useId()
-  const countId = `${id}-count`
-  const errorId = `${id}-error`
-
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <label htmlFor={id} className="font-body text-text text-[13px] font-medium">
-          {label}
-          {required && (
-            <>
-              <span className="text-danger ml-0.5" aria-hidden="true">
-                *
-              </span>
-              <span className="sr-only"> (required)</span>
-            </>
-          )}
-        </label>
-        <span
-          id={countId}
-          className="font-body text-[11px]"
-          // --color-clay was removed with the v1 earth-tone palette but this reference
-          // survived, so the near-limit warning has been rendering as inherited colour --
-          // the counter turned no colour at all as you approached the cap. The warn text
-          // token is the one meant for a caution on a light surface (6.37:1 on warn-bg,
-          // 7.55:1 on white). Found by the design-system audit, 2026-08-25.
-          style={{
-            color: isNearLimit ? 'var(--color-warn-text-on-bg)' : 'var(--color-text-subtle)',
-          }}
-        >
-          {charCount} / {maxLength}
-        </span>
-      </div>
-      <textarea
-        {...registration}
-        id={id}
-        placeholder={placeholder}
-        rows={5}
-        maxLength={maxLength}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${errorId} ${countId}` : countId}
-        className="border-border font-body text-text bg-surface placeholder:text-text-subtle focus:border-brand-hover w-full resize-none rounded-12 border-[1.5px] px-3 py-2.5 text-[13px] transition-colors duration-150"
-      />
-      {error && (
-        <p id={errorId} className="text-danger font-body text-[12px]">
-          {error}
-        </p>
-      )}
-    </div>
-  )
 }
 
 export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5Props) {
@@ -121,8 +43,9 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
   const offer = watch('description_offer') ?? ''
   const ideal = watch('description_ideal') ?? ''
 
+  // noValidate: the zod messages are the ones linked to the fields by aria-describedby.
   return (
-    <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
+    <form onSubmit={handleSubmit(onComplete)} className="space-y-6" noValidate>
       <div>
         <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
           Job description
@@ -133,41 +56,49 @@ export function JobStep5Description({ onComplete, onBack, defaultValues }: Step5
       </div>
 
       <div className="space-y-5">
-        <TextAreaField
+        <Textarea
           label="Role Overview"
           required
-          placeholder="Describe the role and what you're looking for..."
+          placeholder="Describe the role and what you're looking for…"
+          rows={5}
           maxLength={175}
+          showCount
           value={overview}
           error={errors.description_overview?.message}
-          registration={register('description_overview')}
+          {...register('description_overview')}
         />
 
-        <TextAreaField
+        <Textarea
           label="Day-to-Day"
           placeholder="What does a typical day look like?"
+          rows={5}
           maxLength={400}
+          showCount
           value={daytoday}
           error={errors.description_daytoday?.message}
-          registration={register('description_daytoday')}
+          {...register('description_daytoday')}
         />
 
-        <TextAreaField
+        <Textarea
           label="What We Offer"
           placeholder="What makes this role and your farm special?"
+          rows={5}
           maxLength={400}
+          showCount
           value={offer}
           error={errors.description_offer?.message}
-          registration={register('description_offer')}
+          {...register('description_offer')}
         />
 
-        <TextAreaField
+        <Textarea
           label="Ideal Candidate"
-          placeholder="Describe the ideal person for this role..."
+          placeholder="Describe the ideal person for this role…"
+          rows={5}
           maxLength={400}
+          showCount
           value={ideal}
           error={errors.description_ideal?.message}
-          registration={register('description_ideal')}
+          {...register('description_ideal')}
         />
       </div>
 

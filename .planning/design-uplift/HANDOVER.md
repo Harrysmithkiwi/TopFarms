@@ -230,4 +230,5 @@ Do not replace or deploy the production homepage until the operator has picked t
 | 2026-12-10 | 3 · W1 | Done. Auth, 8 tickets; full gate green fresh (vitest 148/1326, lint 45, contrast 0 fails); keyboard and reduced-motion checked in Chrome; one commit, not pushed. See `waves/wave-1/handoff.md` |
 | 2026-12-11 | 3 · P0 | Done. 27 P0 rows fixed in 4 cherry-pickable commits (`waves/p0/`); full gate green. W2-legal-01 and W2-pricing-01 are held for Harry. Not pushed; the email fixes also need a redeploy |
 | 2026-12-11 | 3 · W2 | Done, including the landing port (ticket 08, unblocked by P3-6): Home is concept C with licensed door photos and no invented content. Two commits, not pushed. See `waves/wave-2/handoff.md` |
+| 2026-12-12 | 4 · shared | Done. Dialog/Sheet, Pending, Textarea primitives; 12 modals, 20 spinners and 11 textareas migrated; 3-part ratchet watched red; full gate green fresh (lint 45 warnings, contrast 0 fails); design:states 106 shots, 0 failures. One commit, not pushed. See `waves/shared-components/handoff.md` |
 | — | 3 | Next: Wave 2 (1→7 order). Machina rulings R1–R5 settled (DECISIONS P3-2, P3-3) |

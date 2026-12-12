@@ -9,7 +9,6 @@ import {
   Clock,
   X,
   ChevronRight,
-  Loader2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
@@ -22,6 +21,7 @@ import { NzbnVerification } from './NzbnVerification'
 import type { VerificationMethod, EmployerVerification } from '@/types/domain'
 import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Pending } from '@/components/ui/Pending'
 import { toast } from 'sonner'
 
 interface VerificationCardProps {
@@ -239,9 +239,7 @@ export function EmployerVerification() {
   if (isLoading && !employerId) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="text-brand h-6 w-6 animate-spin" />
-        </div>
+        <Pending label="Loading your verification" className="py-16" />
       </DashboardLayout>
     )
   }

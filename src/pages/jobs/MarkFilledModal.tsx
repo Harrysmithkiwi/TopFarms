@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
-import { X, CheckCircle, UserCircle } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { CheckCircle, UserCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
-import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { Dialog, DialogClose } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { SectionSkeleton } from '@/components/ui/Skeleton'
 
@@ -34,9 +34,6 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
   const [applicants, setApplicants] = useState<Applicant[]>([])
   const [loadError, setLoadError] = useState(false)
   const [loadingApplicants, setLoadingApplicants] = useState(false)
-  // Phase 4.4 — trap focus while open (shared useFocusTrap contract)
-  const dialogRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(dialogRef, isOpen)
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null)
   const [hireDate, setHireDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -101,192 +98,123 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
   if (!isOpen) return null
 
   return (
-    <>
-      {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} aria-hidden="true" />
-
-      {/* Modal */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mark-filled-heading"
-        className={cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
-      >
-        <div
-          ref={dialogRef}
-          className="bg-surface border-border w-full max-w-md rounded-16 border-[1.5px] shadow-xl"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose()
-          }}
-        >
-          {/* Header */}
-          <div className="border-border flex items-center justify-between border-b px-6 pt-5 pb-4">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="text-brand h-5 w-5" />
-              <h2
-                id="mark-filled-heading"
-                className="font-body text-[16px] font-bold"
-                style={{ color: 'var(--color-text)' }}
-              >
-                Mark as Filled
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="hover:bg-surface-2 flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-              aria-label="Close modal"
-            >
-              <X className="text-text-muted h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="space-y-5 px-6 py-5">
-            <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-              Marking this listing as filled will remove it from active search results. This action
-              cannot be undone.
-            </p>
-
-            {/* Applicants section */}
-            <div>
-              <p
-                className="font-body mb-2 text-[13px] font-semibold"
-                style={{ color: 'var(--color-text)' }}
-              >
-                Who did you hire?
-              </p>
-
-              {loadingApplicants ? (
-                <SectionSkeleton rows={2} label="Loading applicants" />
-              ) : loadError ? (
-                <ErrorState
-                  message="We could not load your applicants"
-                  onRetry={() => setLoadError(false)}
-                  compact
-                />
-              ) : applicants.length === 0 ? (
-                <div
-                  className="rounded-12 p-4 text-center"
-                  style={{ backgroundColor: 'var(--color-surface-2)' }}
-                >
-                  <UserCircle
-                    className="mx-auto mb-2 h-8 w-8"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  />
-                  <p
-                    className="font-body text-sm font-medium"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    No applicants via TopFarms
-                  </p>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--color-text-subtle)' }}>
-                    You can still mark this position as filled if you hired externally.
-                  </p>
-                </div>
-              ) : (
-                <div className="max-h-48 space-y-2 overflow-y-auto">
-                  {/* "Hired externally" option */}
-                  <label
-                    className={cn(
-                      'flex cursor-pointer items-center gap-3 rounded-8 border-[1.5px] p-3 transition-all duration-150',
-                      selectedApplicantId === null
-                        ? 'border-brand bg-[rgba(74,124,47,0.04)]'
-                        : 'border-border hover:border-brand-hover',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="applicant"
-                      value=""
-                      checked={selectedApplicantId === null}
-                      onChange={() => setSelectedApplicantId(null)}
-                      className="accent-brand h-4 w-4"
-                    />
-                    <span className="font-body text-sm" style={{ color: 'var(--color-text)' }}>
-                      Hired externally
-                    </span>
-                  </label>
-
-                  {applicants.map((applicant) => (
-                    <label
-                      key={applicant.id}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-3 rounded-8 border-[1.5px] p-3 transition-all duration-150',
-                        selectedApplicantId === applicant.id
-                          ? 'border-brand bg-[rgba(74,124,47,0.04)]'
-                          : 'border-border hover:border-brand-hover',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="applicant"
-                        value={applicant.id}
-                        checked={selectedApplicantId === applicant.id}
-                        onChange={() => setSelectedApplicantId(applicant.id)}
-                        className="accent-brand h-4 w-4"
-                      />
-                      <span className="font-body text-sm" style={{ color: 'var(--color-text)' }}>
-                        {applicant.display_name} •{' '}
-                        <span className="capitalize">{applicant.status}</span> •{' '}
-                        {applicant.match_score}pts
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Hire Date */}
-            <div>
-              <label
-                htmlFor="hire-date"
-                className="font-body mb-1.5 block text-[13px] font-semibold"
-                style={{ color: 'var(--color-text)' }}
-              >
-                Hire Date{' '}
-                <span className="font-normal" style={{ color: 'var(--color-text-subtle)' }}>
-                  (optional)
-                </span>
-              </label>
-              <input
-                id="hire-date"
-                type="date"
-                value={hireDate}
-                onChange={(e) => setHireDate(e.target.value)}
-                className={cn(
-                  'border-border font-body w-full rounded-8 border-[1.5px] px-3 py-2 text-sm',
-                  'text-text bg-surface focus:border-brand transition-colors',
-                )}
-                style={{ color: 'var(--color-text)' }}
-              />
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="flex gap-3 px-6 pb-5">
-            <Button
-              variant="outline"
-              size="md"
-              onClick={onClose}
-              className="flex-1"
-              disabled={submitting}
-            >
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Mark as filled"
+      icon={<CheckCircle className="text-brand h-5 w-5" />}
+      footer={
+        <>
+          <DialogClose asChild>
+            <Button variant="outline" size="md" disabled={submitting}>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleConfirm}
-              className="flex-1"
-              disabled={submitting}
-            >
-              {submitting ? 'Confirming...' : 'Confirm Filled'}
-            </Button>
-          </div>
+          </DialogClose>
+          <Button variant="primary" size="md" onClick={handleConfirm} pending={submitting}>
+            Confirm filled
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <p className="text-text-muted text-sm">
+          Marking this listing as filled will remove it from active search results. This action
+          cannot be undone.
+        </p>
+
+        {/* Applicants section */}
+        <div>
+          <p className="font-body text-text mb-2 text-[13px] font-medium">Who did you hire?</p>
+
+          {loadingApplicants ? (
+            <SectionSkeleton rows={2} label="Loading applicants" />
+          ) : loadError ? (
+            <ErrorState
+              message="We could not load your applicants"
+              onRetry={() => setLoadError(false)}
+              compact
+            />
+          ) : applicants.length === 0 ? (
+            <div className="bg-surface-2 rounded-12 p-4 text-center">
+              <UserCircle className="text-text-subtle mx-auto mb-2 h-8 w-8" />
+              <p className="font-body text-text-muted text-sm font-medium">
+                No applicants via TopFarms
+              </p>
+              <p className="text-text-subtle mt-1 text-xs">
+                You can still mark this position as filled if you hired externally.
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-48 space-y-2 overflow-y-auto">
+              {/* "Hired externally" option */}
+              <label
+                className={cn(
+                  'rounded-8 flex cursor-pointer items-center gap-3 border-[1.5px] p-3 transition-colors duration-150',
+                  selectedApplicantId === null
+                    ? 'border-brand bg-brand-50'
+                    : 'border-border hover:border-brand-hover',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="applicant"
+                  value=""
+                  checked={selectedApplicantId === null}
+                  onChange={() => setSelectedApplicantId(null)}
+                  className="accent-brand h-4 w-4"
+                />
+                <span className="font-body text-text text-sm">Hired externally</span>
+              </label>
+
+              {applicants.map((applicant) => (
+                <label
+                  key={applicant.id}
+                  className={cn(
+                    'rounded-8 flex cursor-pointer items-center gap-3 border-[1.5px] p-3 transition-colors duration-150',
+                    selectedApplicantId === applicant.id
+                      ? 'border-brand bg-brand-50'
+                      : 'border-border hover:border-brand-hover',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="applicant"
+                    value={applicant.id}
+                    checked={selectedApplicantId === applicant.id}
+                    onChange={() => setSelectedApplicantId(applicant.id)}
+                    className="accent-brand h-4 w-4"
+                  />
+                  <span className="font-body text-text text-sm">
+                    {applicant.display_name} •{' '}
+                    <span className="capitalize">{applicant.status}</span> • {applicant.match_score}
+                    pts
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Hire date */}
+        <div>
+          <label
+            htmlFor="hire-date"
+            className="font-body text-text mb-1.5 block text-[13px] font-medium"
+          >
+            Hire date <span className="text-text-subtle font-normal">(optional)</span>
+          </label>
+          <input
+            id="hire-date"
+            type="date"
+            value={hireDate}
+            onChange={(e) => setHireDate(e.target.value)}
+            className={cn(
+              'border-border font-body rounded-8 w-full border-[1.5px] px-3 py-2 text-sm',
+              'text-text bg-surface focus:border-brand transition-colors',
+            )}
+          />
         </div>
       </div>
-    </>
+    </Dialog>
   )
 }

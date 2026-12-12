@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import {
   ArrowLeft,
@@ -17,10 +17,9 @@ import {
   Target,
   LogOut,
   Menu,
-  X,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { Sheet } from '@/components/ui/Dialog'
 
 interface NavItem {
   to: string
@@ -110,7 +109,7 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
         <NavLink
           to="/"
           onClick={onNavigate}
-          className="hover:bg-surface mx-2 flex items-center gap-3 rounded-8 px-3 py-2.5 text-[15px] transition-all"
+          className="hover:bg-surface rounded-8 mx-2 flex items-center gap-3 px-3 py-2.5 text-[15px] transition-all"
           style={{ color: 'var(--color-text-muted)' }}
         >
           <ArrowLeft size={18} />
@@ -165,7 +164,7 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={() => signOut()}
-          className="hover:bg-surface flex w-full items-center gap-3 rounded-8 px-3 py-2.5 text-sm transition-all"
+          className="hover:bg-surface rounded-8 flex w-full items-center gap-3 px-3 py-2.5 text-sm transition-all"
           style={{ color: 'var(--color-text-muted)' }}
         >
           <LogOut size={18} />
@@ -196,16 +195,13 @@ export function AdminSidebar() {
 
 /**
  * Mobile nav — a sticky top bar with a hamburger (md:hidden) that opens a
- * left-anchored slide-in drawer with the same AdminNavContent. Closes on route
- * change and on backdrop/Escape; focus is trapped inside while open (shared
- * useFocusTrap contract). Fixes the pre-v2 dead-end where the desktop-only rail
+ * left-anchored Sheet (ui/Dialog) with the same AdminNavContent. Closes on route
+ * change and on outside click/Escape; the Sheet owns focus. Fixes the pre-v2 dead-end where the desktop-only rail
  * left an admin with zero navigation below 768px.
  */
 export function AdminMobileNav() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const panelRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(panelRef, open)
 
   // Close whenever the route changes (link tap or browser back/forward). Setting
   // open=false when it's already false is a React no-op (Object.is bail-out), so
@@ -214,15 +210,6 @@ export function AdminMobileNav() {
   useEffect(() => {
     setOpen(false)
   }, [pathname])
-
-  useEffect(() => {
-    if (!open) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
 
   return (
     <div className="md:hidden">
@@ -240,7 +227,7 @@ export function AdminMobileNav() {
           onClick={() => setOpen(true)}
           aria-label="Open menu"
           aria-expanded={open}
-          className="hover:bg-surface-hover flex h-10 w-10 items-center justify-center rounded-12"
+          className="hover:bg-surface-hover rounded-12 flex h-10 w-10 items-center justify-center"
           style={{ color: 'var(--color-text-muted)' }}
         >
           <Menu size={20} />
@@ -253,44 +240,18 @@ export function AdminMobileNav() {
         </span>
       </div>
 
-      {/* Drawer */}
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            style={{ backgroundColor: 'rgba(11, 31, 16, 0.25)' }}
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Admin navigation"
-            className="fixed top-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r"
-            style={{
-              // Matches the desktop rail so AdminNavContent's hover reads the
-              // same in both. On white it would be invisible.
-              backgroundColor: 'var(--color-surface-2)',
-              borderColor: 'var(--color-border)',
-              boxShadow: '0 12px 32px rgba(11, 31, 16, 0.08)',
-            }}
-          >
-            <div className="flex justify-end px-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close menu"
-                className="hover:bg-surface-hover flex h-10 w-10 items-center justify-center rounded-12"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <AdminNavContent onNavigate={() => setOpen(false)} />
-          </div>
-        </>
-      )}
+      {/* Drawer. surface-2 matches the desktop rail so AdminNavContent's hover reads the
+          same in both; on white it would be invisible. */}
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Admin navigation"
+        side="left"
+        hideTitle
+        className="bg-surface-2 w-72 max-w-[85vw]"
+      >
+        <AdminNavContent onNavigate={() => setOpen(false)} />
+      </Sheet>
     </div>
   )
 }

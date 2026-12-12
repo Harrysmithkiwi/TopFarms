@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { SlidersHorizontal } from 'lucide-react'
-import * as Dialog from '@radix-ui/react-dialog'
+import { Sheet } from '@/components/ui/Dialog'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ApplicationCard } from '@/components/ui/ApplicationCard'
 import { MyApplicationsSidebar } from '@/components/ui/MyApplicationsSidebar'
@@ -298,11 +298,14 @@ export function MyApplications() {
               </span>
             )}
 
-            {/* Mobile: status filters + saved jobs live in a bottom sheet
+            {/* Mobile: status filters + saved jobs live in a side sheet
                 (Phase 4.2, same pattern as JobSearch's filter drawer) */}
             <div className="ml-auto md:hidden">
-              <Dialog.Root open={sidebarSheetOpen} onOpenChange={setSidebarSheetOpen}>
-                <Dialog.Trigger asChild>
+              <Sheet
+                open={sidebarSheetOpen}
+                onOpenChange={setSidebarSheetOpen}
+                title="Filters and saved jobs"
+                trigger={
                   <button
                     type="button"
                     className="border-border bg-surface font-body text-text-muted hover:border-border-strong flex min-h-11 items-center gap-2 rounded-8 border px-3 py-2 text-label transition-colors"
@@ -310,33 +313,27 @@ export function MyApplications() {
                     <SlidersHorizontal className="h-4 w-4" />
                     Filters &amp; saved
                   </button>
-                </Dialog.Trigger>
-                <Dialog.Portal>
-                  <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-                  <Dialog.Content
-                    className="bg-surface fixed right-0 bottom-0 left-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-16 p-4"
-                    aria-describedby={undefined}
-                  >
-                    <Dialog.Title className="sr-only">Filters and saved jobs</Dialog.Title>
-                    <MyApplicationsSidebar
-                      className="w-full"
-                      statusCounts={statusCounts}
-                      totalCount={applications.length}
-                      activeFilter={sidebarFilter}
-                      onFilterChange={(filter) => {
-                        setSidebarSheetOpen(false)
-                        setSidebarFilter(filter)
-                      }}
-                      savedJobs={savedJobDetails}
-                      profileStrength={profileStrength}
-                      onRemoveSavedJob={(jobId) => {
-                        toggleSave(jobId)
-                        setSavedJobDetails((prev) => prev.filter((sj) => sj.job_id !== jobId))
-                      }}
-                    />
-                  </Dialog.Content>
-                </Dialog.Portal>
-              </Dialog.Root>
+                }
+              >
+                <div className="p-4">
+                  <MyApplicationsSidebar
+                    className="w-full"
+                    statusCounts={statusCounts}
+                    totalCount={applications.length}
+                    activeFilter={sidebarFilter}
+                    onFilterChange={(filter) => {
+                      setSidebarSheetOpen(false)
+                      setSidebarFilter(filter)
+                    }}
+                    savedJobs={savedJobDetails}
+                    profileStrength={profileStrength}
+                    onRemoveSavedJob={(jobId) => {
+                      toggleSave(jobId)
+                      setSavedJobDetails((prev) => prev.filter((sj) => sj.job_id !== jobId))
+                    }}
+                  />
+                </div>
+              </Sheet>
             </div>
           </div>
 

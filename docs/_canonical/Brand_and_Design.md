@@ -146,10 +146,28 @@ ratchet that Phase 3 lowers to zero.
 
 ## Components
 
-- **Buttons** — all pill, 700 weight. `lg` 54px · `md` 44px · `sm` 36px. Primary is `#15803D`, hover `#14532D`, with the press scale above. Secondary is white on a `#E5E8E2` border. Tertiary is `#15803D` text. Find work and Post a job are always green, never straw.
+- **Buttons** — all pill, 700 weight. `lg` 54px · `md` 44px · `sm` 36px. Primary is `#15803D`, hover `#14532D`, with the press scale above. Secondary is white on a `#E5E8E2` border. Tertiary is `#15803D` text. Find work and Post a job are always green, never straw. `sm` keeps a 44px height below `md` (touch). A button doing work takes `pending`: it disables, says so (`aria-busy`) and keeps its label, so it never changes width.
+- **Dialog and Sheet** (`src/components/ui/Dialog.tsx`) — the only overlays. Ink scrim at 40%, white panel, radius 16, overlay elevation. Dialog enters in 200ms (scale 0.97 → 1 with a fade) and leaves in 150ms; Sheet slides in 240ms. Reduced motion is a fade. Irreversible actions (archive, delete) use the destructive tone: an alert dialog with no outside-click dismiss and no corner close.
+- **Pending** (`src/components/ui/Pending.tsx`) — the only spinner. It appears after 200ms and, once shown, stays at least 400ms, so fast work shows nothing and a quick save never looks like a glitch. It always has a polite status message. Under reduced motion it pulses rather than freezing. A page's first load still prefers a skeleton.
+- **Textarea** — Input's contract (label above, error or helper linked) plus a linked "n / max" counter that turns amber past 90%.
+- **Toggle** — a 44×24 track. Off is an outlined track with a dark thumb, so the state reads on white and cream; on is green with a white thumb. The hit area is 44px tall.
+- **Checkbox** — a 22px rounded square (radius 8), never a circle, with a 44px hit area.
+- **Step indicator** — an ordered list with `aria-current="step"`. Done is green with a tick; current is white with a 2px green ring; future is white with a strong border. Below `sm` a "Step 3 of 8 · Accommodation" line names the place in words.
 - **Inputs** — 46px, 8px radius, white fill on `#E5E8E2`. Never edged with the divider.
 - **Badges — two families only.** *Status pills* carry a semantic tint and its AA-safe text pair. *Meta chips* are `#F3F5F0` on `#3F4C44`. Job attributes are facts, not signals.
 - **Selected state** — `#E8F5EC` fill with a `#16A34A` border. On the seeker side, the selected role in sign-up is `#F7E9B4` with an ink border. Amber `#FEF3C7` is never a selected state.
+
+## Craft
+
+The small rules that separate built from assembled (P3-3 R2, extended P4-1). Each one that can be checked is held by a test.
+
+- **Concentric radius:** a nested corner is the outer radius minus the padding. A 16 panel with 8 of padding holds 8 corners.
+- **Spinner timing:** show after 150–300ms (we use 200), hold 300–500ms once shown (we use 400). `animate-spin` is banned; Pending owns it (`tests/shared-primitives-ratchet.test.ts`).
+- **No `transition-all`:** name the properties (`tests/craft-ratchet.test.ts`).
+- **Tabular numbers** on every figure that lines up.
+- **44px hit area on touch.** A smaller control keeps its look and grows its hit area with a pseudo-element.
+- **One overlay system:** every modal through Dialog, every multi-line field through Textarea (ratchet as above).
+- **Ellipsis is one character** ("Saving…"), never three dots.
 
 ## Logo
 

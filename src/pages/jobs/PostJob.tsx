@@ -18,6 +18,7 @@ import { JobStep6Preview } from './steps/JobStep6Preview'
 import { JobStep7Confirm } from './steps/JobStep7Confirm'
 import { JobStep8Success } from './steps/JobStep8Success'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Pending } from '@/components/ui/Pending'
 
 const STEP_LABELS = [
   'Basics',
@@ -380,11 +381,7 @@ export function PostJob() {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex min-h-[400px] items-center justify-center">
-          <div
-            className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-hover border-t-transparent"
-          />
-        </div>
+        <Pending label="Loading your listing" className="min-h-[400px]" />
       </DashboardLayout>
     )
   }
@@ -419,17 +416,13 @@ export function PostJob() {
           }
         >
           <div className="bg-surface border-border rounded-16 border p-6 shadow-sm">
-            {saving && (
-              <div
-                className="mb-4 flex items-center gap-2 text-sm"
-                style={{ color: 'var(--color-brand)' }}
-              >
-                <div
-                  className="h-4 w-4 animate-spin rounded-full border-[2px] border-brand border-t-transparent"
-                />
-                Saving...
-              </div>
-            )}
+            <Pending
+              variant="inline"
+              active={saving}
+              label="Saving"
+              showLabel
+              className={saving ? 'mb-4 flex' : 'flex'}
+            />
 
             {currentStep === 0 && (
               <JobStep1Basics

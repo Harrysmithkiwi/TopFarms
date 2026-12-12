@@ -4,10 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useNavigate, Link } from 'react-router'
 import { toast } from 'sonner'
-import { Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, ArrowLeft } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Pending } from '@/components/ui/Pending'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from '@/lib/authErrors'
@@ -170,13 +171,11 @@ export function ResetPassword() {
         {/* role and aria-live together, as src/components/ui/Skeleton.tsx does: the role is
             what a test and a screen reader can both find, the attribute is what the canon
             asks for by name. The spinner itself is decoration. */}
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-col items-center gap-4 py-8"
-        >
-          <Loader2 size={40} className="text-brand animate-spin" aria-hidden="true" />
-          <p className="text-text-muted text-center text-sm">Verifying your reset link&hellip;</p>
+        <div className="flex flex-col items-center gap-4 py-8">
+          <Pending label="Verifying your reset link" className="min-h-0 py-0" />
+          <p className="text-text-muted text-center text-sm" aria-hidden="true">
+            Verifying your reset link&hellip;
+          </p>
         </div>
       </AuthLayout>
     )

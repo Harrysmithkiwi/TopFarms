@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { InfoBox } from '@/components/ui/InfoBox'
 import { Button } from '@/components/ui/Button'
-import { useState } from 'react'
+import { Textarea } from '@/components/ui/Textarea'
 import { CALVING_SYSTEM_OPTIONS, DISTANCE_OPTIONS } from '@/types/domain'
 
 const CULTURE_MAX = 175
@@ -30,9 +30,6 @@ interface Step3Props {
 }
 
 export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) {
-  const [cultureCount, setCultureCount] = useState(defaultValues?.culture_description?.length ?? 0)
-  const [aboutCount, setAboutCount] = useState(defaultValues?.about_farm?.length ?? 0)
-
   const {
     register,
     handleSubmit,
@@ -51,6 +48,8 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
     },
   })
 
+  const culture = watch('culture_description') ?? ''
+  const about = watch('about_farm') ?? ''
   const distance = watch('distance_from_town_km')
   const showDistanceWarning = distance === '>30km' || distance === '>50km'
 
@@ -63,38 +62,17 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
       </div>
 
       <div className="space-y-4">
-        {/* Culture description textarea */}
-        <div>
-          <label
-            className="font-body text-text mb-1 block text-[13px] font-medium"
-            htmlFor="culture_description"
-          >
-            Work culture
-          </label>
-          <textarea
-            id="culture_description"
-            className="font-body text-text placeholder:text-text-subtle bg-surface-2 focus-visible:outline-brand border-border focus:border-brand-hover w-full resize-none rounded-8 border-[1.5px] px-3 py-2 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2"
-            rows={4}
-            placeholder="Describe your farm's work culture and team environment..."
-            maxLength={CULTURE_MAX}
-            {...register('culture_description', {
-              onChange: (e) => setCultureCount(e.target.value.length),
-            })}
-          />
-          <div className="mt-1 flex justify-between">
-            {errors.culture_description && (
-              <p className="text-danger font-body text-[12px]">
-                {errors.culture_description.message}
-              </p>
-            )}
-            <p
-              className="font-body ml-auto text-[12px]"
-              style={{ color: 'var(--color-text-subtle)' }}
-            >
-              {cultureCount}/{CULTURE_MAX}
-            </p>
-          </div>
-        </div>
+        <Textarea
+          id="culture_description"
+          label="Work culture"
+          rows={4}
+          placeholder="Describe your farm's work culture and team environment…"
+          maxLength={CULTURE_MAX}
+          showCount
+          value={culture}
+          error={errors.culture_description?.message}
+          {...register('culture_description')}
+        />
 
         <Input
           label="Team size"
@@ -104,36 +82,17 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
           {...register('team_size')}
         />
 
-        {/* About farm textarea */}
-        <div>
-          <label
-            className="font-body text-text mb-1 block text-[13px] font-medium"
-            htmlFor="about_farm"
-          >
-            About your farm
-          </label>
-          <textarea
-            id="about_farm"
-            className="font-body text-text placeholder:text-text-subtle bg-surface-2 focus-visible:outline-brand border-border focus:border-brand-hover w-full resize-none rounded-8 border-[1.5px] px-3 py-2 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2"
-            rows={4}
-            placeholder="Describe your farm — its history, location, what makes it special..."
-            maxLength={ABOUT_MAX}
-            {...register('about_farm', {
-              onChange: (e) => setAboutCount(e.target.value.length),
-            })}
-          />
-          <div className="mt-1 flex justify-between">
-            {errors.about_farm && (
-              <p className="text-danger font-body text-[12px]">{errors.about_farm.message}</p>
-            )}
-            <p
-              className="font-body ml-auto text-[12px]"
-              style={{ color: 'var(--color-text-subtle)' }}
-            >
-              {aboutCount}/{ABOUT_MAX}
-            </p>
-          </div>
-        </div>
+        <Textarea
+          id="about_farm"
+          label="About your farm"
+          rows={4}
+          placeholder="Describe your farm — its history, location, what makes it special…"
+          maxLength={ABOUT_MAX}
+          showCount
+          value={about}
+          error={errors.about_farm?.message}
+          {...register('about_farm')}
+        />
 
         {/* Calving system */}
         <Controller

@@ -135,7 +135,7 @@ describe('W5-dashboard-01 — one action label sitewide', () => {
 })
 
 describe('W5-dashboard-02 — the archive confirm is a real dialog', () => {
-  it('has dialog semantics, takes focus, and closes on Escape', async () => {
+  it('has alertdialog semantics, takes focus, and closes on Escape', async () => {
     render(
       <MemoryRouter>
         <EmployerDashboard />
@@ -144,12 +144,13 @@ describe('W5-dashboard-02 — the archive confirm is a real dialog', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /^Archive$/ }))
 
-    const dialog = screen.getByRole('dialog', { name: /Archive this listing/i })
+    // Irreversible, so ui/Dialog tone="destructive": role alertdialog, no outside-click dismiss.
+    const dialog = screen.getByRole('alertdialog', { name: /Archive this listing/i })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(dialog.contains(document.activeElement)).toBe(true)
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowLeft, FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -10,6 +10,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Pending } from '@/components/ui/Pending'
 
 /**
  * Document upload page for employer verification.
@@ -99,9 +100,7 @@ export function DocumentUpload() {
   if (loadingProfile && !employerId) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="text-brand h-6 w-6 animate-spin" />
-        </div>
+        <Pending label="Loading your verification" className="py-16" />
       </DashboardLayout>
     )
   }
