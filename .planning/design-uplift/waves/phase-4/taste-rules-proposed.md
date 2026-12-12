@@ -1,4 +1,6 @@
-# Taste rules: proposed, not yet written to canon
+# Taste rules: APPROVED 2026-12-12, now in canon
+
+> Harry approved all five (DECISIONS P5). They live in `docs/_canonical/Brand_and_Design.md` § Voice; rules 1, 2 and 4 are held by `tests/craft-ratchet.test.ts`. This file is history.
 
 Per Emil `learn-taste`: rules come only from Harry's own words, and are written only after he approves them. These are the candidates from this run and the corrections that came before it. Mechanical ones are already enforced as checks, so the rule text below just records the why.
 

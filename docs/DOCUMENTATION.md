@@ -77,7 +77,7 @@ teaching, five separate times, in five separate gates.
 
 | Gate | Holds |
 |---|---|
-| `npm run design-gate` | any hex outside `src/index.css`, six named exceptions; off-ramp font sizes |
+| `npm run design-gate` | any hex outside `src/index.css`, named exceptions; off-ramp font sizes |
 | `node scripts/contrast.mjs` | every text/background pair by name; fill-only tokens used as text |
 | `tests/retired-design-tokens.test.ts` | 28 retired token names, as declarations **and** as classes; retired faces; the old ground hex |
 | `tests/radius-scale.test.ts` | five radii, one vocabulary; `door` only on doors, marketing and auth |

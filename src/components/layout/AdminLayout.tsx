@@ -22,7 +22,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           {/* Mobile-only top bar + slide-in nav; desktop uses the rail above. */}
           <AdminMobileNav />
           <main id="main" tabIndex={-1} className="px-4 py-6 sm:px-6 sm:py-8">
-            <div className="mx-auto max-w-[1200px]">{children}</div>
+            <div className="mx-auto max-w-[1280px]">{children}</div>
           </main>
         </div>
       </div>

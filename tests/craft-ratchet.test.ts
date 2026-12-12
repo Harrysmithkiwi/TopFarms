@@ -10,6 +10,7 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 
 const SRC = resolve(__dirname, '..', 'src')
 // Wave 2 ticket 05 lowered it 32 -> 28. JobDetail held four, all of them on a hand-rolled
@@ -50,3 +51,54 @@ describe('canon weights', () => {
   })
 })
 
+
+// Taste rules 1, 2 and 4, approved by Harry 2026-12-12 (DECISIONS P5,
+// waves/phase-4/taste-rules-proposed.md). Same static scan as above. Comments are skipped:
+// a comment that quotes a retired label is history, not copy.
+const FUNCTIONS = resolve(__dirname, '..', 'supabase', 'functions')
+const isComment = (l: string) => /^[^:]*:\d+:\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)
+
+function grepLines(pattern: string, dirs: string[], flags = '-rnE'): string[] {
+  try {
+    return execFileSync('grep', [flags, '--include=*.tsx', '--include=*.ts', pattern, ...dirs],
+      { encoding: 'utf-8' }).trim().split('\n').filter(Boolean).filter((l) => !isComment(l))
+  } catch {
+    return []
+  }
+}
+
+describe('taste rules', () => {
+  // Rule 1: "Find work" and "Post a job" are the only labels for those two intents.
+  it('no synonym for "Find work" or "Post a job"', () => {
+    const found = grepLines(
+      '\\b(browse jobs|find jobs|find a job|list a job|list your job|advertise a job|create a job|post your job|post a vacancy|post a listing|create a listing)\\b',
+      [SRC, FUNCTIONS], '-rniE')
+    expect(found, `Synonym action labels (rule 1):\n${found.join('\n')}`).toEqual([])
+  })
+
+  // Rule 2: copy says "matched", never sorted, scored, ranked or triaged.
+  it('no "sorted", "scored", "ranked" or "triaged" in copy', () => {
+    const found = grepLines('\\b(sorted|scored|ranked|triaged)\\b', [SRC, FUNCTIONS], '-rniE')
+    expect(found, `Sorting words (rule 2):\n${found.join('\n')}`).toEqual([])
+  })
+
+  // Rule 4: every fee figure an employer sees says "+ GST", on its line or the next
+  // (Pricing's tier object carries `gst: true` on the line after its price). Admin is exempt
+  // (P4-0: the admin reads cents, not offers).
+  it('every placement fee figure carries GST', () => {
+    const hits = grepLines('\\$(200|400|800)\\b', [SRC, FUNCTIONS])
+      .filter((l) => !l.includes('/pages/admin/'))
+      // domain.ts holds the bare amount by contract (its comment says so); every render site
+      // appends "+ GST", and those sites are what this scan reads.
+      .filter((l) => !l.includes('/src/types/domain.ts:'))
+      // a figure inside a trailing `// comment` is a note to a developer, not copy
+      .filter((l) => /\$(200|400|800)\b/.test(l.split(':').slice(2).join(':').split('//')[0]))
+    const bad = hits.filter((hit) => {
+      const [file, lineNo] = hit.split(':')
+      const lines = readFileSync(file, 'utf-8').split('\n')
+      const n = Number(lineNo)
+      return !/GST|gst: true/.test(`${lines[n - 1]}\n${lines[n] ?? ''}`)
+    })
+    expect(bad, `Fee figures without GST (rule 4):\n${bad.join('\n')}`).toEqual([])
+  })
+})

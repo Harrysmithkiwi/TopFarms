@@ -38,7 +38,7 @@ export function ShellFooter() {
     // Cream, not white: the ground runs from header to footer (D4). The divider token
     // carries the top rule.
     <footer className="border-divider bg-bg border-t px-5 py-12">
-      <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-5 md:gap-8">
+      <div className="mx-auto grid max-w-[1280px] gap-10 md:grid-cols-5 md:gap-8">
         <div className="space-y-3 md:col-span-2">
           {/* Same lockup as the header: the leaf, the wordmark at 700, the accent stop. */}
           <Link

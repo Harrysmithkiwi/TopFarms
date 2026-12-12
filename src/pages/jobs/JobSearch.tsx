@@ -586,7 +586,7 @@ export function JobSearch() {
         onPillClick={(pill) => handleFilterChange('role_type', pill)}
       />
 
-      <div className="mx-auto max-w-[1200px] px-4 py-6">
+      <div className="mx-auto max-w-[1280px] px-4 py-6">
         {/* Mobile: sticky header with filter icon */}
         {/* top-[var(--header-h)]: ShellNav is sticky at top-0, so a second sticky row at
             top-0 sits underneath it and never appears. One variable, two call sites — the
