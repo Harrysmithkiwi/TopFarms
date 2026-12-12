@@ -93,7 +93,7 @@ describe('SearchHero on canon', () => {
 
   it('gives every quick-filter pill a 44px touch target', () => {
     render(<SearchHero pills={['Farm Hand', 'Calf Rearer']} />)
-    for (const label of ['Farm Hand', 'Calf Rearer']) {
+    for (const label of ['Farm hand', 'Calf rearer']) {
       expect(screen.getByRole('button', { name: label }).className).toContain('min-h-11')
     }
   })

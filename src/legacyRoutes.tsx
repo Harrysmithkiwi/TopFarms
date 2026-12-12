@@ -78,7 +78,9 @@ const EmployerOnboarding = lazy(() =>
 const SeekerOnboarding = lazy(() =>
   import('@/pages/onboarding/SeekerOnboarding').then((m) => ({ default: m.SeekerOnboarding })),
 )
-export const PostJob = lazy(() => import('@/pages/jobs/PostJob').then((m) => ({ default: m.PostJob })))
+export const PostJob = lazy(() =>
+  import('@/pages/jobs/PostJob').then((m) => ({ default: m.PostJob })),
+)
 const JobDetail = lazy(() =>
   import('@/pages/jobs/JobDetail').then((m) => ({ default: m.JobDetail })),
 )
@@ -161,9 +163,6 @@ const AdminLeads = lazy(() =>
 )
 const AdminLeadsOutreach = lazy(() =>
   import('@/pages/admin/AdminLeadsOutreach').then((m) => ({ default: m.AdminLeadsOutreach })),
-)
-const ShellPreview = lazy(() =>
-  import('@/pages/preview/ShellPreview').then((m) => ({ default: m.ShellPreview })),
 )
 const Privacy = lazy(() => import('@/pages/legal/Privacy').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('@/pages/legal/Terms').then((m) => ({ default: m.Terms })))
@@ -517,12 +516,6 @@ export function routeTable() {
           )}
         </ProtectedRoute>
       ),
-    },
-
-    // ─── v13 port preview (dev + *.vercel.app only; 404s on prod hostname) ─────
-    {
-      path: '/preview/shell',
-      element: s(<ShellPreview />),
     },
 
     // ─── Catch-all 404 (must stay last) ─────────────────────────────────────────

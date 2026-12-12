@@ -253,7 +253,7 @@ Success, warn, danger, info and AI each carry a fill, a `-bg` tint and an AA-saf
 
 ### Named Rules
 
-**The One-Green Rule.** Green is the only action colour. Never set `Brand` and `Brand 900` as competing elements in the same area — `Brand 900` is for dark bands and hover, not a headline beside a `Brand` button.
+**The One-Green Rule.** Green is the only action colour. `Brand 900` (`#14532D`) is the display colour, dark bands and primary:hover, so a `Brand 900` headline beside a `Brand` button is correct (Brand_and_Design v3.0). What stays forbidden is two green *actions* competing in one area.
 
 **The No-Brown Rule.** If something looks brown, it is wrong. The v1 earth palette and the v13 sand tones stay retired; cream is one value, not a return of that family.
 

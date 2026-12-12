@@ -54,19 +54,21 @@ export function AdminSkillCoverage() {
         emptyBody="The taxonomy has not been seeded yet."
         errorCopy="We could not load skill coverage."
         columns={[
-          { key: 'category', label: 'Category' },
+          // Competency and its counts first, so 390 shows the page's point without a scroll
+          // (final audit F-20).
           { key: 'name', label: 'Competency' },
           { key: 'seeker_count', label: 'Seekers (supply)' },
           { key: 'job_count', label: 'Jobs (demand)' },
+          { key: 'category', label: 'Category' },
         ]}
         renderRow={(row) => (
           <>
-            <td className="text-text-muted text-label px-4 py-3">
-              {CATEGORY_LABELS[row.category] ?? row.category}
-            </td>
             <td className="text-text min-w-40 px-4 py-3 text-sm">{row.name}</td>
             <td className="text-text px-4 py-3 text-sm">{row.seeker_count}</td>
             <td className="text-text px-4 py-3 text-sm">{row.job_count}</td>
+            <td className="text-text-muted text-label px-4 py-3">
+              {CATEGORY_LABELS[row.category] ?? row.category}
+            </td>
           </>
         )}
       />

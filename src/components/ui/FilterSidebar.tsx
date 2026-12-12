@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Toggle } from '@/components/ui/Toggle'
 import { Button } from '@/components/ui/Button'
 import { SHED_TYPES, HERD_SIZE_BUCKETS } from '@/types/domain'
-import { NZ_REGIONS, ROLE_TYPES } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, ROLE_TYPES } from '@/lib/constants'
 import { SECTOR_OPTIONS, hasActiveFilters as hasFilters } from '@/lib/savedSearch'
 
 interface FilterSidebarProps {
@@ -24,7 +24,7 @@ interface FilterSidebarProps {
 // Trainee, Couple Position) and omitted four that do (Assistant Manager, Farm Hand, General,
 // Other) — so even a mapping layer would have been wrong. One list, value === label, exactly
 // as the employer wizard does it.
-const ROLE_TYPE_OPTIONS = ROLE_TYPES.map((r) => ({ value: r, label: r }))
+const ROLE_TYPE_OPTIONS = ROLE_TYPES.map((r) => ({ value: r, label: roleLabel(r) }))
 
 // Audit F-17. `mentorship`, `vehicle` and `dairynz_pathway` were removed: they rendered here,
 // persisted to the URL, produced a pill and counted toward hasActiveFilters — and JobSearch

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Select'
-import { NZ_REGIONS, type RoleType } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, type RoleType } from '@/lib/constants'
 
 /**
  * Same family as audit F-17, and the same fix: a control that renders and does nothing.
@@ -40,7 +40,7 @@ const DEFAULT_PILLS: RoleType[] = [
 ]
 
 const REGION_OPTIONS = [
-  { value: 'all', label: 'All Regions' },
+  { value: 'all', label: 'All regions' },
   ...NZ_REGIONS.map((r) => ({ value: r, label: r })),
 ]
 
@@ -112,7 +112,7 @@ export function SearchHero({
           )}
         />
         <Select
-          placeholder="All Regions"
+          placeholder="All regions"
           ariaLabel="Filter by region"
           options={REGION_OPTIONS}
           value={region || 'all'}
@@ -133,7 +133,7 @@ export function SearchHero({
             onClick={() => onPillClick?.(pill)}
             className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/30 bg-white/15 px-3 text-[13px] text-white transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            {pill}
+            {roleLabel(pill)}
           </button>
         ))}
       </div>

@@ -33,6 +33,11 @@ export type NZRegion = (typeof NZ_REGIONS)[number]
  * seeker's "Farm Assistant" can never match an employer's "Farm Hand", and the two
  * halves of the marketplace quietly stop meeting.
  */
+/** Sentence-case display label for a stored role value: "Farm Manager" → "Farm manager",
+ *  "Swing-Over" → "Swing-over", "2IC" stays. Stored values never change (final audit F-12). */
+export const roleLabel = (role: string) =>
+  role.replace(/(?<=[\s-])[A-Z](?=[a-z])/g, (c) => c.toLowerCase())
+
 export const ROLE_TYPES = [
   'Farm Manager',
   'Assistant Manager',

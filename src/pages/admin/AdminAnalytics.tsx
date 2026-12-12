@@ -278,7 +278,7 @@ export function AdminAnalytics() {
 
       {status === 'error' && (
         <Card>
-          <ErrorState message="We couldn't load analytics" onRetry={retry} />
+          <ErrorState message="We could not load analytics" onRetry={retry} />
         </Card>
       )}
 

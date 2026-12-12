@@ -393,6 +393,29 @@ body {
   }
 }
 
+/* Disclosure reveal (SearchJobCard): rows 0fr→1fr has no height cap, unlike max-height. */
+.tf-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.tf-reveal[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.tf-reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-reveal {
+    transition: opacity 200ms linear !important;
+  }
+}
+
 /* Shared primitives (DECISIONS P4-1). Motion on the canon curve, under 300ms: Dialog 200ms
    in / 150ms out, Sheet 240ms / 180ms, scrim fades with them. The dialog animates the
    `scale` property, not `transform`: Tailwind v4 centres it with the separate `translate`

@@ -202,7 +202,7 @@ export function SavedJobs() {
         )}
 
         {!loadError && !loading && rows.length === 0 && (
-          <div className="bg-surface-2 rounded-12 p-12 text-center">
+          <div className="bg-surface border-border rounded-12 border p-12 text-center">
             <p className="font-body text-text mb-2 text-base font-bold">
               You haven't saved any jobs yet.
             </p>

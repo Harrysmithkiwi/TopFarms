@@ -381,7 +381,7 @@ export function AdminTable<TRow extends Record<string, unknown>>({
                   <button
                     type="button"
                     onClick={() => toggleSort(c.sortKey!)}
-                    className="hover:text-text focus-visible:outline-brand rounded-8 inline-flex min-h-6 cursor-pointer items-center gap-1 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="hover:text-text focus-visible:outline-brand rounded-8 -my-2.5 inline-flex min-h-11 cursor-pointer items-center gap-1 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{ color: active ? 'var(--color-text)' : 'inherit' }}
                   >
                     {c.label}

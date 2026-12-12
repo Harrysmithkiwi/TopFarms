@@ -14,7 +14,7 @@ export function DashboardLayout({ children, hideSidebar = false }: DashboardLayo
       {/* First focusable element on every dashboard route; same pattern as PublicShell. */}
       <a
         href="#main"
-        className="focus-visible:outline-brand border-border text-text sr-only rounded-full border bg-white px-4 py-2 text-[15px] font-bold focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="focus-visible:outline-brand border-border text-text bg-surface sr-only rounded-full border px-4 py-2 text-[15px] font-bold focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         Skip to content
       </a>

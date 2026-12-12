@@ -392,7 +392,7 @@ export function MyApplications() {
           {/* Empty state */}
 
           {!loading && !loadError && applications.length === 0 && (
-            <div className="bg-surface-2 rounded-12 p-12 text-center">
+            <div className="bg-surface border-border rounded-12 border p-12 text-center">
               <p className="font-body text-text mb-2 text-base font-bold">
                 You haven't applied to any jobs yet.
               </p>
@@ -424,7 +424,7 @@ export function MyApplications() {
 
           {/* Filtered empty state (when filter active but no matches) */}
           {!loading && !loadError && applications.length > 0 && filteredApplications.length === 0 && (
-            <div className="bg-surface-2 rounded-12 p-8 text-center">
+            <div className="bg-surface border-border rounded-12 border p-8 text-center">
               <p className="font-body text-text-muted text-sm">
                 No applications match this filter.
               </p>

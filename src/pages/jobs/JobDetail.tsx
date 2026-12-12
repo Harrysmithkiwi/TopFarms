@@ -564,7 +564,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       in July (Brand_and_Design.md, two badge families). */}
                   <StatusTag variant={isPremium ? 'warn' : 'blue'} className="gap-1.5">
                     <Star className="h-3 w-3" />
-                    {isPremium ? 'Premium Listing' : 'Featured Listing'}
+                    {isPremium ? 'Premium listing' : 'Featured listing'}
                   </StatusTag>
                 </div>
               )}
@@ -1011,7 +1011,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           bar for signed-in seekers — don't. */}
       {isVisitor && (
         <div
-          className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-white"
+          className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-surface"
         >
           {/* Wraps below sm: the sentence takes its own row, the two actions a row under
               it. Unwrapped, both competed for one row at 390px. */}
@@ -1040,7 +1040,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
       {/* Sticky CTA bar — seeker */}
       {isSeeker && (
         <div
-          className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-white"
+          className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-surface"
         >
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
             {matchScore && (

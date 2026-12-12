@@ -133,7 +133,7 @@ describe('DailyBriefing states', () => {
   it('error shows ErrorState, retry re-enters loading, then renders', async () => {
     routeRpc({ ...BRIEFING_OK, admin_get_daily_briefing: fail })
     render(<DailyBriefing />)
-    expect(await screen.findByText("We couldn't load the daily briefing")).toBeInTheDocument()
+    expect(await screen.findByText("We could not load the daily briefing")).toBeInTheDocument()
     await expectRetryReentersLoading(
       'Loading daily briefing',
       'admin_get_daily_briefing',
@@ -189,7 +189,7 @@ describe('AdminRevenue states', () => {
   it('error shows ErrorState, retry re-enters loading, then renders', async () => {
     routeRpc({ admin_revenue_reconciliation: fail })
     render(<AdminRevenue />)
-    expect(await screen.findByText("We couldn't load revenue")).toBeInTheDocument()
+    expect(await screen.findByText("We could not load revenue")).toBeInTheDocument()
     await expectRetryReentersLoading('Loading revenue', 'admin_revenue_reconciliation', REV_OK)
     expect(await screen.findByText('No placement fees yet')).toBeInTheDocument()
   })
@@ -249,7 +249,7 @@ describe('AdminAnalytics states', () => {
   it('error shows ErrorState (no raw message), retry re-enters loading, then renders', async () => {
     routeRpc({ ...ANALYTICS_OK, admin_analytics_cohorts: fail })
     render(<AdminAnalytics />)
-    expect(await screen.findByText("We couldn't load analytics")).toBeInTheDocument()
+    expect(await screen.findByText("We could not load analytics")).toBeInTheDocument()
     expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
     await expectRetryReentersLoading(
       'Loading analytics',

@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 // Voice matches AppErrorBoundary: the fault is ours, the next step is theirs.
 
 interface ErrorStateProps {
-  /** What failed, in the user's terms — "We couldn't load your applicants". */
+  /** What failed, in the user's terms — "We could not load your applicants". */
   message?: string
   /** Re-runs the fetch. Required: an error the user cannot act on is a dead end. */
   onRetry: () => void
@@ -35,7 +35,7 @@ export function ErrorState({ message, onRetry, compact = false, className }: Err
       <div
         role="alert"
         className={cn(
-          'bg-danger-bg text-danger-text-on-bg flex items-center gap-2 rounded-8 px-3 py-2',
+          'bg-danger-bg text-danger-text-on-bg rounded-8 flex items-center gap-2 px-3 py-2',
           className,
         )}
       >

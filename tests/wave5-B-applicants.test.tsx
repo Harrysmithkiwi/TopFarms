@@ -238,7 +238,7 @@ describe('W5-applicants-07: unauthorised renders in place', () => {
     job = { data: { ...JOB, employer_id: 'emp-OTHER' }, error: null }
     renderDashboard()
     expect(
-      await screen.findByRole('heading', { name: "We couldn't open this listing" }),
+      await screen.findByRole('heading', { name: "We could not open this listing" }),
     ).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to your dashboard' })).toHaveAttribute(
       'href',

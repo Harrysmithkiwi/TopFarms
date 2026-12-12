@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
 import { FARM_TYPE_OPTIONS } from '@/types/domain'
-import { NZ_REGIONS, ROLE_TYPES } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, ROLE_TYPES } from '@/lib/constants'
 
 const schema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(100, 'Title too long'),
@@ -35,7 +35,7 @@ interface Step1Props {
 }
 
 // Shared with the seeker lane via lib/constants — see ROLE_TYPES there for why.
-const ROLE_TYPE_OPTIONS = ROLE_TYPES.map((r) => ({ value: r, label: r }))
+const ROLE_TYPE_OPTIONS = ROLE_TYPES.map((r) => ({ value: r, label: roleLabel(r) }))
 
 const CONTRACT_TYPE_OPTIONS = [
   { value: 'permanent', label: 'Permanent' },

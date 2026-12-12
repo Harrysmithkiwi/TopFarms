@@ -34,8 +34,9 @@ describe('F-22 — the role filter speaks the vocabulary the column stores', () 
   })
 
   it('the sidebar emits the stored value, not a slug', () => {
-    // value === label is what makes the emitted filter equal the stored column.
-    expect(SIDEBAR).toMatch(/ROLE_TYPES\.map\(\(r\) => \(\{ value: r, label: r \}\)\)/)
+    // value === the stored string is what makes the emitted filter equal the column; the label
+    // is only its sentence-case display (final audit F-12).
+    expect(SIDEBAR).toMatch(/ROLE_TYPES\.map\(\(r\) => \(\{ value: r, label: roleLabel\(r\) \}\)\)/)
     // The exact strings that never matched anything.
     for (const slug of ['farm_manager', 'head_stockman', 'dairy_assistant', 'relief_milker']) {
       const codeOnly = SIDEBAR.split('\n')
@@ -49,7 +50,7 @@ describe('F-22 — the role filter speaks the vocabulary the column stores', () 
     // If these ever diverge again the filter silently returns nothing — no error, no empty
     // state that explains itself, just a board that looks like it has no jobs.
     expect(WIZARD).toMatch(/import\s*\{[^}]*ROLE_TYPES[^}]*\}\s*from '@\/lib\/constants'/)
-    expect(WIZARD).toMatch(/ROLE_TYPES\.map\(\(r\) => \(\{ value: r, label: r \}\)\)/)
+    expect(WIZARD).toMatch(/ROLE_TYPES\.map\(\(r\) => \(\{ value: r, label: roleLabel\(r\) \}\)\)/)
   })
 
   it('the canonical list is what a job can actually hold', () => {

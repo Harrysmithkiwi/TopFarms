@@ -173,16 +173,23 @@ function ResendIndicator({ resend }: { resend: DailyBriefingPayload['resend_stat
       </div>
     )
   }
-  const rate = resend.value?.rate ?? 0
-  const ratePct = Math.round(rate * 100)
+  const isStale = 'stale' in resend
+  const total = resend.value?.total ?? 0
+  if (total === 0) {
+    return <div className="text-text-muted text-label">No sends yet.</div>
+  }
+  // A rate always carries its denominator (DESIGN.md §6, final audit F-16).
+  const delivered = Math.round((resend.value?.rate ?? 0) * total)
+  const ratePct = Math.round((resend.value?.rate ?? 0) * 100)
   const [variant, word]: ['green' | 'warn' | 'red', string] =
     ratePct >= 95 ? ['green', 'Healthy'] : ratePct >= 80 ? ['warn', 'Watch'] : ['red', 'Low']
-  const isStale = 'stale' in resend
   return (
     <div className="space-y-1">
       <div className="flex items-baseline gap-2">
-        <span className="text-text text-2xl font-bold tabular-nums">{ratePct}%</span>
-        <span className="text-text-muted text-label">delivered</span>
+        <span className="text-text text-2xl font-bold tabular-nums">
+          {delivered} of {total}
+        </span>
+        <span className="text-text-muted text-label">delivered ({ratePct}%)</span>
         <Tag variant={variant}>{word}</Tag>
       </div>
       <div className="text-text-muted text-label">
@@ -381,7 +388,7 @@ export function DailyBriefing() {
 
       {status === 'error' && (
         <Card>
-          <ErrorState message="We couldn't load the daily briefing" onRetry={retry} />
+          <ErrorState message="We could not load the daily briefing" onRetry={retry} />
         </Card>
       )}
 

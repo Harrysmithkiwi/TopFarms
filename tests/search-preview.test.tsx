@@ -25,7 +25,7 @@ describe('SearchHero', () => {
   // itself is asserted against ROLE_TYPES in tests/search-hero-wired.test.ts.
   it('renders 5 default quick-filter pills', () => {
     render(<SearchHero />)
-    for (const pill of ['Farm Manager', 'Herd Manager', 'Farm Hand', 'Relief Milker', 'Calf Rearer']) {
+    for (const pill of ['Farm manager', 'Herd manager', 'Farm hand', 'Relief milker', 'Calf rearer']) {
       expect(screen.getByText(pill)).toBeInTheDocument()
     }
   })
@@ -33,7 +33,7 @@ describe('SearchHero', () => {
   it('calls onPillClick with the pill label when a pill is clicked', () => {
     const onPillClick = vi.fn()
     render(<SearchHero onPillClick={onPillClick} />)
-    fireEvent.click(screen.getByText('Herd Manager'))
+    fireEvent.click(screen.getByText('Herd manager'))
     expect(onPillClick).toHaveBeenCalledWith('Herd Manager')
   })
 
@@ -65,7 +65,7 @@ describe('SearchHero', () => {
     render(<SearchHero region="Manawatū-Whanganui" />)
     expect(screen.getByLabelText('Filter by region')).toHaveTextContent('Manawatū-Whanganui')
     render(<SearchHero region="" />)
-    expect(screen.getAllByLabelText('Filter by region')[1]).toHaveTextContent('All Regions')
+    expect(screen.getAllByLabelText('Filter by region')[1]).toHaveTextContent('All regions')
   })
 
   it('paints its panel from a token, never a literal', () => {
@@ -85,7 +85,7 @@ describe('SearchHero', () => {
     render(<SearchHero pills={['Viticulture', 'Horticulture']} />)
     expect(screen.getByText('Viticulture')).toBeInTheDocument()
     expect(screen.getByText('Horticulture')).toBeInTheDocument()
-    expect(screen.queryByText('Farm Manager')).not.toBeInTheDocument()
+    expect(screen.queryByText('Farm manager')).not.toBeInTheDocument()
   })
 })
 

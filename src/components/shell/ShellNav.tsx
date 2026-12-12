@@ -159,7 +159,7 @@ export function ShellNav() {
                     // Safari does not focus a clicked button, so without this a click on
                     // Sign out would blur the wrapper and close the menu before it lands.
                     onMouseDown={(e) => e.preventDefault()}
-                    className="border-border absolute top-12 right-0 z-20 w-48 rounded-16 border bg-white py-1 shadow-lg"
+                    className="border-border absolute top-12 right-0 z-20 w-48 rounded-16 border bg-surface py-1 shadow-lg"
                   >
                     {role && (
                       <Link

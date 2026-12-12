@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/Select'
 import { SeekerContactFields } from '@/components/ui/SeekerContactFields'
 import { useSeekerContact } from '@/hooks/useSeekerContact'
 import { FARM_TYPE_OPTIONS } from '@/types/domain'
-import { NZ_REGIONS, ROLE_TYPES, CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, ROLE_TYPES, CONTRACT_TYPE_PREFS } from '@/lib/constants'
 import type { SeekerProfileData } from '@/types/domain'
 import { reportError } from '@/lib/observability'
 
@@ -144,7 +144,7 @@ export function SeekerStep1FarmType({
         label="Where do you want to work?"
         required
         placeholder="Select a region"
-        options={NZ_REGIONS.map((r) => ({ value: r, label: r }))}
+        options={NZ_REGIONS.map((r) => ({ value: r, label: roleLabel(r) }))}
         value={region}
         onValueChange={setRegion}
       />

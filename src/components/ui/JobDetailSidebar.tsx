@@ -50,6 +50,8 @@ function formatSalaryShort(min?: number, max?: number): string {
   return 'Negotiable'
 }
 
+const closingSoon = (iso: string) => new Date(iso).getTime() - Date.now() <= 7 * 86_400_000
+
 function formatDateShort(dateStr?: string): string | null {
   if (!dateStr) return null
   const d = new Date(dateStr)
@@ -133,8 +135,20 @@ export function JobDetailSidebar({
 
       {/* Section 2: Deadline notice */}
       {job.expires_at && (
-        <div className="bg-warn-bg flex items-center gap-2 rounded-12 p-3">
-          <Clock className="text-warn h-4 w-4 flex-shrink-0" />
+        // Caution only in the last 7 days, as JobCard does; otherwise a routine fact (final
+        // audit F-15, DESIGN.md §2 Sparing-Status).
+        <div
+          className={cn(
+            'rounded-12 flex items-center gap-2 p-3',
+            closingSoon(job.expires_at) ? 'bg-warn-bg' : 'bg-surface-2',
+          )}
+        >
+          <Clock
+            className={cn(
+              'h-4 w-4 flex-shrink-0',
+              closingSoon(job.expires_at) ? 'text-warn' : 'text-text-muted',
+            )}
+          />
           <span className="font-body text-text text-[13px]">
             Applications close {formatDateShort(job.expires_at)}
           </span>
@@ -179,7 +193,7 @@ export function JobDetailSidebar({
       )}
 
       {/* Section 4: Farm Profile card */}
-      <div className="border-border overflow-hidden rounded-12 border">
+      <div className="border-border rounded-12 overflow-hidden border">
         {/* Header */}
         <div className="bg-brand-900 rounded-t-12 px-4 py-3">
           {/* 16px is below the 20px display floor, and a farm name in a sidebar card is a
@@ -195,9 +209,7 @@ export function JobDetailSidebar({
         {/* Body */}
         <div className="bg-surface space-y-3 px-4 py-4">
           {/* Stats grid */}
-          {(farm.total_jobs != null ||
-            farm.herd_size != null ||
-            farm.total_hires != null) && (
+          {(farm.total_jobs != null || farm.herd_size != null || farm.total_hires != null) && (
             <div className="border-border grid grid-cols-3 gap-2 border-b pb-3">
               {farm.total_jobs != null && (
                 <div className="text-center">
@@ -215,9 +227,7 @@ export function JobDetailSidebar({
               )}
               {farm.total_hires != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-bold">
-                    {farm.total_hires}
-                  </p>
+                  <p className="font-body text-text text-[15px] font-bold">{farm.total_hires}</p>
                   <p className="font-body text-text-subtle text-[11px]">Hires</p>
                 </div>
               )}

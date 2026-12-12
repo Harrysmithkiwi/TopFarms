@@ -491,7 +491,7 @@ export function SeekerDashboard() {
     }
     if (tabLoadError) {
       return (
-        <ErrorState message="We couldn't load your jobs" onRetry={retryTabs} className="py-8" />
+        <ErrorState message="We could not load your jobs" onRetry={retryTabs} className="py-8" />
       )
     }
 

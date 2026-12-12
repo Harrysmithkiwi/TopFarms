@@ -105,7 +105,7 @@ export function SearchJobCard({
                 type="button"
                 onClick={onToggle}
                 aria-expanded={isExpanded}
-                className="block max-w-full truncate text-left after:absolute after:inset-0 after:rounded-12 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
+                className="after:rounded-12 focus-visible:after:ring-brand block max-w-full truncate text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2"
               >
                 {job.title}
               </button>
@@ -186,7 +186,7 @@ export function SearchJobCard({
               className={cn(
                 'relative z-10 -m-3.5 flex h-11 w-11 flex-shrink-0 items-center justify-center',
                 // contrast-exempt-non-text: icon-only save button, same as JobDetailSidebar.
-              isSaved ? 'text-brand' : 'text-text-muted hover:text-brand',
+                isSaved ? 'text-brand' : 'text-text-muted hover:text-brand',
               )}
               aria-label={isSaved ? 'Job saved' : 'Save this job'}
               aria-pressed={isSaved}
@@ -194,39 +194,30 @@ export function SearchJobCard({
               <Bookmark className={cn('h-4 w-4', isSaved && 'fill-brand')} />
             </button>
 
-            {/* Match circle */}
-            <div className="flex w-[52px] flex-col items-center justify-center">
-              {matchScore !== null && matchScore !== undefined ? (
-                <MatchBand score={matchScore.total_score} />
-              ) : (
-                /* Subtle placeholder for visitors */
-                <div className="border-border bg-surface-2 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[1.5px]">
-                  <span aria-hidden="true" className="font-body text-text-subtle text-base">?</span>
-                </div>
-              )}
-            </div>
+            {/* Match band: a word, sized by its text (final audit F-08). No placeholder when
+                there is no score yet: an empty slot says nothing wrong. */}
+            {matchScore != null && (
+              <MatchBand score={matchScore.total_score} className="whitespace-nowrap" />
+            )}
           </div>
         </div>
       </div>
 
-      {/* Expandable area: always rendered so max-height can transition. `inert` while
-          collapsed, so its tabs and link leave the Tab order and the accessibility tree
-          (P4 audit S1). Reduced motion keeps only the fade. */}
-      <div
-        inert={!isExpanded}
-        className={cn(
-          'overflow-hidden ease-out transition-[max-height,opacity] duration-200 motion-reduce:transition-opacity',
-          isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0',
-        )}
-      >
-        <ExpandableCardTabs
-          job={job}
-          matchBreakdown={matchScore?.breakdown ?? null}
-          totalScore={matchScore?.total_score ?? null}
-          isLoggedIn={isLoggedIn}
-          appliedStatus={appliedStatus}
-          onApply={onApply ?? (async () => {})}
-        />
+      {/* Expandable area: always rendered so it can transition. `.tf-reveal` animates
+          grid-template-rows 0fr→1fr, so there is no height cap (final audit F-09); reduced
+          motion keeps a 200ms fade. `inert` while collapsed keeps its tabs and link out of
+          the Tab order and the accessibility tree (P4 audit S1). */}
+      <div inert={!isExpanded} data-open={isExpanded} className="tf-reveal">
+        <div>
+          <ExpandableCardTabs
+            job={job}
+            matchBreakdown={matchScore?.breakdown ?? null}
+            totalScore={matchScore?.total_score ?? null}
+            isLoggedIn={isLoggedIn}
+            appliedStatus={appliedStatus}
+            onApply={onApply ?? (async () => {})}
+          />
+        </div>
       </div>
     </div>
   )

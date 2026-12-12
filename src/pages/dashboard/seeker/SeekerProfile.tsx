@@ -384,7 +384,7 @@ export function SeekerProfile() {
               key={section.key}
               className="bg-surface border-border rounded-12 border p-6"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center justify-between gap-4">
                 <h2 className="text-text text-lg font-bold">{section.title}</h2>
                 {!isEditing && (
                   <button

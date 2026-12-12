@@ -150,7 +150,7 @@ export function AdminRevenue() {
 
       {status === 'error' && (
         <Card>
-          <ErrorState message="We couldn't load revenue" onRetry={retry} />
+          <ErrorState message="We could not load revenue" onRetry={retry} />
         </Card>
       )}
 

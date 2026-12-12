@@ -118,7 +118,7 @@ function Search() {
         e.preventDefault()
         void navigate(jobsFor(sector, q))
       }}
-      className="mt-5 grid gap-2 rounded-16 bg-white p-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+      className="mt-5 grid gap-2 rounded-16 bg-surface p-2 sm:grid-cols-[minmax(0,1fr)_auto]"
     >
       <label className={`${field} sm:col-span-2`}>
         <span className="text-text-muted text-sm font-medium">Role or keyword</span>

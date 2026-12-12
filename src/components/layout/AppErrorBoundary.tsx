@@ -34,7 +34,7 @@ export function AppErrorBoundary() {
     <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
       <div
         className="flex h-14 w-14 items-center justify-center rounded-full"
-        style={{ backgroundColor: 'var(--color-danger-bg, rgba(220,38,38,0.1))' }}
+        style={{ backgroundColor: 'var(--color-danger-bg)' }}
       >
         <AlertTriangle className="h-7 w-7" style={{ color: 'var(--color-danger)' }} />
       </div>

@@ -638,7 +638,7 @@ export function ApplicantDashboard() {
         <div className="flex max-w-md flex-col gap-4">
           <div role="alert" className="border-danger bg-danger-bg rounded-12 border-[1.5px] p-4">
             <h1 className="font-body text-danger-text-on-bg text-[17px] font-bold">
-              We couldn't open this listing
+              We could not open this listing
             </h1>
             <p className="font-body text-text-muted mt-1 text-[15px]">
               It isn't one of your listings, or it no longer exists.
@@ -850,7 +850,7 @@ export function ApplicantDashboard() {
 
             {/* No results after filter */}
             {!loading && !loadError && applicants.length > 0 && filteredApplicants.length === 0 && (
-              <div className="bg-surface-2 rounded-12 p-8 text-center">
+              <div className="bg-surface border-border rounded-12 border p-8 text-center">
                 <p className="font-body text-text text-base font-bold">
                   No applicants match your filters
                 </p>

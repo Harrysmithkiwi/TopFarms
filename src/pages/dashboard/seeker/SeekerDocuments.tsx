@@ -188,7 +188,7 @@ export function SeekerDocuments() {
         )}
 
         {status === 'no-profile' && (
-          <div className="bg-surface-2 rounded-12 p-8 text-center">
+          <div className="bg-surface border-border rounded-12 border p-8 text-center">
             <p className="font-body text-text mb-2 text-base font-bold">
               Set up your seeker profile first
             </p>
@@ -202,7 +202,7 @@ export function SeekerDocuments() {
         )}
 
         {status === 'ready' && docs.length === 0 && (
-          <div className="bg-surface-2 rounded-12 p-8 text-center">
+          <div className="bg-surface border-border rounded-12 border p-8 text-center">
             <p className="font-body text-text mb-2 text-base font-bold">No documents yet</p>
             <p className="text-text-muted mb-5 text-sm">
               Add your CV, licences and certificates under Qualifications on your profile.
