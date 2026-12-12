@@ -4,7 +4,7 @@ import { usePageMeta } from '@/lib/usePageMeta'
 export function Terms() {
   usePageMeta('Terms of service — TopFarms', 'The terms that govern use of TopFarms.')
   return (
-    <LegalLayout title="Terms of service" updated="11 December 2026">
+    <LegalLayout title="Terms of service" updated="12 December 2026">
       <p>
         These terms govern your use of topfarms.co.nz ("TopFarms", "we", "us"). By creating an
         account or using the site you agree to these terms. If you are using TopFarms on behalf of a

@@ -128,9 +128,9 @@ describe('legal titles and dates (W2-legal-03, W2-legal-04, W2-legal-07)', () =>
   it.each([
     ['Terms', <Terms key="t" />],
     ['Privacy', <Privacy key="p" />],
-  ])('%s was last updated 11 December 2026', (_name, ui) => {
+  ])('%s was last updated 12 December 2026', (_name, ui) => {
     const { container } = renderPage(ui)
-    expect(flat(container)).toContain('Last updated: 11 December 2026')
+    expect(flat(container)).toContain('Last updated: 12 December 2026')
   })
 })
 

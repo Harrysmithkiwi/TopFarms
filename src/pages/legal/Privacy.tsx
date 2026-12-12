@@ -7,7 +7,7 @@ export function Privacy() {
     'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
   )
   return (
-    <LegalLayout title="Privacy policy" updated="11 December 2026">
+    <LegalLayout title="Privacy policy" updated="12 December 2026">
       <p>
         TopFarms ("we", "us") operates topfarms.co.nz, a recruitment marketplace connecting
         agricultural employers and job seekers in New Zealand. This policy explains how we collect,
