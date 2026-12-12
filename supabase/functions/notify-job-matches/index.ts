@@ -1,13 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendOnceEmail } from '../_shared/notify.ts'
-import { escapeHtml } from '../_shared/email.ts'
+import { appUrl, C, escapeHtml, FONT, link, note, para, renderEmail, type RenderedEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
-
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://topfarms.co.nz'
 
 // Operator alert destination. hello@ routes to the same inbox via Cloudflare,
 // but sending Resend mail from hello@ TO hello@ invites loop/spam heuristics —
@@ -29,42 +27,11 @@ const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? ''
 // defect as notify-job-filled's, and one of them lands on seekers.
 
 // ---------------------------------------------------------------------------
-// Email HTML template (notify-job-filled:46-80)
-// ---------------------------------------------------------------------------
-
-function emailWrapper(content: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TopFarms</title>
-</head>
-<body style="margin:0;padding:0;background-color:#F7F2E8;font-family:DM Sans,-apple-system,Helvetica Neue,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F7F2E8;padding:40px 16px;">
-    <tr>
-      <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border-radius:12px;overflow:hidden;">
-          <tr>
-            <td style="padding:32px;">
-              <p style="margin:0 0 24px;font-size:16px;font-weight:600;color:#2D5016;letter-spacing:-0.01em;">TopFarms</p>
-              ${content}
-              <hr style="border:none;border-top:1px solid #EEE8DC;margin:32px 0 20px;">
-              <p style="margin:0;font-size:12px;color:#9E8E78;line-height:1.5;">
-                Internal operator alert — sent when a job goes live with matches.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`
-}
-
-// ---------------------------------------------------------------------------
-// Operator match-list email body
+// Operator match-list email. The shell is ../_shared/email.ts (W7-shell-16).
+//
+// The numeric score is shown on purpose: the only recipient is the operator
+// (OPERATOR_EMAIL), never a worker (W7-match-digest-03). Do not reuse this body for
+// seekers — workers never see a score.
 // ---------------------------------------------------------------------------
 
 interface MatchLine {
@@ -78,47 +45,57 @@ interface MatchLine {
   terms: string
 }
 
-function matchesEmailBody(
+/** Legacy DB tokens ("farm_assistant") read badly; labels ("Farm Hand") pass through. */
+function roleLabel(role: string): string {
+  if (!role.includes('_')) return role
+  const words = role.split('_').filter(Boolean).join(' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const cell = `padding:10px 8px;border-bottom:1px solid ${C.divider};font-family:${FONT};font-size:14px;line-height:20px;vertical-align:top;word-break:break-word;overflow-wrap:anywhere;`
+const head = `padding:8px;border-bottom:2px solid ${C.primaryDark};font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;color:${C.muted};`
+
+function matchesEmail(
   jobTitle: string,
   farmName: string,
   jobRegion: string,
   jobId: string,
   lines: MatchLine[],
-): string {
+): RenderedEmail {
+  const n = `${lines.length} ${lines.length === 1 ? 'match' : 'matches'}`
+  // Name and contact share a column so the table is three wide and fits a phone
+  // without sideways scroll (W7-match-digest-02).
   const rows = lines
     .map(
       (m) => `
       <tr>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;font-weight:600;">${m.score}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;">${escapeHtml(m.name)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#1A1208;"><a href="mailto:${escapeHtml(m.email)}" style="color:#2D5016;">${escapeHtml(m.email)}</a><br>${escapeHtml(m.phone)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #EEE8DC;font-size:13px;color:#6B5D4A;">${escapeHtml(m.region)}<br>${escapeHtml(m.roles)}<br><em>${escapeHtml(m.terms)}</em></td>
+        <td class="tf-ink" style="${cell}color:${C.ink};font-weight:700;">${escapeHtml(m.score)}</td>
+        <td class="tf-ink" style="${cell}color:${C.ink};"><strong>${escapeHtml(m.name)}</strong><br>${link(`mailto:${m.email}`, m.email)}<br>${escapeHtml(m.phone)}</td>
+        <td class="tf-muted" style="${cell}color:${C.muted};">${escapeHtml(m.region)}<br>${escapeHtml(m.roles)}<br>${escapeHtml(m.terms)}</td>
       </tr>`,
     )
     .join('')
 
-  return `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">
-      ${lines.length} ${lines.length === 1 ? 'match' : 'matches'} for ${escapeHtml(jobTitle)} at ${escapeHtml(farmName)}
-    </h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      A job just went live in <strong>${escapeHtml(jobRegion)}</strong> and the match engine found
-      ${lines.length === 1 ? 'a seeker' : 'seekers'} for it. These people were promised an email
-      when a matching job appears — this is the list to send it to.
-    </p>
-    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 24px;">
+  return renderEmail(`${n}: ${jobTitle} at ${farmName} (${jobRegion})`, {
+    preheader: `${n} for ${jobTitle} at ${farmName}. The list to email is inside.`,
+    // The heading stays short; the employer-supplied title and farm go in the body,
+    // where a 100-character title wraps as a sentence, not as a five-line heading
+    // (W7-match-digest-04).
+    heading: `${n} for a new listing`,
+    body:
+      para(`<strong>${escapeHtml(jobTitle)}</strong> at <strong>${escapeHtml(farmName)}</strong> just went live in <strong>${escapeHtml(jobRegion)}</strong>, and the match engine found ${lines.length === 1 ? 'a seeker' : 'seekers'} for it.`) +
+      note('These people were promised an email when a matching job appears. This is the list to send it to.') +
+      `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 24px;table-layout:fixed;">
       <tr>
-        <th align="left" style="padding:8px 12px;border-bottom:2px solid #2D5016;font-size:12px;color:#6B5D4A;">Score</th>
-        <th align="left" style="padding:8px 12px;border-bottom:2px solid #2D5016;font-size:12px;color:#6B5D4A;">Name</th>
-        <th align="left" style="padding:8px 12px;border-bottom:2px solid #2D5016;font-size:12px;color:#6B5D4A;">Contact</th>
-        <th align="left" style="padding:8px 12px;border-bottom:2px solid #2D5016;font-size:12px;color:#6B5D4A;">Region / Roles</th>
+        <th align="left" width="56" style="${head}">Score</th>
+        <th align="left" style="${head}">Name and contact</th>
+        <th align="left" style="${head}">Region, roles, terms</th>
       </tr>
       ${rows}
-    </table>
-    <p style="margin:0;">
-      <a href="${APP_URL}/jobs/${jobId}" style="display:inline-block;background:#2D5016;color:#ffffff;border-radius:8px;padding:16px 24px;text-decoration:none;font-weight:600;font-size:14px;line-height:1;">View the listing</a>
-    </p>
-  `
+    </table>`,
+    cta: { href: `${appUrl()}/jobs/${encodeURIComponent(jobId)}`, label: 'View the listing' },
+    footer: escapeHtml('Internal operator alert, sent when a job goes live with matches.'),
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -248,9 +225,9 @@ Deno.serve(async (req) => {
         score: m.total_score,
         name,
         email: contact?.email ?? '(no email on file)',
-        phone: contact?.phone ?? '—',
-        region: profile?.region ?? '—',
-        roles: (profile?.role_type_pref ?? []).join(', ') || '—',
+        phone: contact?.phone ?? '(no phone on file)',
+        region: profile?.region ?? 'region not stated',
+        roles: (profile?.role_type_pref ?? []).map(roleLabel).join(', ') || 'roles not stated',
         // The DB tokens read badly in an email — nobody in these posts writes "casual", they
         // write "relief". Mirrors CONTRACT_TYPE_PREFS in src/lib/constants.ts.
         terms:
@@ -262,7 +239,7 @@ Deno.serve(async (req) => {
       }
     })
 
-    const subject = `${lines.length} ${lines.length === 1 ? 'match' : 'matches'}: ${jobTitle} at ${farmName} (${jobRegion})`
+    const email = matchesEmail(jobTitle, farmName, jobRegion, jobId, lines)
     // One digest per job, whatever the status does afterwards. Keyed on the job rather than on
     // the match set on purpose: if a new seeker matches later, the RIGHT answer is a new kind of
     // email about that seeker, not a re-send of the whole list with one line added.
@@ -270,8 +247,9 @@ Deno.serve(async (req) => {
       kind: 'job_match_digest',
       subjectId: jobId,
       recipient: OPERATOR_EMAIL,
-      subject,
-      html: emailWrapper(matchesEmailBody(jobTitle, farmName, jobRegion, jobId, lines)),
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
     })
 
     console.log(

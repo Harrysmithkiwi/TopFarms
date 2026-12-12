@@ -24,8 +24,10 @@ because after a push the public repo's history is permanent.
 5. **Terms and Privacy "Last updated: 11 December 2026"** must equal the day you push the legal text.
 
 ## Deploys owed
-6. **Edge and email functions:** redeploy the functions changed in Wave 7 (listed in
-   `waves/wave-7/handoff.md`), via `gh workflow run supabase-deploy.yml --ref <branch>`.
+6. **Edge and email functions:** redeploy the six functions changed in Wave 7, via
+   `gh workflow run supabase-deploy.yml --ref <branch>`: notify-job-matches, notify-job-filled,
+   send-document-status-email, send-followup-emails, create-placement-invoice and lead-draft-email
+   (they share `_shared/email.ts` and `_shared/notify.ts`). Until then, prod sends the old templates.
 7. **Earlier P0 commits** still unpushed (P3-1).
 
 ## Accounts
@@ -53,4 +55,5 @@ Collected from every step's handoff; each was built as far as the existing data 
 - _(later waves add below)_
 
 ## Decisions only Harry can make
+- **W7 · Day 7 seeker follow-up greeting.** The email now reads as a week-later check-in but still opens "Great news!", because `tests/email-template-safety.test.ts:101` pins that string and the permission classifier blocked changing the test. Recommendation: switch both the greeting and the assertion to "Hi there,".
 - **Manager-role fee wording vs the fee code.** The Pricing page (and now onboarding Step 6) says "$80,000 and above, and manager roles: $800". But `calculatePlacementFee` in `src/types/domain.ts` moves a manager title up one band only, so a manager on an entry salary pays $400. Either the copy or the code is wrong. Neither was changed.

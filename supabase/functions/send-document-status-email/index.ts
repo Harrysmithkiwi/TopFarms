@@ -45,6 +45,15 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { escapeHtml } from '../_shared/email.ts'
+import {
+  appUrl,
+  note,
+  para,
+  renderEmail,
+  standardFooter,
+  wrapToken,
+  type RenderedEmail,
+} from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -55,7 +64,6 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'TopFarms <hello@topfarms.co.nz>'
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://topfarms.co.nz'
 
 type DocAction = 'approved' | 'rejected' | 'needs_resubmission'
 
@@ -67,10 +75,10 @@ function jsonResponse(body: unknown, status: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Resend email helper — mirrors send-followup-emails:19-38 byte-for-byte
+// Resend email helper
 // ---------------------------------------------------------------------------
 
-async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+async function sendEmail(to: string, { subject, html, text }: RenderedEmail): Promise<boolean> {
   if (!RESEND_API_KEY) {
     console.warn('send-document-status-email: RESEND_API_KEY not set — skipping send to', to)
     return false
@@ -81,7 +89,7 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
       'Content-Type': 'application/json',
       Authorization: `Bearer ${RESEND_API_KEY}`,
     },
-    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
+    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html, text }),
   })
   if (!res.ok) {
     const error = await res.text()
@@ -92,118 +100,51 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
 }
 
 // ---------------------------------------------------------------------------
-// HTML wrapper + CTA — mirrors send-followup-emails/templates.ts for brand
-// consistency (TopFarms wordmark + #2D5016 primary + #F7F2E8 background).
-// Still duplicated, but not because sharing is impossible: a relative import
-// from ../_shared/ works (notify-job-filled does it, and escapeHtml above comes
-// in that way). Collapsing the four wrappers into one is W7-shell-16.
+// Three templates: approved / rejected (with reason) / needs_resubmission.
+// One shell for every email: ../_shared/email.ts (W7-shell-16). Filenames and the
+// admin's reason are escaped and wrapped so a long unbroken token cannot widen the
+// card (W7-doc-status-01/02). Subjects share one form, no suffix (W7-doc-status-03).
 // ---------------------------------------------------------------------------
 
-function emailWrapper(content: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TopFarms</title>
-</head>
-<body style="margin:0;padding:0;background-color:#F7F2E8;font-family:DM Sans,-apple-system,Helvetica Neue,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F7F2E8;padding:40px 16px;">
-    <tr>
-      <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border-radius:12px;overflow:hidden;">
-          <tr>
-            <td style="padding:32px;">
-              <p style="margin:0 0 24px;font-size:16px;font-weight:600;color:#2D5016;letter-spacing:-0.01em;">TopFarms</p>
-              ${content}
-              <hr style="border:none;border-top:1px solid #EEE8DC;margin:32px 0 20px;">
-              <p style="margin:0;font-size:12px;color:#9E8E78;line-height:1.5;">
-                You received this email because you uploaded a document on TopFarms.
-                Questions? Reply to this email or visit <a href="${APP_URL}" style="color:#2D5016;">topfarms.co.nz</a>.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`
+const documentsCta = (label: string) => ({ href: `${appUrl()}/dashboard/seeker/documents`, label })
+const FOOTER = standardFooter('You received this because you uploaded a document on TopFarms.')
+const file = (filename: string) => `<strong>${wrapToken(escapeHtml(filename))}</strong>`
+
+function approvedTemplate(filename: string): RenderedEmail {
+  return renderEmail('Your document has been verified', {
+    preheader: 'Employers viewing your applications now see it as verified.',
+    heading: 'Your document has been verified',
+    body:
+      para(`Our team has reviewed and approved ${file(filename)}.`) +
+      note('Employers viewing your applications now see a Documents Verified badge on your profile.'),
+    cta: documentsCta('View my documents'),
+    footer: FOOTER,
+  })
 }
 
-function ctaButton(href: string, label: string): string {
-  return `<a href="${href}" style="display:inline-block;background:#2D5016;color:#ffffff;border-radius:8px;padding:16px 24px;text-decoration:none;font-weight:600;font-size:14px;line-height:1;">${label}</a>`
+function rejectedTemplate(filename: string, reason: string): RenderedEmail {
+  return renderEmail('Your document was not accepted', {
+    preheader: "Here's why, and how to upload a replacement.",
+    heading: 'Your document was not accepted',
+    body:
+      para(`Our team has reviewed ${file(filename)} but couldn't accept it.`) +
+      para(`<strong>Reason:</strong> ${wrapToken(escapeHtml(reason))}`) +
+      note("Upload a replacement when you're ready."),
+    cta: documentsCta('Upload a replacement'),
+    footer: FOOTER,
+  })
 }
 
-// ---------------------------------------------------------------------------
-// Three templates: approved / rejected (with reason) / needs_resubmission
-// ---------------------------------------------------------------------------
-
-function approvedTemplate(filename: string): { subject: string; html: string } {
-  const file = escapeHtml(filename)
-  const body = `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Your document has been verified</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Good news — our team has reviewed and approved <strong>${file}</strong>.
-      Your profile now shows a "Documents Verified" badge to employers viewing your applications.
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      You can view your documents anytime from your dashboard.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(`${APP_URL}/dashboard/seeker/documents`, 'View my documents')}
-    </p>
-  `
-  return {
-    subject: 'Your document has been verified — TopFarms',
-    html: emailWrapper(body),
-  }
-}
-
-function rejectedTemplate(filename: string, reason: string): { subject: string; html: string } {
-  const file = escapeHtml(filename)
-  const why = escapeHtml(reason)
-  const body = `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Action required — your document was not accepted</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Our team has reviewed <strong>${file}</strong> but couldn't accept it.
-    </p>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      <strong>Reason:</strong> ${why}
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      Please upload a replacement when you're ready.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(`${APP_URL}/dashboard/seeker/documents`, 'Upload a replacement')}
-    </p>
-  `
-  return {
-    subject: 'Action required — your document was not accepted',
-    html: emailWrapper(body),
-  }
-}
-
-function needsResubmissionTemplate(filename: string): { subject: string; html: string } {
-  const file = escapeHtml(filename)
-  const body = `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Please re-upload your document</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Our team has reviewed <strong>${file}</strong> and would like you to upload a fresh copy.
-      This is sometimes needed when the file is unclear, the wrong page is captured,
-      or details have changed since your original upload.
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      Re-upload from your dashboard at any time.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(`${APP_URL}/dashboard/seeker/documents`, 'Upload again')}
-    </p>
-  `
-  return {
-    subject: 'Please re-upload your document — TopFarms',
-    html: emailWrapper(body),
-  }
+function needsResubmissionTemplate(filename: string): RenderedEmail {
+  return renderEmail('Please re-upload your document', {
+    preheader: 'Our team would like a fresh copy.',
+    heading: 'Please re-upload your document',
+    body:
+      para(`Our team has reviewed ${file(filename)} and would like you to upload a fresh copy.`) +
+      note('This is sometimes needed when the file is unclear, the wrong page is captured, or details have changed since your original upload.'),
+    cta: documentsCta('Upload again'),
+    footer: FOOTER,
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -332,7 +273,7 @@ Deno.serve(async (req) => {
   // Build + send template
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const filename = ((docRow as any).filename as string | null) ?? 'your document'
-  let tpl: { subject: string; html: string }
+  let tpl: RenderedEmail
   if (action === 'approved') {
     tpl = approvedTemplate(filename)
   } else if (action === 'rejected') {
@@ -341,7 +282,7 @@ Deno.serve(async (req) => {
     tpl = needsResubmissionTemplate(filename)
   }
 
-  const ok = await sendEmail(toEmail, tpl.subject, tpl.html)
+  const ok = await sendEmail(toEmail, tpl)
   return jsonResponse(
     {
       sent: ok,

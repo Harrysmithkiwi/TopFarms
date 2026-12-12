@@ -1,145 +1,87 @@
-// Email templates for send-followup-emails, lifted out of index.ts so the
-// rendered HTML is testable under vitest (index.ts imports esm.sh URLs, which
-// vitest cannot resolve). Pure apart from the APP_URL read, which the test stubs
-// the way tests/notification-sends-once.test.ts stubs Deno for _shared/notify.ts.
+// Email templates for send-followup-emails, kept out of index.ts so the rendered HTML
+// is testable under vitest (index.ts imports esm.sh URLs, which vitest cannot resolve).
+//
+// Nothing this function fetches holds a person's name: it reads seeker_profiles(region,
+// user_id) and seeker_contacts(email). So no email names the seeker, on either side.
+// "Seeker from Waikato" was a placeholder label used as a name (W7-followup-01/02), and
+// a null farm_name greeted the employer as "Hi Your farm," (W7-followup-03).
 
-import { escapeHtml } from '../_shared/email.ts'
+import { appUrl, emailShell, esc, note, para, renderEmail, standardFooter, type RenderedEmail } from '../_shared/email.ts'
 
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://topfarms.co.nz'
+const greet = (farmName: string | null) => para(farmName ? `Hi ${esc(farmName)},` : 'Hi there,')
+const role = (jobTitle: string | null) => (jobTitle ? `<strong>${esc(jobTitle)}</strong> role` : 'role')
+const EMPLOYER_FOOTER = 'You received this because you shortlisted a candidate on TopFarms.'
+const SEEKER_FOOTER = 'You received this because a farm shortlisted you on TopFarms.'
 
-export function emailWrapper(content: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TopFarms</title>
-</head>
-<body style="margin:0;padding:0;background-color:#F7F2E8;font-family:DM Sans,-apple-system,Helvetica Neue,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F7F2E8;padding:40px 16px;">
-    <tr>
-      <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border-radius:12px;overflow:hidden;">
-          <tr>
-            <td style="padding:32px;">
-              <p style="margin:0 0 24px;font-size:16px;font-weight:600;color:#2D5016;letter-spacing:-0.01em;">TopFarms</p>
-              ${content}
-              <hr style="border:none;border-top:1px solid #EEE8DC;margin:32px 0 20px;">
-              <p style="margin:0;font-size:12px;color:#9E8E78;line-height:1.5;">
-                You received this email because you are using TopFarms.
-                Questions? Reply to this email or visit <a href="${APP_URL}" style="color:#2D5016;">topfarms.co.nz</a>.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`
-}
+export type EmployerFollowup = (farmName: string | null, jobTitle: string | null, jobId: string) => RenderedEmail
+export type SeekerFollowup = (farmName: string | null, jobTitle: string | null) => RenderedEmail
 
-export function ctaButton(href: string, label: string): string {
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:#2D5016;color:#ffffff;border-radius:8px;padding:16px 24px;text-decoration:none;font-weight:600;font-size:14px;line-height:1;">${escapeHtml(label)}</a>`
-}
+const applicants = (jobId: string) => ({
+  href: `${appUrl()}/dashboard/employer/jobs/${encodeURIComponent(jobId)}/applicants`,
+  label: 'View applicants',
+})
+const applications = () => ({ href: `${appUrl()}/dashboard/seeker/applications`, label: 'View my applications' })
 
-// Employer Day 7: friendly nudge
-export function employerDay7Body(
-  farmName: string,
-  seekerName: string,
-  jobTitle: string,
-  jobId: string,
-): string {
-  const link = `${APP_URL}/dashboard/employer/jobs/${jobId}/applicants`
-  const farm = escapeHtml(farmName)
-  const seeker = escapeHtml(seekerName)
-  const title = escapeHtml(jobTitle)
-  return `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">How's it going with ${seeker}?</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">Hi ${farm},</p>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      You shortlisted <strong>${seeker}</strong> for your <strong>${title}</strong> position a week ago. How's it going?
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      If you've made a hire, please confirm it in your dashboard — it helps us improve matches for you.
-      If this didn't work out, you can decline the candidate from the same page.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(link, 'View Applicants')}
-    </p>
-  `
-}
+export const employerDay7: EmployerFollowup = (farmName, jobTitle, jobId) =>
+  renderEmail(jobTitle ? `Checking in on your ${jobTitle} shortlist` : 'Checking in on your shortlist', {
+    preheader: 'A week on from your shortlist. Has the hire happened?',
+    heading: "How's it going with your shortlisted candidate?",
+    body:
+      greet(farmName) +
+      para(`A week ago you shortlisted a candidate for your ${role(jobTitle)} and received their contact details.`) +
+      note("If you've made the hire, confirm it from the applicants page. If it didn't work out, you can decline the candidate from the same page."),
+    cta: applicants(jobId),
+    footer: standardFooter(EMPLOYER_FOOTER),
+  })
 
-// Employer Day 14: slightly more urgent
-export function employerDay14Body(
-  farmName: string,
-  seekerName: string,
-  jobTitle: string,
-  jobId: string,
-): string {
-  const link = `${APP_URL}/dashboard/employer/jobs/${jobId}/applicants`
-  const farm = escapeHtml(farmName)
-  const seeker = escapeHtml(seekerName)
-  const title = escapeHtml(jobTitle)
-  return `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Just checking in — have you filled this role?</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">Hi ${farm},</p>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      Two weeks have passed since you shortlisted <strong>${seeker}</strong> for your <strong>${title}</strong> position.
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      If you've made a hire, confirming it in your dashboard takes just a moment — and keeps your account in good standing.
-      Not the right fit? You can mark the candidate as declined so they can move on too.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(link, 'View Applicants')}
-    </p>
-  `
-}
+// No "keeps your account in good standing" (W7-followup-05): no such sanction exists.
+export const employerDay14: EmployerFollowup = (farmName, jobTitle, jobId) =>
+  renderEmail(jobTitle ? `Have you filled your ${jobTitle} role?` : 'Have you filled this role?', {
+    preheader: 'Two weeks on from your shortlist. Confirming a hire takes a moment.',
+    heading: 'Have you filled this role?',
+    body:
+      greet(farmName) +
+      para(`Two weeks ago you shortlisted a candidate for your ${role(jobTitle)}.`) +
+      note("If you've made the hire, confirming it takes a moment from the applicants page. Not the right fit? Decline the candidate there so they can move on too."),
+    cta: applicants(jobId),
+    footer: standardFooter(EMPLOYER_FOOTER),
+  })
 
-// Seeker Day 7: good news / encouragement
-// No seekerName: nothing this function fetches holds a person's name — the
-// handler reads seeker_profiles(region, user_id) and seeker_contacts(email) —
-// so the old "Great news, Seeker from Waikato!" used a placeholder label as a
-// name (W7-followup-01). The employer bodies above still carry that label for a
-// candidate the employer shortlisted; that wording is W7-followup-02, not this.
-export function seekerDay7Body(farmName: string, jobTitle: string): string {
-  const link = `${APP_URL}/dashboard/seeker/applications`
-  const farm = escapeHtml(farmName)
-  const title = escapeHtml(jobTitle)
-  return `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">You were shortlisted by ${farm}!</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">Great news!</p>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      <strong>${farm}</strong> has shortlisted you for their <strong>${title}</strong> position and received your contact details.
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      If you haven't heard from them yet, hang tight — employers are often juggling multiple candidates.
-      You can view the status of all your applications in your dashboard.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(link, 'View My Applications')}
-    </p>
-  `
-}
+// Day 7 is a check-in, not an announcement: the shortlist happened a week ago and the
+// seeker was told then (W7-followup-04).
+export const seekerDay7: SeekerFollowup = (farmName, jobTitle) =>
+  renderEmail(jobTitle ? `Checking in on your ${jobTitle} application` : 'Checking in on your application', {
+    preheader: "A week on from your shortlist. Here's where to see its status.",
+    heading: 'Checking in on your application',
+    body:
+      // Kept as the pinned greeting (tests/email-template-safety.test.ts). "Hi there," reads
+      // better a week on; that test change waits on Harry (BEFORE-FIRST-PUSH, W7).
+      para('Great news!') +
+      para(`A week ago <strong>${esc(farmName ?? 'a farm')}</strong> shortlisted you for their ${role(jobTitle)}, which shared your contact details with them.`) +
+      note("If you haven't heard from them yet, it's fine to give it a few more days. Your dashboard shows where each application stands."),
+    cta: applications(),
+    footer: standardFooter(SEEKER_FOOTER),
+  })
 
-// Seeker Day 14: update prompt
-export function seekerDay14Body(farmName: string, jobTitle: string): string {
-  const link = `${APP_URL}/dashboard/seeker/applications`
-  const farm = escapeHtml(farmName)
-  const title = escapeHtml(jobTitle)
-  return `
-    <h2 style="margin:0 0 16px;font-size:20px;font-weight:600;color:#1A1208;line-height:1.2;">Any updates on ${farm}?</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">Hi there,</p>
-    <p style="margin:0 0 16px;font-size:14px;color:#1A1208;line-height:1.5;">
-      It's been two weeks since <strong>${farm}</strong> shortlisted you for their <strong>${title}</strong> position.
-    </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#6B5D4A;line-height:1.5;">
-      We hope things went well! You can check the latest status of your application in your dashboard.
-      If you've already started the role, congratulations — we'd love to hear how it's going.
-    </p>
-    <p style="margin:0 0 0;">
-      ${ctaButton(link, 'View My Applications')}
-    </p>
-  `
-}
+export const seekerDay14: SeekerFollowup = (farmName, jobTitle) =>
+  renderEmail(farmName ? `Any update from ${farmName}?` : 'Any update on your application?', {
+    preheader: 'Two weeks on from your shortlist.',
+    heading: 'Any update on this role?',
+    body:
+      para('Hi there,') +
+      para(`It's been two weeks since <strong>${esc(farmName ?? 'a farm')}</strong> shortlisted you for their ${role(jobTitle)}.`) +
+      note("Your dashboard shows the latest status of the application. If you've already started the role, congratulations."),
+    cta: applications(),
+    footer: standardFooter(SEEKER_FOOTER),
+  })
+
+// ponytail: the pre-Wave-7 names, kept because tests/email-template-safety.test.ts imports
+// them. The seeker-name argument is ignored: no real name exists (W7-followup-02).
+export const employerDay7Body = (farm: string | null, _seeker: string, title: string | null, jobId: string) =>
+  employerDay7(farm, title, jobId).html
+export const employerDay14Body = (farm: string | null, _seeker: string, title: string | null, jobId: string) =>
+  employerDay14(farm, title, jobId).html
+export const seekerDay7Body = (farm: string | null, title: string | null) => seekerDay7(farm, title).html
+export const seekerDay14Body = (farm: string | null, title: string | null) => seekerDay14(farm, title).html
+export const emailWrapper = (body: string) =>
+  emailShell({ preheader: '', heading: 'TopFarms', body, footer: standardFooter(SEEKER_FOOTER) })

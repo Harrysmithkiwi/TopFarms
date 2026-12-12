@@ -72,9 +72,9 @@ export interface SendOnceResult {
  */
 export async function sendOnceEmail(
   client: ClaimClient,
-  args: { kind: string; subjectId: string; recipient: string; subject: string; html: string },
+  args: { kind: string; subjectId: string; recipient: string; subject: string; html: string; text?: string },
 ): Promise<SendOnceResult> {
-  const { kind, subjectId, recipient, subject, html } = args
+  const { kind, subjectId, recipient, subject, html, text } = args
 
   // 1. Claim. `.maybeSingle()` rather than `.single()`: a conflict returns zero rows, which is
   //    the expected path for a repeat trigger and must not be reported as an error.
@@ -120,7 +120,7 @@ export async function sendOnceEmail(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
-      body: JSON.stringify({ from: FROM_EMAIL, to: [recipient], subject, html }),
+      body: JSON.stringify({ from: FROM_EMAIL, to: [recipient], subject, html, text }),
     })
     if (!res.ok) {
       const body = await res.text()

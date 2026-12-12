@@ -39,7 +39,7 @@ const corsHeaders = {
 
 // The 10 human-email rules from docs/OUTREACH-EMAIL.md, as the system contract.
 const SYSTEM_PROMPT = [
-  'You are Harry, founder of TopFarms (a NZ-only farm-jobs site). Write ONE short',
+  'You are Harry, founder of TopFarms (a farm-jobs site). Write ONE short',
   'cold email to a farm that is already advertising a role elsewhere, inviting them',
   'to also list it free on TopFarms. Founder-to-farmer, warm and human — never marketing.',
   '',
@@ -52,8 +52,9 @@ const SYSTEM_PROMPT = [
   '6. No AI tells: kill "I hope this finds you well", "reach out", "leverage", "excited to",',
   '   "in today\'s fast-paced", and list-of-three sentences.',
   '7. Honest — free means free; invent no numbers or fake stats.',
-  '8. Frame the value as RELIEF: TopFarms scores applicants against what they actually need',
-  '   (shed type, experience, visa) instead of burying them in irrelevant CVs — "matched, not sorted".',
+  '8. Frame the value as RELIEF: TopFarms matches applicants to what they actually need',
+  '   (shed type, experience, visa) instead of burying them in irrelevant CVs. Say "matched";',
+  '   never say the site scores, ranks or sorts people.',
   '9. Sign off simply as "Harry". Never "The TopFarms Team".',
   `10. If it helps the CTA, the site is ${appUrl()} — but a bare mention is fine; no placeholders.`,
   '11. LEGAL — NON-NEGOTIABLE. This is a commercial electronic message under the NZ Unsolicited',
@@ -93,25 +94,35 @@ function leadFacts(l: LeadRow): string {
   return f.join('\n')
 }
 
-/** Offline-of-Claude degrade: a mail-merge from the template (still usable). */
+/** "a" or "an" by sound of the first letter; good enough for role names (W7-lead-draft-03). */
+const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a')
+
+/** Offline-of-Claude degrade: a mail-merge from the template (still usable). Every
+ *  field may be null, so each sentence is worded for its own absence rather than
+ *  splicing "your farm" / "your area" into it (W7-lead-draft-03). */
 function templateDraft(l: LeadRow): { subject: string; body: string } {
-  const role = l.role_or_category ?? 'role'
+  const role = l.role_or_category
   const name = l.contact?.name?.split(/\s+/)[0] ?? 'there'
-  const farm = l.display_name ?? 'your farm'
-  const region = l.region ?? 'your area'
+  const where = [l.display_name ? `at ${l.display_name}` : '', l.region ? `down in ${l.region}` : '']
+    .filter(Boolean)
+    .join(' ')
+  const opener = role
+    ? `Saw you're after ${article(role)} ${role}${where ? ` ${where}` : ''}.`
+    : `Saw you're advertising a farm role${where ? ` ${where}` : ''}.`
+  const audience = l.region ? `people looking for farm work in ${l.region}` : 'people looking for farm work'
   return {
-    subject: `your ${role.toLowerCase()} ad`,
+    subject: role ? `your ${role.toLowerCase()} ad` : 'your farm job ad',
     body: [
       `Hi ${name},`,
       '',
-      `Saw you're after a ${role} at ${farm} down in ${region}.`,
+      opener,
       '',
-      "I've just built TopFarms — a NZ-only site for farm jobs. It's free to list, and rather than " +
-        'burying you in irrelevant CVs it scores applicants against what you actually need: shed type, ' +
+      "I've just built TopFarms, a site for farm jobs. It's free to list, and rather than " +
+        'burying you in irrelevant CVs it matches applicants to what you actually need: shed type, ' +
         'experience, visa status, the lot.',
       '',
-      `You're already advertising the role — want me to put it up on TopFarms too? Five minutes of my ` +
-        `time, nothing from you, and it gets in front of people specifically hunting for ${region} farm work.`,
+      `You're already advertising the role. Want me to put it up on TopFarms too? Five minutes of my ` +
+        `time, nothing from you, and it gets in front of ${audience}.`,
       '',
       'Worth a go?',
       '',

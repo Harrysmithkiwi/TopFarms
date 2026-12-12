@@ -1,11 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import {
-  emailWrapper,
-  employerDay7Body,
-  employerDay14Body,
-  seekerDay7Body,
-  seekerDay14Body,
+  employerDay7,
+  employerDay14,
+  seekerDay7,
+  seekerDay14,
+  type EmployerFollowup,
+  type SeekerFollowup,
 } from './templates.ts'
+import type { RenderedEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -22,7 +24,7 @@ const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? ''
 // Resend email helper
 // ---------------------------------------------------------------------------
 
-async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+async function sendEmail(to: string, { subject, html, text }: RenderedEmail): Promise<boolean> {
   if (!RESEND_API_KEY) {
     console.error('RESEND_API_KEY not set — skipping email to', to)
     return false
@@ -33,7 +35,7 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
       'Content-Type': 'application/json',
       Authorization: `Bearer ${RESEND_API_KEY}`,
     },
-    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
+    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html, text }),
   })
   if (!res.ok) {
     const error = await res.text()
@@ -97,10 +99,8 @@ Deno.serve(async (req) => {
           supabaseClient,
           row,
           day: 7,
-          getEmployerSubject: (seekerName) => `How's it going with ${seekerName}?`,
-          getSeekerSubject: (farmName) => `You were shortlisted by ${farmName}!`,
-          getEmployerBody: employerDay7Body,
-          getSeekerBody: seekerDay7Body,
+          employerEmail: employerDay7,
+          seekerEmail: seekerDay7,
         })
         if (emailSent) {
           // Mark sent and clear due flag
@@ -136,10 +136,8 @@ Deno.serve(async (req) => {
           supabaseClient,
           row,
           day: 14,
-          getEmployerSubject: (_seekerName) => `Just checking in — have you filled this role?`,
-          getSeekerSubject: (farmName) => `Any updates on ${farmName}?`,
-          getEmployerBody: employerDay14Body,
-          getSeekerBody: seekerDay14Body,
+          employerEmail: employerDay14,
+          seekerEmail: seekerDay14,
         })
         if (emailSent) {
           // Mark sent and clear due flag
@@ -186,19 +184,15 @@ interface ProcessFollowupArgs {
   supabaseClient: any
   row: FollowupRow
   day: 7 | 14
-  getEmployerSubject: (seekerName: string) => string
-  getSeekerSubject: (farmName: string) => string
-  getEmployerBody: (farmName: string, seekerName: string, jobTitle: string, jobId: string) => string
-  getSeekerBody: (farmName: string, jobTitle: string) => string
+  employerEmail: EmployerFollowup
+  seekerEmail: SeekerFollowup
 }
 
 async function processFollowup({
   supabaseClient,
   row,
-  getEmployerSubject,
-  getSeekerSubject,
-  getEmployerBody,
-  getSeekerBody,
+  employerEmail: renderEmployer,
+  seekerEmail: renderSeeker,
 }: ProcessFollowupArgs): Promise<{ emailSent: boolean }> {
   // Fetch job details
   const { data: job } = await supabaseClient
@@ -238,19 +232,15 @@ async function processFollowup({
     .maybeSingle()
   const seekerEmail = seekerContact?.email
 
-  const seekerName = seeker.region ? `Seeker from ${seeker.region}` : 'Your shortlisted candidate'
-  const farmName = employer.farm_name ?? 'Your farm'
-  const jobTitle = job.title ?? 'your position'
+  // Nulls stay null: the templates word their own fallbacks (W7-followup-02/03).
+  const farmName: string | null = employer.farm_name ?? null
+  const jobTitle: string | null = job.title ?? null
 
   let atLeastOneSent = false
 
   // Send employer email
   if (employerEmail) {
-    const sent = await sendEmail(
-      employerEmail,
-      getEmployerSubject(seekerName),
-      emailWrapper(getEmployerBody(farmName, seekerName, jobTitle, row.job_id)),
-    )
+    const sent = await sendEmail(employerEmail, renderEmployer(farmName, jobTitle, row.job_id))
     if (sent) atLeastOneSent = true
   } else {
     console.warn(
@@ -260,11 +250,7 @@ async function processFollowup({
 
   // Send seeker email
   if (seekerEmail) {
-    const sent = await sendEmail(
-      seekerEmail,
-      getSeekerSubject(farmName),
-      emailWrapper(getSeekerBody(farmName, jobTitle)),
-    )
+    const sent = await sendEmail(seekerEmail, renderSeeker(farmName, jobTitle))
     if (sent) atLeastOneSent = true
   } else {
     console.warn(`No seeker email found for placement_fee ${row.id} (seeker_id=${row.seeker_id})`)

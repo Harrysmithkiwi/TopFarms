@@ -6,24 +6,42 @@ import {
   toAuthErrorResponse,
 } from '../_shared/auth.ts'
 import { derivePlacementFeeFromJob, warnOnClientMismatch } from '../_shared/pricing.ts'
-import { escapeHtml } from '../_shared/email.ts'
+import { sendOnceEmail } from '../_shared/notify.ts'
+import { appUrl, esc, note, para, renderEmail, standardFooter, type RenderedEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'TopFarms <hello@topfarms.co.nz>'
-
-/** "harry.smith@x.nz" → "Harry S." — display label only, never an identifier. */
-function friendlyNameFromEmail(email: string | null): string {
+/** "harry.smith@x.nz" → "Harry S." — display label only, never an identifier.
+ *  null when no name can be read, so the caller words the line without one rather than
+ *  splicing "your new hire" into a sentence (W7-hired-05). */
+function friendlyNameFromEmail(email: string | null): string | null {
   const local = (email ?? '').split('@')[0]
   const parts = local.split(/[._\-+]/).filter(Boolean)
-  if (!parts.length || !/^[a-zA-Z]/.test(parts[0])) return 'your new hire'
+  if (!parts.length || !/^[a-zA-Z]/.test(parts[0])) return null
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
   const first = cap(parts[0])
   const initial = parts[1] && /^[a-zA-Z]/.test(parts[1]) ? ` ${parts[1][0].toUpperCase()}.` : ''
   return `${first}${initial}`
+}
+
+/** Seeker hire email. Nulls get their own wording (W7-hired-04); no team sign-off,
+ *  which no other email has (W7-hired-06); the shared shell replaces the bare <div>
+ *  fragment (W7-hired-01). */
+function hiredEmail(farmName: string | null, jobTitle: string | null): RenderedEmail {
+  const who = farmName ? `<strong>${esc(farmName)}</strong>` : 'The farm'
+  const what = jobTitle ? `the <strong>${esc(jobTitle)}</strong> role` : 'the role'
+  return renderEmail(jobTitle ? `You've been hired for ${jobTitle}` : "You've been hired", {
+    preheader: `${farmName ?? 'The farm'} has confirmed your hire.`,
+    heading: 'Your hire is confirmed',
+    body:
+      para(`${who} has confirmed your hire for ${what}.`) +
+      note('The details are in your dashboard. All the best in the new role.'),
+    cta: { href: `${appUrl()}/dashboard/seeker`, label: 'View my dashboard' },
+    footer: standardFooter('You received this because a farm confirmed your hire on TopFarms.'),
+  })
 }
 
 Deno.serve(async (req) => {
@@ -213,9 +231,10 @@ Deno.serve(async (req) => {
       ? Math.max(1, Math.round((Date.now() - new Date(jobCreatedAt).getTime()) / 86_400_000))
       : null
 
+    // The count is every application, not every match, so it says applicants (W7-hired-05).
     const invoiceDescription =
-      `TopFarms placement fee — you hired ${seeker_display} for ${job_title ?? 'a position'} (${fee_tier})` +
-      (applicantCount ? ` · ${applicantCount} matched candidate${applicantCount === 1 ? '' : 's'}` : '') +
+      `TopFarms placement fee — ${seeker_display ? `you hired ${seeker_display} for ` : ''}${job_title ?? 'a role'} (${fee_tier})` +
+      (applicantCount ? ` · ${applicantCount} applicant${applicantCount === 1 ? '' : 's'}` : '') +
       (daysToHire ? ` · ${daysToHire} day${daysToHire === 1 ? '' : 's'} from post to hire` : '') +
       (discountPct > 0 ? ` · ${discountPct}% discount applied` : '')
 
@@ -370,51 +389,21 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Send seeker congratulations email via Resend (fire-and-forget)
+    // Seeker hire email. Best-effort: a failed send must not fail the hire, but it is
+    // now checked and recorded rather than logged as sent regardless (W7-hired-02), and
+    // the notification_sends claim stops a retried confirmation emailing twice.
     if (seeker_email) {
-      const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-      if (RESEND_API_KEY) {
-        try {
-          const siteUrl = Deno.env.get('PUBLIC_SITE_URL') || 'https://topfarms.co.nz'
-          await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${RESEND_API_KEY}`,
-            },
-            body: JSON.stringify({
-              from: FROM_EMAIL,
-              to: [seeker_email],
-              subject: `Congratulations! You've been hired for ${job_title ?? 'a position'}`,
-              html: `
-                <div style="font-family: DM Sans, -apple-system, Helvetica Neue, sans-serif; background-color: #F7F2E8; padding: 32px;">
-                  <div style="max-width: 560px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; padding: 32px;">
-                    <p style="font-size: 16px; color: #2D5016; font-weight: 600; margin: 0 0 8px;">TopFarms</p>
-                    <h2 style="font-size: 20px; color: #1A1208; margin: 0 0 16px;">Great news!</h2>
-                    <p style="font-size: 14px; color: #1A1208; line-height: 1.5; margin: 0 0 16px;">
-                      <strong>${escapeHtml(farm_name ?? 'The employer')}</strong> has confirmed your hire for the <strong>${escapeHtml(job_title ?? 'position')}</strong> role.
-                    </p>
-                    <p style="font-size: 14px; color: #6B5D4A; line-height: 1.5; margin: 0 0 24px;">
-                      You can view the details in your dashboard.
-                    </p>
-                    <a href="${siteUrl}/dashboard/seeker"
-                       style="display: inline-block; background: #2D5016; color: #ffffff; border-radius: 8px; padding: 16px 24px; text-decoration: none; font-weight: 600; font-size: 14px;">
-                      View Your Dashboard
-                    </a>
-                    <p style="font-size: 13px; color: #9E8E78; margin: 24px 0 0;">Best of luck in your new role!</p>
-                    <p style="font-size: 13px; color: #9E8E78; margin: 4px 0 0;">— The TopFarms Team</p>
-                  </div>
-                </div>
-              `,
-            }),
-          })
-          console.log('Seeker hire notification sent to:', seeker_email)
-        } catch (emailErr) {
-          // Fire-and-forget — log error but do not fail the hire confirmation
-          console.error('Failed to send seeker hire notification email:', emailErr)
-        }
-      } else {
-        console.log('RESEND_API_KEY not configured — skipping seeker hire notification')
+      const email = hiredEmail(farm_name, job_title ?? null)
+      try {
+        const result = await sendOnceEmail(supabaseClient, {
+          kind: 'hire_confirmed',
+          subjectId: application_id,
+          recipient: seeker_email,
+          ...email,
+        })
+        console.log(`Seeker hire notification: outcome=${result.outcome}`)
+      } catch (emailErr) {
+        console.error('Failed to send seeker hire notification email:', emailErr)
       }
     }
 

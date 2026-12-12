@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendOnceEmail } from '../_shared/notify.ts'
-import { emailWrapper, jobFilledEmailBody } from './template.ts'
+import { jobFilledEmail } from './template.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       .select('title')
       .eq('id', filledJobId)
       .single()
-    const jobTitle = job?.title ?? 'a position'
+    const jobTitle: string | null = job?.title ?? null
 
     // Fetch farm name
     const { data: employer } = await supabaseClient
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
       .select('farm_name')
       .eq('id', employerId)
       .single()
-    const farmName = employer?.farm_name ?? 'The employer'
+    const farmName: string | null = employer?.farm_name ?? null
 
     // Fetch unresolved applicants (MUST match domain.ts ACTIVE_STATUSES)
     const NOTIFY_STATUSES = ['applied', 'review', 'interview', 'shortlisted', 'offered']
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
         continue
       }
 
-      const subject = `Update on your application — ${jobTitle} at ${farmName}`
+      const email = jobFilledEmail(jobTitle, farmName)
 
       // Keyed on (job, applicant): a second applicant on the same job is a different email, and
       // the same applicant on the same job never is — however many times the status flips.
@@ -142,8 +142,9 @@ Deno.serve(async (req) => {
         kind: 'job_filled',
         subjectId: filledJobId,
         recipient: seekerEmail,
-        subject,
-        html: emailWrapper(jobFilledEmailBody(jobTitle, farmName)),
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
       })
       if (result.outcome === 'sent') sent++
       // A duplicate is a SUCCESS — the applicant already heard from us. Counting it as a
