@@ -72,7 +72,7 @@ describe('SeekerStep3Qualifications — document upload (SONB-02 / BFIX-03)', ()
     const payload = onComplete.mock.calls[0][0]
     expect(payload).toEqual(
       expect.objectContaining({
-        dairynz_level: undefined,
+        dairynz_level: null, // Wave 3: cleared, not omitted, so no stale level survives
         licence_types: [],
         certifications: [],
       }),

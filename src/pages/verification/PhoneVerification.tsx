@@ -137,7 +137,6 @@ export function PhoneVerification({ onSuccess }: PhoneVerificationProps) {
           onChange={(e) => setPhone(e.target.value)}
           required
           disabled={loading}
-          className="text-[13px]"
         />
         {error && <p className="font-body text-danger text-[12px]">{error}</p>}
         <Button type="submit" size="sm" disabled={loading || !phone.trim()}>
@@ -165,7 +164,7 @@ export function PhoneVerification({ onSuccess }: PhoneVerificationProps) {
         onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
         required
         disabled={loading}
-        className="text-[13px] tracking-widest"
+        className="tracking-widest"
       />
       {error && <p className="font-body text-danger text-[12px]">{error}</p>}
       <div className="flex items-center gap-3">

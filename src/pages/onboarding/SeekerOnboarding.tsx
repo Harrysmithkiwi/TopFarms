@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { StepIndicator } from '@/components/ui/StepIndicator'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
-import { useWizard } from '@/hooks/useWizard'
+import { useSeekerContact } from '@/hooks/useSeekerContact'
+import { isSessionExpiredError, useWizard } from '@/hooks/useWizard'
+import { usePageMeta } from '@/lib/usePageMeta'
 import { SeekerStep1FarmType } from './steps/SeekerStep1FarmType'
 import { SeekerStep2Experience } from './steps/SeekerStep2Experience'
 import { SeekerStep3Qualifications } from './steps/SeekerStep3Qualifications'
@@ -17,27 +19,54 @@ import { SeekerStep7Complete } from './steps/SeekerStep7Complete'
 import type { SeekerProfileData } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Pending } from '@/components/ui/Pending'
+import { Shimmer } from '@/components/ui/Skeleton'
 
 const STEP_LABELS = [
-  'Farm Type',
+  'About you',
   'Experience',
   'Qualifications',
   'Skills',
-  'Life Situation',
+  'Life situation',
   'Visa',
   'Complete',
 ]
 
 const TOTAL_STEPS = 7
 
+/** First load: the wizard's own shape (title, steps, card), announced once. */
+function WizardSkeleton({ label }: { label: string }) {
+  return (
+    <div className="mx-auto max-w-2xl space-y-8">
+      <span role="status" aria-live="polite" className="sr-only">
+        {label}
+      </span>
+      <div aria-hidden="true" className="space-y-8">
+        <Shimmer className="rounded-8 h-8 w-2/3" />
+        <Shimmer className="h-8 w-full rounded-full" />
+        <div className="bg-surface border-border rounded-16 space-y-4 border p-6 shadow-sm">
+          <Shimmer className="rounded-8 h-6 w-1/2" />
+          <Shimmer className="rounded-12 h-12 w-full" />
+          <Shimmer className="rounded-12 h-12 w-full" />
+          <Shimmer className="rounded-12 h-12 w-3/4" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function SeekerOnboarding() {
   const { session } = useAuth()
   const navigate = useNavigate()
+  const { firstName } = useSeekerContact()
   const [profileData, setProfileData] = useState<Partial<SeekerProfileData>>({})
   const [loading, setLoading] = useState(true)
   const [profileError, setProfileError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const [saving, setSaving] = useState(false)
+  // A ref, not state: two clicks in one frame both see `saving === false`, and each ran an
+  // upsert and a nextStep(), landing the seeker two steps ahead (W3-seeker-onboarding-04).
+  const inFlight = useRef(false)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const [seekerProfileId, setSeekerProfileId] = useState<string | null>(null)
 
   // BUG-03 2026-05-04: guard against double-firing the completion marker when
@@ -148,7 +177,12 @@ export function SeekerOnboarding() {
   }, [wizard.currentStep, session?.user?.id, seekerProfileId])
 
   async function handleStepComplete(stepData: Partial<SeekerProfileData>, stepIndex: number) {
-    if (!session?.user) return
+    if (inFlight.current) return
+    if (!session?.user) {
+      setSessionExpired(true)
+      return
+    }
+    inFlight.current = true
 
     const updatedData = { ...profileData, ...stepData }
     setProfileData(updatedData)
@@ -171,7 +205,12 @@ export function SeekerOnboarding() {
       .single()
 
     setSaving(false)
+    inFlight.current = false
 
+    if (isSessionExpiredError(error)) {
+      setSessionExpired(true)
+      return
+    }
     if (error) {
       toast.error('Failed to save progress. Please try again.')
       reportError('seeker onboarding: upsert', error)
@@ -187,6 +226,11 @@ export function SeekerOnboarding() {
       wizard.nextStep()
     }
   }
+
+  const currentStep = wizard.currentStep
+  const title =
+    currentStep === TOTAL_STEPS - 1 ? 'Your profile is ready' : 'Set up your job seeker profile'
+  usePageMeta(`${title} | TopFarms`)
 
   if (profileError) {
     return (
@@ -205,23 +249,21 @@ export function SeekerOnboarding() {
   if (loading) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your profile" className="min-h-[400px]" />
+        <WizardSkeleton label="Loading your profile" />
       </DashboardLayout>
     )
   }
 
-  const currentStep = wizard.currentStep
-
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-2xl space-y-8">
-        {/* Header */}
-        <div>
-          <h1
-            className="font-display text-[20px] leading-7 font-medium text-brand-900"
-          >
-            Set up your job seeker profile
+        {/* Header. The save indicator sits beside the title, not above the step, so it
+            appearing never pushes the form down (W3-seeker-onboarding-02). */}
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-display text-brand-900 text-[28px] leading-[31px] font-black tracking-[-0.03em]">
+            {title}
           </h1>
+          <Pending variant="inline" active={saving} label="Saving…" showLabel />
         </div>
 
         {/* Step indicator */}
@@ -235,12 +277,12 @@ export function SeekerOnboarding() {
           to another five screens just loses them. Their progress is already saved: each
           step upserts on completion.
         */}
-        {currentStep > 0 && (
+        {currentStep > 0 && currentStep < TOTAL_STEPS - 1 && (
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => navigate('/dashboard/seeker')}
-              className="text-text-muted hover:text-text focus-visible:outline-brand min-h-[44px] cursor-pointer text-[13px] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-text-muted hover:text-text focus-visible:outline-brand text-label min-h-[44px] cursor-pointer underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Save and finish later
             </button>
@@ -249,13 +291,20 @@ export function SeekerOnboarding() {
 
         {/* Step content */}
         <div className="bg-surface border-border rounded-16 border p-6 shadow-sm">
-          <Pending
-            variant="inline"
-            active={saving}
-            label="Saving"
-            showLabel
-            className={saving ? 'mb-4 flex' : 'flex'}
-          />
+          {sessionExpired && (
+            <div
+              role="alert"
+              className="bg-danger-bg text-danger-text-on-bg rounded-12 mb-6 px-4 py-3 text-sm"
+            >
+              Your session has expired, so this step was not saved. Your earlier steps are kept.{' '}
+              <Link
+                to="/login"
+                className="focus-visible:outline-brand font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Sign in again
+              </Link>
+            </div>
+          )}
 
           {currentStep === 0 && (
             <SeekerStep1FarmType
@@ -271,6 +320,7 @@ export function SeekerOnboarding() {
 
           {currentStep === 1 && (
             <SeekerStep2Experience
+              sectorPref={profileData.sector_pref}
               onComplete={(data) => handleStepComplete(data, 1)}
               onBack={() => wizard.prevStep()}
               defaultValues={{
@@ -283,6 +333,7 @@ export function SeekerOnboarding() {
 
           {currentStep === 2 && (
             <SeekerStep3Qualifications
+              sectorPref={profileData.sector_pref}
               onComplete={(data) => handleStepComplete(data, 2)}
               onBack={() => wizard.prevStep()}
               defaultValues={{
@@ -338,7 +389,10 @@ export function SeekerOnboarding() {
                 // actually stored and scored on. Show what is in the profile.
                 region: profileData.region,
                 visa_status: profileData.visa_status,
+                licence_types: profileData.licence_types,
+                certifications: profileData.certifications,
               }}
+              firstName={firstName.trim() || undefined}
               seekerProfileId={seekerProfileId ?? undefined}
             />
           )}

@@ -397,6 +397,7 @@ export function SeekerProfile() {
 
                   {section.key === 'experience' && (
                     <SeekerStep2Experience
+                      sectorPref={profile.sector_pref}
                       submitLabel="Save changes"
                       onComplete={handleSectionSave}
                       onBack={() => setEditing(null)}
@@ -410,6 +411,7 @@ export function SeekerProfile() {
 
                   {section.key === 'qualifications' && (
                     <SeekerStep3Qualifications
+                      sectorPref={profile.sector_pref}
                       submitLabel="Save changes"
                       onComplete={handleSectionSave}
                       onBack={() => setEditing(null)}

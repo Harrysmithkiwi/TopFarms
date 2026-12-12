@@ -24,15 +24,24 @@ interface SeekerStep2Props {
     shed_types_experienced?: ShedType[]
     herd_sizes_worked?: HerdSizeBucket[]
   }
+  /** The seeker's sectors from step 1. Shed types and herd sizes are dairy questions, so
+   *  they show only when this includes 'dairy'. Undefined (a caller that does not pass it)
+   *  keeps them visible rather than hiding them from a dairy seeker. */
+  sectorPref?: string[]
   /** Overrides the submit label. The profile editor reuses this form to edit one
    *  section, where "Continue" would imply a next step that does not exist. */
   submitLabel?: string
 }
 
 export function SeekerStep2Experience({
-  onComplete, onBack, defaultValues,
+  onComplete,
+  onBack,
+  defaultValues,
+  sectorPref,
   submitLabel = 'Continue',
 }: SeekerStep2Props) {
+  const isDairy = !sectorPref || sectorPref.includes('dairy')
+
   const {
     register,
     handleSubmit,
@@ -48,19 +57,19 @@ export function SeekerStep2Experience({
   })
 
   function onSubmit(data: FormData) {
+    // Hidden dairy questions are cleared, not left out: the shell upserts the merged profile, so
+    // an omitted key would keep a stale answer from when the seeker last chose dairy.
     onComplete({
       years_experience: data.years_experience,
-      shed_types_experienced: (data.shed_types_experienced ?? []) as ShedType[],
-      herd_sizes_worked: (data.herd_sizes_worked ?? []) as HerdSizeBucket[],
+      shed_types_experienced: (isDairy ? (data.shed_types_experienced ?? []) : []) as ShedType[],
+      herd_sizes_worked: (isDairy ? (data.herd_sizes_worked ?? []) : []) as HerdSizeBucket[],
     })
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-text">
-          Your experience
-        </h2>
+        <h2 className="text-text text-lg font-bold">Your experience</h2>
       </div>
 
       {/* Years of experience */}
@@ -70,81 +79,84 @@ export function SeekerStep2Experience({
           label="Years of farm experience"
           min={0}
           max={50}
-          placeholder="0"
           error={errors.years_experience?.message}
           {...register('years_experience')}
         />
       </div>
 
-      {/* Shed types */}
-      <div>
-        <p className="font-body text-text mb-3 text-label font-medium">
-          Shed types you've worked with
-        </p>
-        <div className="space-y-2.5">
-          <Controller
-            control={control}
-            name="shed_types_experienced"
-            render={({ field }) => (
-              <>
-                {SHED_TYPES.map((shed) => {
-                  const isChecked = (field.value ?? []).includes(shed.value)
-                  return (
-                    <Checkbox
-                      key={shed.value}
-                      label={shed.label}
-                      checked={isChecked}
-                      onCheckedChange={(checked) => {
-                        const current = field.value ?? []
-                        if (checked) {
-                          field.onChange([...current, shed.value])
-                        } else {
-                          field.onChange(current.filter((v) => v !== shed.value))
-                        }
-                      }}
-                    />
-                  )
-                })}
-              </>
-            )}
-          />
-        </div>
-      </div>
+      {isDairy && (
+        <>
+          {/* Shed types */}
+          <fieldset>
+            <legend className="font-body text-text text-label mb-3 font-medium">
+              Shed types you've worked with
+            </legend>
+            <div className="space-y-2.5">
+              <Controller
+                control={control}
+                name="shed_types_experienced"
+                render={({ field }) => (
+                  <>
+                    {SHED_TYPES.map((shed) => {
+                      const isChecked = (field.value ?? []).includes(shed.value)
+                      return (
+                        <Checkbox
+                          key={shed.value}
+                          label={shed.label}
+                          checked={isChecked}
+                          onCheckedChange={(checked) => {
+                            const current = field.value ?? []
+                            if (checked) {
+                              field.onChange([...current, shed.value])
+                            } else {
+                              field.onChange(current.filter((v) => v !== shed.value))
+                            }
+                          }}
+                        />
+                      )
+                    })}
+                  </>
+                )}
+              />
+            </div>
+          </fieldset>
 
-      {/* Herd sizes */}
-      <div>
-        <p className="font-body text-text mb-3 text-label font-medium">
-          Herd sizes you've worked with
-        </p>
-        <div className="space-y-2.5">
-          <Controller
-            control={control}
-            name="herd_sizes_worked"
-            render={({ field }) => (
-              <>
-                {HERD_SIZE_BUCKETS.map((bucket) => {
-                  const isChecked = (field.value ?? []).includes(bucket.value)
-                  return (
-                    <Checkbox
-                      key={bucket.value}
-                      label={bucket.label}
-                      checked={isChecked}
-                      onCheckedChange={(checked) => {
-                        const current = field.value ?? []
-                        if (checked) {
-                          field.onChange([...current, bucket.value])
-                        } else {
-                          field.onChange(current.filter((v) => v !== bucket.value))
-                        }
-                      }}
-                    />
-                  )
-                })}
-              </>
-            )}
-          />
-        </div>
-      </div>
+          {/* Herd sizes */}
+          <fieldset>
+            <legend className="font-body text-text text-label mb-3 font-medium">
+              Herd sizes you've worked with
+            </legend>
+            <div className="space-y-2.5">
+              <Controller
+                control={control}
+                name="herd_sizes_worked"
+                render={({ field }) => (
+                  <>
+                    {HERD_SIZE_BUCKETS.map((bucket) => {
+                      const isChecked = (field.value ?? []).includes(bucket.value)
+                      return (
+                        <Checkbox
+                          key={bucket.value}
+                          label={bucket.label}
+                          checked={isChecked}
+                          onCheckedChange={(checked) => {
+                            const current = field.value ?? []
+                            if (checked) {
+                              field.onChange([...current, bucket.value])
+                            } else {
+                              field.onChange(current.filter((v) => v !== bucket.value))
+                            }
+                          }}
+                        />
+                      )
+                    })}
+                  </>
+                )}
+              />
+            </div>
+          </fieldset>
+        </>
+      )}
 
       <div className="flex justify-between pt-2">
         {onBack && (

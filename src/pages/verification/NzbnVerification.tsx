@@ -137,7 +137,7 @@ export function NzbnVerification({ existingVerification, onSuccess }: NzbnVerifi
             onChange={(e) => setNzbn(e.target.value.replace(/\D/g, ''))}
             required
             disabled={loading}
-            className="font-mono text-[13px]"
+            className="font-mono"
           />
           <p className="font-body text-text-subtle text-[11px]">
             13-digit NZBN found on your Companies Register entry
@@ -170,7 +170,7 @@ export function NzbnVerification({ existingVerification, onSuccess }: NzbnVerifi
         onChange={(e) => setNzbn(e.target.value.replace(/\D/g, ''))}
         required
         disabled={loading}
-        className="font-mono text-[13px]"
+        className="font-mono"
       />
       <p className="font-body text-text-subtle text-[11px]">
         13-digit NZBN found on your Companies Register entry

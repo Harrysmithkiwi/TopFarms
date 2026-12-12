@@ -115,7 +115,7 @@ describe('Step2FarmDetails (employer onboarding) — farm-type gating', () => {
 
     await user.click(screen.getByRole('button', { name: /continue/i }))
 
-    expect(await screen.findByText('Select shed type')).toBeInTheDocument()
+    expect(await screen.findByText('Choose a shed type')).toBeInTheDocument()
     expect(onComplete).not.toHaveBeenCalled()
   })
 })

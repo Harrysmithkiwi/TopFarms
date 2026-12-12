@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { UploadCloud, FileText, X, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Select } from '@/components/ui/Select'
+import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,10 @@ interface DocumentUploaderProps {
   className?: string
 }
 
+// 44px target around a 14px icon, with a focus ring that paints.
+const ICON_BUTTON =
+  'text-text-subtle hover:text-text inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-8 transition-colors duration-150 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+
 const TYPE_OPTIONS = (Object.keys(DOCUMENT_TYPE_LABELS) as DocumentType[]).map((value) => ({
   value,
   label: DOCUMENT_TYPE_LABELS[value],
@@ -67,6 +72,10 @@ export function DocumentUploader({
   className,
 }: DocumentUploaderProps) {
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([])
+  // Why the last drop was refused. Shown under the dropzone in a role=alert and tied to the
+  // file input, so it is announced and belongs to the control (W3-seeker-step3-03).
+  const [rejectError, setRejectError] = useState<string | null>(null)
+  const errorId = useId()
 
   const activeRowCount = stagedFiles.filter((f) => f.status !== 'done').length
   const isAtMax = activeRowCount >= maxFiles
@@ -83,6 +92,7 @@ export function DocumentUploader({
     maxFiles,
     disabled: isAtMax || anyUploading,
     onDrop: (acceptedFiles) => {
+      if (acceptedFiles.length) setRejectError(null)
       const slotsAvailable = maxFiles - activeRowCount
       const filesToStage = acceptedFiles.slice(0, slotsAvailable)
       setStagedFiles((prev) => [
@@ -97,14 +107,19 @@ export function DocumentUploader({
     },
     onDropRejected: (rejections) => {
       const firstError = rejections[0]?.errors[0]
-      if (firstError?.code === 'file-too-large') {
-        const maxMb = Math.round(maxSize / 1024 / 1024)
-        toast.error(`File is too large. Maximum size is ${maxMb}MB.`)
-      } else if (firstError?.code === 'file-invalid-type') {
-        toast.error('File type not accepted. Please check the allowed formats.')
-      } else {
-        toast.error(firstError?.message ?? 'File rejected.')
-      }
+      const name = rejections[0]?.file.name
+      const maxMb = Math.round(maxSize / 1024 / 1024)
+      // react-dropzone's own messages are developer text ("File type must be …"), so every
+      // case gets a sentence written for the seeker.
+      setRejectError(
+        firstError?.code === 'file-too-large'
+          ? `${name} is too large. The limit is ${maxMb}MB per file.`
+          : firstError?.code === 'file-invalid-type'
+            ? `${name} is not a file type we accept. Use PDF, Word, JPG or PNG.`
+            : firstError?.code === 'too-many-files'
+              ? `That is more than ${maxFiles} files. Choose up to ${maxFiles}.`
+              : `We could not add ${name ?? 'that file'}. Try another file.`,
+      )
     },
   })
 
@@ -131,12 +146,13 @@ export function DocumentUploader({
       .upload(storagePath, row.file, { upsert: false })
 
     if (uploadError) {
+      // Raw storage errors stay in the console; the seeker gets a sentence and a retry.
+      console.warn('DocumentUploader: storage upload failed', uploadError)
       setStagedFiles((prev) =>
         prev.map((r) =>
-          r.id === rowId ? { ...r, status: 'error', error: uploadError.message } : r,
+          r.id === rowId ? { ...r, status: 'error', error: 'Upload failed. Try again.' } : r,
         ),
       )
-      toast.error(`Upload failed for ${row.file.name}: ${uploadError.message}`)
       return
     }
 
@@ -158,12 +174,14 @@ export function DocumentUploader({
       } catch (cleanupErr) {
         console.warn('DocumentUploader: orphan storage cleanup failed', cleanupErr)
       }
+      console.warn('DocumentUploader: seeker_documents insert failed', insertError)
       setStagedFiles((prev) =>
         prev.map((r) =>
-          r.id === rowId ? { ...r, status: 'error', error: insertError.message } : r,
+          r.id === rowId
+            ? { ...r, status: 'error', error: 'We could not save this document. Try again.' }
+            : r,
         ),
       )
-      toast.error(`Saved ${row.file.name} to storage but row insert failed: ${insertError.message}`)
       return
     }
 
@@ -196,10 +214,10 @@ export function DocumentUploader({
         <div
           {...getRootProps()}
           className={cn(
-            'cursor-pointer rounded-12 border-2 border-dashed p-6 text-center transition-all duration-200',
+            'rounded-12 cursor-pointer border-2 border-dashed p-6 text-center transition-colors duration-200',
             'flex min-h-[120px] flex-col items-center justify-center gap-3',
             isDragActive
-              ? 'border-brand-hover bg-[rgba(74,124,47,0.06)]'
+              ? 'border-brand bg-brand-50'
               : 'border-border bg-surface-2 hover:border-border-strong',
             anyUploading && 'pointer-events-none opacity-60',
           )}
@@ -207,7 +225,12 @@ export function DocumentUploader({
           {/* react-dropzone's input is visually hidden (clip-path) but stays in the a11y
               tree, so it announced as an unlabelled file input. axe: label, CRITICAL.
               Found by the pre-launch UAT design pass, 2026-08-25. */}
-          <input {...getInputProps()} aria-label="Upload documents" />
+          <input
+            {...getInputProps()}
+            aria-label="Upload documents"
+            aria-invalid={rejectError ? true : undefined}
+            aria-describedby={rejectError ? errorId : undefined}
+          />
           <UploadCloud
             className={cn('h-8 w-8', isDragActive ? 'text-brand-hover' : 'text-text-muted')}
           />
@@ -217,12 +240,18 @@ export function DocumentUploader({
               isDragActive ? 'text-brand-hover' : 'text-text-muted',
             )}
           >
-            {isDragActive ? 'Drop files here...' : 'Drag and drop, or click to select'}
+            {isDragActive ? 'Drop files here…' : 'Drag and drop, or click to select'}
           </p>
           <p className="font-body text-text-subtle text-[11px]">
             Max {Math.round(maxSize / 1024 / 1024)}MB per file · up to {maxFiles} files
           </p>
         </div>
+      )}
+
+      {rejectError && (
+        <p id={errorId} role="alert" className="font-body text-danger mt-2 text-[13px]">
+          {rejectError}
+        </p>
       )}
 
       {stagedFiles.length > 0 && (
@@ -231,7 +260,7 @@ export function DocumentUploader({
             <li
               key={row.id}
               className={cn(
-                'bg-surface flex items-center gap-3 rounded-8 border p-2',
+                'bg-surface rounded-8 flex flex-wrap items-center gap-x-3 gap-y-1 border p-2',
                 row.status === 'error' ? 'border-danger' : 'border-border',
               )}
             >
@@ -242,14 +271,8 @@ export function DocumentUploader({
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-body text-text truncate text-[13px]">{row.file.name}</p>
-                <p
-                  className={cn(
-                    'font-body text-[11px]',
-                    row.status === 'error' ? 'text-danger' : 'text-text-subtle',
-                  )}
-                >
+                <p className="font-body text-text-subtle text-[11px]">
                   {Math.round(row.file.size / 1024)} KB
-                  {row.error && ` · ${row.error}`}
                 </p>
               </div>
               <div className="w-[160px] flex-shrink-0">
@@ -265,8 +288,9 @@ export function DocumentUploader({
                 <button
                   type="button"
                   onClick={() => uploadRow(row.id)}
-                  className="text-text-subtle hover:text-text p-1"
+                  className={ICON_BUTTON}
                   aria-label={`Retry upload of ${row.file.name}`}
+                  aria-describedby={row.error ? `${errorId}-${row.id}` : undefined}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -275,11 +299,22 @@ export function DocumentUploader({
                 <button
                   type="button"
                   onClick={() => removeRow(row.id)}
-                  className="text-text-subtle hover:text-text p-1"
+                  className={ICON_BUTTON}
                   aria-label={`Remove ${row.file.name}`}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+              )}
+              {/* Its own line: at 390 the select and two 44px buttons leave the name
+                  column almost no width. */}
+              {row.status === 'error' && row.error && (
+                <p
+                  id={`${errorId}-${row.id}`}
+                  role="alert"
+                  className="font-body text-danger basis-full text-[12px]"
+                >
+                  {row.file.name}: {row.error}
+                </p>
               )}
             </li>
           ))}
@@ -291,19 +326,16 @@ export function DocumentUploader({
           <p className="font-body text-text-subtle text-[12px]">
             Identity documents are kept private — employers will never see them.
           </p>
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={uploadAllPending}
             disabled={uploadDisabled}
-            className={cn(
-              'font-body flex-shrink-0 rounded-8 px-4 py-2 text-[13px] font-medium',
-              'bg-brand-hover text-white',
-              'hover:bg-brand-hover/90 transition-colors',
-              'disabled:hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50',
-            )}
+            pending={anyUploading}
+            className="flex-shrink-0"
           >
-            {anyUploading ? 'Uploading...' : 'Upload'}
-          </button>
+            Upload
+          </Button>
         </div>
       )}
     </div>

@@ -59,3 +59,13 @@ export function useWizard({ totalSteps }: UseWizardOptions): UseWizardReturn {
     progress,
   }
 }
+
+/**
+ * An expired or invalid session on a save. PostgREST answers a stale JWT with 401 and a
+ * PGRST30x code ("JWT expired"); the shells show "Sign in again" for it instead of the
+ * generic "Failed to save" toast, which would have the user retry a save that cannot work.
+ */
+export function isSessionExpiredError(error: { code?: string; message?: string } | null) {
+  if (!error) return false
+  return /^PGRST30[0-3]$/.test(error.code ?? '') || /jwt/i.test(error.message ?? '')
+}

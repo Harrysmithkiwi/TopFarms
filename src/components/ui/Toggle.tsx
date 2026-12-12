@@ -8,6 +8,8 @@ interface ToggleBase {
   disabled?: boolean
   className?: string
   id?: string
+  /** Helper line under the label, linked to the switch with aria-describedby. */
+  description?: string
 }
 
 /**
@@ -30,14 +32,17 @@ export function Toggle({
   disabled,
   className,
   id,
+  description,
 }: ToggleProps) {
   const switchId = id || (label ? `toggle-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined)
+  const descId = description && switchId ? `${switchId}-desc` : undefined
 
   return (
-    <div className={cn('flex items-center gap-3', className)}>
+    <div className={cn('flex gap-3', description ? 'items-start' : 'items-center', className)}>
       <Switch.Root
         id={switchId}
         aria-label={ariaLabel}
+        aria-describedby={descId}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
@@ -62,13 +67,22 @@ export function Toggle({
           )}
         />
       </Switch.Root>
-      {label && (
-        <Label.Root
-          htmlFor={switchId}
-          className="font-body text-text cursor-pointer text-[13px] select-none"
-        >
-          {label}
-        </Label.Root>
+      {(label || description) && (
+        <div className="min-w-0">
+          {label && (
+            <Label.Root
+              htmlFor={switchId}
+              className="font-body text-text cursor-pointer text-sm select-none"
+            >
+              {label}
+            </Label.Root>
+          )}
+          {description && (
+            <p id={descId} className="text-text-muted font-body mt-0.5 text-[13px]">
+              {description}
+            </p>
+          )}
+        </div>
       )}
     </div>
   )

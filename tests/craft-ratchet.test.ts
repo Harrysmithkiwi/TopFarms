@@ -15,7 +15,7 @@ const SRC = resolve(__dirname, '..', 'src')
 // Wave 2 ticket 05 lowered it 32 -> 28. JobDetail held four, all of them on a hand-rolled
 // button; every one went through buttonClasses(), which names its properties.
 // P4-1 modal migration lowered it 28 -> 26 (MarkFilledModal's two option rows).
-const PIN_TRANSITION_ALL = 26
+const PIN_TRANSITION_ALL = 23
 
 function sites(): string[] {
   try {

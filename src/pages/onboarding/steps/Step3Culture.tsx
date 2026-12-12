@@ -14,7 +14,13 @@ const ABOUT_MAX = 400
 
 const schema = z.object({
   culture_description: z.string().max(CULTURE_MAX, `Maximum ${CULTURE_MAX} characters`).optional(),
-  team_size: optionalNumber(),
+  team_size: optionalNumber(
+    z.coerce
+      .number({ invalid_type_error: 'Enter a number' })
+      .int('Enter a whole number')
+      .min(1, 'Enter at least 1')
+      .max(1000, 'Enter 1,000 or fewer'),
+  ),
   about_farm: z.string().max(ABOUT_MAX, `Maximum ${ABOUT_MAX} characters`).optional(),
   calving_system: z.string().optional(),
   nearest_town: z.string().optional(),
@@ -27,9 +33,18 @@ interface Step3Props {
   onComplete: (data: FormData) => void
   onBack?: () => void
   defaultValues?: Partial<FormData>
+  /**
+   * The farm types from step 2. Calving system is a dairy question; when this is given and has
+   * no dairy, it is hidden and cleared. Omitted, the question shows (the old behaviour).
+   */
+  farmTypes?: string[]
 }
 
-export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) {
+// ponytail: null clears the column on upsert; undefined is dropped and keeps the old value.
+// Goes when EmployerProfileData allows null.
+const CLEARED = null as unknown as undefined
+
+export function Step3Culture({ onComplete, onBack, defaultValues, farmTypes }: Step3Props) {
   const {
     register,
     handleSubmit,
@@ -52,13 +67,16 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
   const about = watch('about_farm') ?? ''
   const distance = watch('distance_from_town_km')
   const showDistanceWarning = distance === '>30km' || distance === '>50km'
+  const showsCalving = !farmTypes || farmTypes.includes('dairy')
+
+  function submit(data: FormData) {
+    onComplete(showsCalving ? data : { ...data, calving_system: CLEARED })
+  }
 
   return (
-    <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
+    <form onSubmit={handleSubmit(submit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Farm culture & team
-        </h2>
+        <h2 className="text-text text-lg font-bold">Farm culture and team</h2>
       </div>
 
       <div className="space-y-4">
@@ -77,6 +95,7 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
         <Input
           label="Team size"
           type="number"
+          inputMode="numeric"
           placeholder="e.g. 4"
           error={errors.team_size?.message}
           {...register('team_size')}
@@ -94,25 +113,29 @@ export function Step3Culture({ onComplete, onBack, defaultValues }: Step3Props) 
           {...register('about_farm')}
         />
 
-        {/* Calving system */}
-        <Controller
-          control={control}
-          name="calving_system"
-          render={({ field }) => (
-            <Select
-              label="Calving system"
-              placeholder="Select calving system (optional)"
-              options={CALVING_SYSTEM_OPTIONS}
-              value={field.value}
-              onValueChange={field.onChange}
-            />
-          )}
+        {showsCalving && (
+          <Controller
+            control={control}
+            name="calving_system"
+            render={({ field }) => (
+              <Select
+                label="Calving system"
+                placeholder="Select calving system (optional)"
+                options={CALVING_SYSTEM_OPTIONS}
+                value={field.value}
+                onValueChange={field.onChange}
+              />
+            )}
+          />
+        )}
+
+        <Input
+          label="Nearest town"
+          autoComplete="address-level2"
+          placeholder="e.g. Matamata"
+          {...register('nearest_town')}
         />
 
-        {/* Nearest town */}
-        <Input label="Nearest town" placeholder="e.g., Matamata" {...register('nearest_town')} />
-
-        {/* Distance from town + conditional warning */}
         <div>
           <Controller
             control={control}

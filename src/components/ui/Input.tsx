@@ -8,10 +8,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helperText?: string
   /** Absolutely-positioned trailing control (e.g. password show/hide toggle). Renders inside a relative wrapper. */
   endAdornment?: ReactNode
+  /** Leading unit or symbol (e.g. `$`), drawn inside the field and decorative to screen readers. */
+  startAdornment?: ReactNode
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, className, id, endAdornment, required, ...props }, ref) => {
+  ({ label, error, helperText, className, id, endAdornment, startAdornment, required, ...props }, ref) => {
     const reactId = useId()
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : reactId)
     const errorId = `${inputId}-error`
@@ -33,6 +35,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           'transition-colors duration-150',
           error ? 'border-danger focus:border-danger' : 'border-border focus:border-brand',
           endAdornment && 'pr-12',
+          startAdornment && 'pl-8',
           className,
         )}
         {...props}
@@ -57,8 +60,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             )}
           </Label.Root>
         )}
-        {endAdornment ? (
+        {endAdornment || startAdornment ? (
           <div className="relative">
+            {startAdornment && (
+              <span
+                aria-hidden="true"
+                className="text-text-muted font-body pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base md:text-[15px]"
+              >
+                {startAdornment}
+              </span>
+            )}
             {inputEl}
             {endAdornment}
           </div>

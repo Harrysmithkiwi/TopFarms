@@ -5,8 +5,9 @@
 // Long text is per component (break-ui), not here.
 //
 // Needs the production build served: `npm run build && PORT=4173 npm start`.
-// Logged-in routes reuse tests/e2e/.auth/{employer,admin}.json. Seeker routes are skipped:
-// no seeker test account exists, and making one is a prod write (operator's call).
+// Logged-in routes reuse tests/e2e/.auth/{employer,admin,seeker}.json. The seeker test account
+// (DECISIONS P3-5) has finished onboarding, so /onboarding/seeker redirects and is skipped.
+// Its state is saved by .gstack/tmp/login-state.mjs, never by the Playwright setup project.
 //
 // Fails (exit 1) on: horizontal overflow at 390, a page error, or a logged-in route that
 // bounced to /login (saved auth has expired; re-run the e2e auth setup).
@@ -35,6 +36,12 @@ const ROUTES = [
   ['/dashboard/employer/verification', 'employer', true, false],
   ['/jobs/new', 'employer', false, false],
   ['/onboarding/employer', 'employer', false, false],
+  ['/dashboard/seeker', 'seeker', true, false],
+  ['/dashboard/seeker/profile', 'seeker', true, false],
+  ['/dashboard/seeker/applications', 'seeker', true, false],
+  ['/dashboard/seeker/saved', 'seeker', true, false],
+  ['/dashboard/seeker/saved-searches', 'seeker', true, false],
+  ['/dashboard/seeker/documents', 'seeker', true, false],
   ['/admin', 'admin', true, false],
   ['/admin/employers', 'admin', true, false],
   ['/admin/seekers', 'admin', true, false],
@@ -49,7 +56,7 @@ const ROUTES = [
   ['/admin/leads/seekers', 'admin', true, false],
   ['/admin/leads/outreach', 'admin', true, false],
 ]
-const SKIPPED = ['/dashboard/seeker/*', '/onboarding/seeker', '/dashboard/employer/jobs/:id/applicants', '/jobs/:id/edit']
+const SKIPPED = ['/onboarding/seeker (finished; driven once by .gstack/tmp/drive-seeker.mjs)', '/dashboard/employer/jobs/:id/applicants', '/jobs/:id/edit']
 
 // Data calls only. Auth and the role lookup pass through, or the page never gets past
 // ProtectedRoute and every forced state is the same skeleton.

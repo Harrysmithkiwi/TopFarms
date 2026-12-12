@@ -18,7 +18,6 @@ import type { SeekerProfileData } from '@/types/domain'
 
 const schema = z.object({
   couples_seeking: z.boolean().optional(),
-  partner_name: z.string().optional(),
   accommodation_needed: z.boolean().optional(),
   housing_sub_options: z.array(z.string()).optional(),
   preferred_regions: z.array(z.string()).optional(),
@@ -54,7 +53,6 @@ export function SeekerStep5LifeSituation({
     resolver: zodResolver(schema),
     defaultValues: {
       couples_seeking: defaultValues?.couples_seeking ?? false,
-      partner_name: '',
       accommodation_needed: defaultValues?.accommodation_needed ?? false,
       housing_sub_options: defaultValues?.housing_sub_options ?? [],
       preferred_regions: defaultValues?.preferred_regions ?? [],
@@ -64,14 +62,15 @@ export function SeekerStep5LifeSituation({
     },
   })
 
-  const couplesOn = watch('couples_seeking')
   const accommodationOn = watch('accommodation_needed')
 
   function onSubmit(data: FormData) {
     onComplete({
       couples_seeking: data.couples_seeking,
       accommodation_needed: data.accommodation_needed,
-      housing_sub_options: data.housing_sub_options,
+      // [] not undefined: the shell spreads this over the saved profile and upserts it, so an
+      // undefined key drops out of the JSON and the old sub-options would stay in the row.
+      housing_sub_options: data.accommodation_needed ? data.housing_sub_options : [],
       preferred_regions: data.preferred_regions,
       min_salary: data.min_salary || undefined,
       availability_date: data.availability_date || undefined,
@@ -89,7 +88,7 @@ export function SeekerStep5LifeSituation({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-text">
+        <h2 className="text-lg font-bold text-text">
           Life situation
         </h2>
       </div>
@@ -99,7 +98,7 @@ export function SeekerStep5LifeSituation({
         <div className="border-border bg-surface-2 space-y-3 rounded-12 border-[1.5px] p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-body text-text text-label font-semibold">
+              <p className="font-body text-text text-label font-medium">
                 Seeking work as a couple?
               </p>
               <p className="mt-0.5 text-xs text-text-muted">
@@ -114,21 +113,15 @@ export function SeekerStep5LifeSituation({
               )}
             />
           </div>
-
-          {couplesOn && (
-            <Input
-              label="Partner's name (optional)"
-              placeholder="Enter partner's name"
-              {...register('partner_name')}
-            />
-          )}
+          {/* The partner's name field was removed (W3-seeker-step5-01): seeker_profiles has no
+              column for it, so it was collected and dropped. Backend gap, not a UI one. */}
         </div>
 
         {/* Accommodation section */}
         <div className="border-border bg-surface-2 space-y-3 rounded-12 border-[1.5px] p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-body text-text text-label font-semibold">
+              <p className="font-body text-text text-label font-medium">
                 Need on-farm accommodation?
               </p>
               <p className="mt-0.5 text-xs text-text-muted">
@@ -166,7 +159,7 @@ export function SeekerStep5LifeSituation({
 
         {/* Preferred regions */}
         <div>
-          <p className="font-body text-text text-label mb-2 font-semibold">Preferred regions</p>
+          <p className="font-body text-text text-label mb-2 font-medium">Preferred regions</p>
           {/* Kept under the No-Subtitle Rule: a constraint on how to answer, not a restatement.
               It sits between the label and the chips, so the label stays out here and the group
               is named with ariaLabel rather than ChipSelector's own rendered label. */}

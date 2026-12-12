@@ -242,17 +242,17 @@ describe('W3-emp-step5-01 — the "Start now" buttons go somewhere', () => {
       </MemoryRouter>,
     )
 
-    // Phone (index 0) reveals the inline number field; the other three navigate.
+    // Phone left the wizard in Wave 3 (no column, SMS auth off); the three cards navigate.
     const starts = screen.getAllByRole('button', { name: 'Start now' })
-    expect(starts).toHaveLength(4)
+    expect(starts).toHaveLength(3)
 
-    fireEvent.click(starts[1])
+    fireEvent.click(starts[0])
     expect(navigateMock).toHaveBeenLastCalledWith('/dashboard/employer/verification')
 
-    fireEvent.click(starts[2])
+    fireEvent.click(starts[1])
     expect(navigateMock).toHaveBeenLastCalledWith('/dashboard/employer/verification/documents')
 
-    fireEvent.click(starts[3])
+    fireEvent.click(starts[2])
     expect(navigateMock).toHaveBeenLastCalledWith('/dashboard/employer/verification/photos')
   })
 })

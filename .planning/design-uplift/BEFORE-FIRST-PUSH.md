@@ -1,0 +1,48 @@
+# Before the first push — Harry's list
+
+Nothing below blocks the design work, and none of it is code Claude may do alone (DECISIONS P4-0:
+push, deploy, schema/RLS, history and credentials stay Harry's). Settle each one before `git push`,
+because after a push the public repo's history is permanent.
+
+## Licences and imagery
+1. **Door photographs** (`public/photos/doors/`). Confirm the licence *type* per frame. Paid stock
+   (iStock, Adobe) may not sit in a public repo as a stand-alone file: it must leave git before the
+   push and be fetched at build. Owed for each frame: photographer, source URL, licence reference
+   (`public/photos/doors/PROVENANCE`).
+2. **The 612px work-door frame** is stock-comp size, may be a preview rather than the licensed
+   download, and upscales about 2x on retina. Replace it with the licensed full-size file. It also
+   shows a recognisable face, against `research/door-photography.md` §2.
+3. **Placeholder photos** added in this run: listed under "PLACEHOLDER" in
+   `public/photos/PROVENANCE` (free-licence sources). Replace with owned photography when ready.
+
+## Private data in the repo
+4. **`ce2244b` and DECISIONS P3-5** publish the prod seeker test account's user id and login email.
+   Redact before pushing. Rewriting history is your call (CLAUDE.md §4); a forward redaction commit
+   still leaves it in `ce2244b`.
+
+## Legal
+5. **Terms and Privacy "Last updated: 11 December 2026"** must equal the day you push the legal text.
+
+## Deploys owed
+6. **Edge and email functions:** redeploy the functions changed in Wave 7 (listed in
+   `waves/wave-7/handoff.md`), via `gh workflow run supabase-deploy.yml --ref <branch>`.
+7. **Earlier P0 commits** still unpushed (P3-1).
+
+## Accounts
+8. **Delete the seeker test account** (`E2E_SEEKER_*`, P3-5) once you no longer need it.
+
+## Housekeeping
+9. **`design-lab/`** (158 MB, untracked, photographs of unknown licence): archive or delete it.
+   Claude did not touch it.
+
+## Backend gaps (need a schema, RLS or function change)
+Collected from every step's handoff; each was built as far as the existing data allows.
+- **W3 · Employer phone:** no column on `employer_profiles`, and phone auth (an SMS provider) is off project-wide. Step 5 no longer asks for a phone number. To restore it, configure Twilio in Supabase Auth, then bring back the card and the PhoneVerification flow.
+- **W3 · Seeker partner name:** `seeker_profiles` has no `partner_name` column. The field was removed from Step 5.
+- **W3 · Skills save is not atomic:** it deletes then inserts `seeker_skills` from the client. Needs a replace RPC that runs in one transaction.
+- **W3 · Skills by sector:** migration 034 dropped `skills.sector`. Filtering skills by farm type needs that dimension back. The `Skill.sector` type in `domain.ts` is stale.
+- **W3 · Match score reaches the worker's browser:** Step 7 fetches `total_score` and shows only the band word. v11 §1.4 is met on screen but not on the wire. Compute the word on the server.
+- _(later waves add below)_
+
+## Decisions only Harry can make
+- **Manager-role fee wording vs the fee code.** The Pricing page (and now onboarding Step 6) says "$80,000 and above, and manager roles: $800". But `calculatePlacementFee` in `src/types/domain.ts` moves a manager title up one band only, so a manager on an entry salary pays $400. Either the copy or the code is wrong. Neither was changed.

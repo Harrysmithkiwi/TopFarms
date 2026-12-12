@@ -21,7 +21,9 @@ import { Tag } from '@/components/ui/Tag'
  */
 const BANDS = [
   { min: 80, word: 'Strong', variant: 'green' as const },
-  { min: 60, word: 'Good', variant: 'warn' as const },
+  // Green, not `warn`: amber is the caution colour, and "Good" is a positive signal
+  // (W3-seeker-step7-06). Both positive words share the green pill; the word carries the step.
+  { min: 60, word: 'Good', variant: 'green' as const },
   { min: 0, word: 'Possible', variant: 'grey' as const },
 ]
 

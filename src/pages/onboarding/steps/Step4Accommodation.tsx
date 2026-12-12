@@ -7,12 +7,25 @@ import { Select } from '@/components/ui/Select'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { ChipSelector } from '@/components/ui/ChipSelector'
-import { InfoBox } from '@/components/ui/InfoBox'
 import {
   CAREER_DEV_OPTIONS,
   ACCOMMODATION_EXTRAS_OPTIONS,
   HIRING_FREQUENCY_OPTIONS,
 } from '@/types/domain'
+
+// Annual NZD. The ceiling catches a stray extra zero, not a real salary.
+const SALARY_MAX = 500000
+function salaryNumber() {
+  return z.coerce
+    .number({ invalid_type_error: 'Enter a number' })
+    .int('Enter whole dollars')
+    .min(1, 'Enter an amount above 0')
+    .max(SALARY_MAX, `Enter ${SALARY_MAX.toLocaleString('en-NZ')} or less`)
+}
+
+// ponytail: null clears the column on upsert; undefined is dropped and keeps the old value.
+// Goes when EmployerProfileData allows null.
+const CLEARED = null as unknown as undefined
 
 const schema = z
   .object({
@@ -29,11 +42,11 @@ const schema = z
     vehicle_types: z.array(z.string()).optional(),
     broadband_available: z.boolean().optional(),
     // Salary section (EONB-07)
-    salary_min: optionalNumber(),
-    salary_max: optionalNumber(),
+    salary_min: optionalNumber(salaryNumber()),
+    salary_max: optionalNumber(salaryNumber()),
   })
   .refine((d) => !d.salary_min || !d.salary_max || d.salary_min < d.salary_max, {
-    message: 'Maximum must be greater than minimum',
+    message: 'Make the maximum higher than the minimum',
     path: ['salary_max'],
   })
 
@@ -44,6 +57,20 @@ interface Step4Props {
   onBack?: () => void
   defaultValues?: Partial<FormData>
 }
+
+const PARTNER_ROLE_OPTIONS = [
+  { value: 'farm_worker', label: 'Farm worker' },
+  { value: 'domestic', label: 'Domestic or household' },
+  { value: 'admin', label: 'Farm admin' },
+  { value: 'other', label: 'Other' },
+]
+
+const VEHICLE_TYPE_OPTIONS = [
+  { value: 'farm_vehicle', label: 'Farm vehicle' },
+  { value: 'car', label: 'Car' },
+  { value: 'motorbike', label: 'Motorbike' },
+  { value: 'atv', label: 'ATV or quad bike' },
+]
 
 const ACCOMMODATION_TYPE_OPTIONS = [
   { value: 'house', label: 'House' },
@@ -75,8 +102,8 @@ export function Step4Accommodation({ onComplete, onBack, defaultValues }: Step4P
       vehicle_provided: defaultValues?.vehicle_provided ?? false,
       vehicle_types: defaultValues?.vehicle_types ?? [],
       broadband_available: defaultValues?.broadband_available ?? false,
-      salary_min: defaultValues?.salary_min,
-      salary_max: defaultValues?.salary_max,
+      salary_min: defaultValues?.salary_min ?? undefined,
+      salary_max: defaultValues?.salary_max ?? undefined,
     },
   })
 
@@ -84,34 +111,40 @@ export function Step4Accommodation({ onComplete, onBack, defaultValues }: Step4P
   const vehicleOn = watch('vehicle_provided')
   const accommodationAvailable = watch('accommodation_available')
 
+  // react-hook-form keeps the value of a field that was shown and then hidden, so switching a
+  // branch off would still save its answers: accommodation_available = false with a house type.
+  function submit(data: FormData) {
+    onComplete({
+      ...data,
+      ...(data.couples_welcome ? {} : { partner_role: CLEARED }),
+      ...(data.accommodation_available
+        ? {}
+        : { accommodation_type: CLEARED, accommodation_extras: [] }),
+      ...(data.vehicle_provided ? {} : { vehicle_types: [] }),
+    })
+  }
+
+  const row = 'border-border bg-surface rounded-12 border p-4'
   return (
-    <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          Work & Accommodation
-        </h2>
-      </div>
+    <form onSubmit={handleSubmit(submit)} className="space-y-6">
+      <h2 className="text-text text-lg font-bold">Work and accommodation</h2>
 
       <div className="space-y-5">
-        {/* Section A: Career development (EONB-04) */}
-        <div>
-          <Controller
-            control={control}
-            name="career_development"
-            render={({ field }) => (
-              <ChipSelector
-                label="Career development opportunities"
-                options={CAREER_DEV_OPTIONS}
-                value={field.value ?? []}
-                onChange={field.onChange}
-                mode="multi"
-                columns={2}
-              />
-            )}
-          />
-        </div>
+        <Controller
+          control={control}
+          name="career_development"
+          render={({ field }) => (
+            <ChipSelector
+              label="Career development opportunities"
+              options={CAREER_DEV_OPTIONS}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              mode="multi"
+              columns={2}
+            />
+          )}
+        />
 
-        {/* Hiring frequency */}
         <Controller
           control={control}
           name="hiring_frequency"
@@ -125,87 +158,69 @@ export function Step4Accommodation({ onComplete, onBack, defaultValues }: Step4P
           )}
         />
 
-        {/* Couples toggle with partner sub-select */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">Couples welcome?</p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              We'll match you with couples-ready seekers
-            </p>
-          </div>
+        {/* Toggle rows: the visible text is the switch's own label (clickable, one name),
+            not a <p> beside a switch carrying a duplicate aria-label. */}
+        <div className={row}>
           <Controller
             control={control}
             name="couples_welcome"
             render={({ field }) => (
-              <Toggle ariaLabel="Couples welcome" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="couples_welcome"
+                label="Couples welcome"
+                description="Say whether you can take on a working couple."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
+          {couplesOn && (
+            <div className="mt-4">
+              <Controller
+                control={control}
+                name="partner_role"
+                render={({ field }) => (
+                  <Select
+                    label="Partner's role"
+                    options={PARTNER_ROLE_OPTIONS}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  />
+                )}
+              />
+            </div>
+          )}
         </div>
-        {couplesOn && (
-          <div className="space-y-3 pl-1">
-            <Controller
-              control={control}
-              name="partner_role"
-              render={({ field }) => (
-                <Select
-                  label="Partner's role"
-                  options={[
-                    { value: 'farm_worker', label: 'Farm worker' },
-                    { value: 'domestic', label: 'Domestic / household' },
-                    { value: 'admin', label: 'Farm admin' },
-                    { value: 'other', label: 'Other' },
-                  ]}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                />
-              )}
-            />
-          </div>
-        )}
 
-        {/* Section B: Accommodation (EONB-06) */}
-        <InfoBox variant="blue">
-          Many seekers relocate for farm work — accommodation is often the deciding factor
-        </InfoBox>
-
-        {/* Main accommodation toggle */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">
-              Do you offer accommodation?
-            </p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              On-site or nearby housing provided to workers
-            </p>
-          </div>
+        <div className={row}>
           <Controller
             control={control}
             name="accommodation_available"
             render={({ field }) => (
-              <Toggle ariaLabel="Accommodation available" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="accommodation_available"
+                label="Accommodation provided"
+                description="On-site or nearby housing for workers."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
-        </div>
-
-        {/* Conditional accommodation fields */}
-        {accommodationAvailable && (
-          <div className="space-y-4 pl-1">
-            <Controller
-              control={control}
-              name="accommodation_type"
-              render={({ field }) => (
-                <Select
-                  label="Accommodation type"
-                  placeholder="Select type"
-                  options={ACCOMMODATION_TYPE_OPTIONS}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                />
-              )}
-            />
-
-            {/* Accommodation extras ChipSelector */}
-            <div>
+          {accommodationAvailable && (
+            <div className="mt-4 space-y-4">
+              <Controller
+                control={control}
+                name="accommodation_type"
+                render={({ field }) => (
+                  <Select
+                    label="Accommodation type"
+                    placeholder="Select type"
+                    options={ACCOMMODATION_TYPE_OPTIONS}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  />
+                )}
+              />
               <Controller
                 control={control}
                 name="accommodation_extras"
@@ -221,94 +236,85 @@ export function Step4Accommodation({ onComplete, onBack, defaultValues }: Step4P
                 )}
               />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Vehicle toggle with conditional chips */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">Vehicle provided?</p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Farm vehicle or transport assistance
-            </p>
-          </div>
+        <div className={row}>
           <Controller
             control={control}
             name="vehicle_provided"
             render={({ field }) => (
-              <Toggle ariaLabel="Vehicle provided" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="vehicle_provided"
+                label="Vehicle provided"
+                description="A farm vehicle or help with transport."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
+          {vehicleOn && (
+            <div className="mt-4">
+              <Controller
+                control={control}
+                name="vehicle_types"
+                render={({ field }) => (
+                  <ChipSelector
+                    label="Vehicle types"
+                    options={VEHICLE_TYPE_OPTIONS}
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    mode="multi"
+                    columns="inline"
+                  />
+                )}
+              />
+            </div>
+          )}
         </div>
-        {vehicleOn && (
-          <div className="pl-1">
-            <Controller
-              control={control}
-              name="vehicle_types"
-              render={({ field }) => (
-                <ChipSelector
-                  ariaLabel="Vehicle types provided"
-                  options={[
-                    { value: 'farm_vehicle', label: 'Farm vehicle' },
-                    { value: 'car', label: 'Car' },
-                    { value: 'motorbike', label: 'Motorbike' },
-                    { value: 'atv', label: 'ATV/Quad bike' },
-                  ]}
-                  value={field.value ?? []}
-                  onChange={field.onChange}
-                  mode="multi"
-                  columns="inline"
-                />
-              )}
-            />
-          </div>
-        )}
 
-        {/* Broadband toggle */}
-        <div className="border-border bg-surface-2 flex items-center justify-between rounded-12 border-[1.5px] p-4">
-          <div>
-            <p className="font-body text-text text-[13px] font-semibold">Broadband available?</p>
-            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Internet connectivity on-farm or in accommodation
-            </p>
-          </div>
+        <div className={row}>
           <Controller
             control={control}
             name="broadband_available"
             render={({ field }) => (
-              <Toggle ariaLabel="Broadband available" checked={field.value} onCheckedChange={field.onChange} />
+              <Toggle
+                id="broadband_available"
+                label="Broadband available"
+                description="Internet on the farm or in the accommodation."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
             )}
           />
         </div>
 
-        {/* Section C: Salary range (EONB-07) */}
-        <div>
-          <p className="font-body text-text mb-2 text-[13px] font-semibold">
-            Salary range (NZD per annum)
-          </p>
-          <div className="grid grid-cols-2 gap-4">
+        <fieldset>
+          <legend className="font-body text-text mb-1 text-base font-bold">Salary range</legend>
+          <p className="text-text-muted font-body mb-3 text-sm">NZ dollars a year, before tax.</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Min salary (NZD)"
+              id="salary_min"
+              label="Minimum"
               type="number"
-              placeholder="e.g. 55000"
+              inputMode="numeric"
+              placeholder="55000"
+              startAdornment="$"
               error={errors.salary_min?.message}
               {...register('salary_min')}
             />
             <Input
-              label="Max salary (NZD)"
+              id="salary_max"
+              label="Maximum"
               type="number"
-              placeholder="e.g. 75000"
+              inputMode="numeric"
+              placeholder="75000"
+              startAdornment="$"
               error={errors.salary_max?.message}
               {...register('salary_max', { onBlur: () => trigger('salary_max') })}
             />
           </div>
-          <div className="mt-2">
-            <InfoBox variant="blue">
-              Not sure what to offer? The Federated Farmers / Rabobank remuneration survey is the
-              standard NZ reference for farm salaries.
-            </InfoBox>
-          </div>
-        </div>
+        </fieldset>
       </div>
 
       <div className="flex justify-between pt-2">

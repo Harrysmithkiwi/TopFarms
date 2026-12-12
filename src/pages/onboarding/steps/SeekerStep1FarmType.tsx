@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { ChipSelector } from '@/components/ui/ChipSelector'
@@ -9,6 +9,12 @@ import { FARM_TYPE_OPTIONS } from '@/types/domain'
 import { NZ_REGIONS, ROLE_TYPES, CONTRACT_TYPE_PREFS } from '@/lib/constants'
 import type { SeekerProfileData } from '@/types/domain'
 import { reportError } from '@/lib/observability'
+
+// Seeker side, so a selected chip takes the straw fill (DECISIONS D3): ink text, a
+// brand-900 edge, an ink focus ring. ponytail: overrides ChipSelector's brand-50 from the
+// group; a `tone="straw"` prop on ChipSelector is the proper home once someone owns it.
+const STRAW_CHIPS =
+  '[&>button[aria-pressed=true]]:bg-straw [&>button[aria-pressed=true]]:border-brand-900 [&>button[aria-pressed=true]]:text-text [&>button[aria-pressed=true]:focus-visible]:outline-text'
 
 interface SeekerStep1Props {
   onComplete: (data: Partial<SeekerProfileData>) => void
@@ -61,6 +67,15 @@ export function SeekerStep1FarmType({
   // the same fields as their own section.
   const contact = useSeekerContact()
 
+  // W3-seeker-step1-01: Continue stays disabled until the matchable core is set, so say
+  // which part is missing beside it rather than leaving a dead button.
+  const missing = [
+    selectedTypes.length === 0 ? 'at least one farm type' : null,
+    !region ? 'a region' : null,
+  ].filter(Boolean)
+  const blockedId = useId()
+  const blockedReason = missing.length ? `Choose ${missing.join(' and ')} to continue.` : ''
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (selectedTypes.length === 0 || !region) return
@@ -101,12 +116,8 @@ export function SeekerStep1FarmType({
       )}
 
       <div>
-        <h2 className="text-lg font-semibold text-text">
-          What type of farm work are you looking for?
-        </h2>
-        <p className="mt-1 text-sm text-text-muted">
-          Select all that apply.
-        </p>
+        <h2 className="text-text text-lg font-bold">What type of farm work are you looking for?</h2>
+        <p className="text-text-muted mt-1 text-sm">Select all that apply.</p>
       </div>
 
       {/* ariaLabel, not label: the h2 above already asks the question visibly.
@@ -123,6 +134,7 @@ export function SeekerStep1FarmType({
         onChange={setSelectedTypes}
         mode="multi"
         columns={2}
+        className={STRAW_CHIPS}
       />
 
       {/* Region and role complete the matchable core. Region carries real weight in the
@@ -144,6 +156,7 @@ export function SeekerStep1FarmType({
         onChange={setRoles}
         mode="multi"
         columns={2}
+        className={STRAW_CHIPS}
       />
 
       {/* Gap G-1. Four of six real seeker posts wanted relief or part-time work and had
@@ -157,16 +170,24 @@ export function SeekerStep1FarmType({
         onChange={setTerms}
         mode="multi"
         columns={2}
+        className={STRAW_CHIPS}
       />
 
-      <div className="flex justify-end pt-2">
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+        {blockedReason && (
+          <p id={blockedId} className="font-body text-text-muted text-sm">
+            {blockedReason}
+          </p>
+        )}
         <Button
           type="submit"
           variant="primary"
           size="md"
-          disabled={selectedTypes.length === 0 || !region || saving}
+          disabled={!!blockedReason}
+          pending={saving}
+          aria-describedby={blockedReason ? blockedId : undefined}
         >
-          {saving ? 'Saving…' : submitLabel}
+          {submitLabel}
         </Button>
       </div>
     </form>

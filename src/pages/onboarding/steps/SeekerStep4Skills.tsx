@@ -77,6 +77,9 @@ export function SeekerStep4Skills({
         return
       }
 
+      // ponytail: BACKEND GAP (W3-seeker-step4-01). Delete-then-insert is not atomic: a
+      // failed insert after a successful delete loses every skill. The fix is a server-side
+      // replace (one RPC in one transaction); the client cannot make two requests atomic.
       // Delete existing seeker_skills for this seeker
       const { error: deleteError } = await supabase
         .from('seeker_skills')
@@ -136,7 +139,7 @@ export function SeekerStep4Skills({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-text">
+        <h2 className="text-lg font-bold text-text">
           Your skills
         </h2>
       </div>
@@ -158,9 +161,9 @@ export function SeekerStep4Skills({
           variant="primary"
           size="md"
           className={onBack ? '' : 'ml-auto'}
-          disabled={saving}
+          pending={saving}
         >
-          {saving ? 'Saving...' : submitLabel}
+          {submitLabel}
         </Button>
       </div>
     </form>

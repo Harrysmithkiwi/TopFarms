@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button'
+import { PLACEMENT_FEE_TIERS } from '@/types/domain'
 
 // Onboarding pricing preview. Was a three-tier ladder ($100/$150/$200) behind a
 // "first listing free" badge; directive 1.19 retired both. Listings are free and
@@ -14,10 +15,12 @@ interface Step6Props {
   onBack?: () => void
 }
 
+// Band wording mirrors the published Pricing page (Pricing.tsx); amounts come from the
+// same table calculatePlacementFee reads, so the two cannot drift.
 const BANDS: Array<[string, string]> = [
-  ['Under $55,000', '$200'],
-  ['$55,000 to $80,000', '$400'],
-  ['$80,000 and above, and manager roles', '$800'],
+  ['Under $55,000', PLACEMENT_FEE_TIERS.entry.displayAmount],
+  ['$55,000 to $80,000', PLACEMENT_FEE_TIERS.experienced.displayAmount],
+  ['$80,000 and above, and manager roles', PLACEMENT_FEE_TIERS.senior.displayAmount],
 ]
 
 export function Step6Pricing({ onComplete, onBack }: Step6Props) {
@@ -29,23 +32,16 @@ export function Step6Pricing({ onComplete, onBack }: Step6Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-          What it costs
-        </h2>
+        <h2 className="text-text text-lg font-bold">What it costs</h2>
       </div>
 
-      <div
-        className="font-body rounded-12 p-3 text-center text-[13px] font-semibold"
-        style={{ backgroundColor: 'var(--color-brand-50)', color: 'var(--color-brand-900)' }}
-      >
+      <p className="font-body text-brand-900 bg-brand-50 rounded-12 p-3 text-center text-[13px] font-medium">
         Listing jobs is free. All of them, always. No card required.
-      </div>
+      </p>
 
-      <div className="rounded-12 p-5" style={{ backgroundColor: 'var(--color-surface-2)' }}>
-        <p className="text-label font-semibold" style={{ color: 'var(--color-text)' }}>
-          You pay one fee, once, only if you hire
-        </p>
-        <p className="mt-1 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+      <div className="bg-surface-2 rounded-12 p-5">
+        <p className="text-label text-text font-bold">You pay one fee, once, only if you hire</p>
+        <p className="text-text-muted mt-1 text-[13px]">
           Set by the salary band on the listing. Accepted when you shortlist someone, which
           is when their phone, email and CV unlock.
         </p>
@@ -54,29 +50,19 @@ export function Step6Pricing({ onComplete, onBack }: Step6Props) {
           {BANDS.map(([band, fee]) => (
             <div
               key={band}
-              className="flex items-baseline justify-between gap-4 border-t pt-2 text-[13px]"
-              style={{ borderColor: 'var(--color-border)' }}
+              className="border-border flex items-baseline justify-between gap-4 border-t pt-2 text-[13px]"
             >
-              <dt style={{ color: 'var(--color-text-muted)' }}>{band}</dt>
-              <dd
-                className="font-mono font-semibold [font-variant-numeric:tabular-nums]"
-                style={{ color: 'var(--color-text)' }}
-              >
-                {fee}
-              </dd>
+              <dt className="text-text-muted">{band}</dt>
+              <dd className="text-text shrink-0 font-bold tabular-nums">{fee} + GST</dd>
             </div>
           ))}
         </dl>
 
-        <p className="mt-4 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+        <p className="text-text-muted mt-4 text-[13px]">
           Every placement fee includes a replacement guarantee: 90 days on permanent roles,
           30 days on fixed term. Casual and relief work carries no guarantee.
         </p>
       </div>
-
-      <p className="text-center text-[12px]" style={{ color: 'var(--color-text-subtle)' }}>
-        Nothing to pay today, and nothing to pay to post.
-      </p>
 
       <div className="flex justify-between pt-2">
         {onBack && (

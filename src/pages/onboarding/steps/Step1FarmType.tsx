@@ -1,7 +1,8 @@
+import { useRef, type KeyboardEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Milk, Beef, Wheat, PawPrint, Layers, Tractor } from 'lucide-react'
+import { Milk, Beef, Wheat, PawPrint, Layers, Tractor, Check } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils'
 // way, so it is closed the same way: match the database.
 const schema = z.object({
   farm_type: z.enum(['dairy', 'sheep_beef', 'cropping', 'deer', 'mixed', 'other'], {
-    required_error: 'Please select a farm type',
+    required_error: 'Choose the type of farm you run',
   }),
 })
 
@@ -30,13 +31,13 @@ interface Step1Props {
 const FARM_TYPES = [
   {
     value: 'dairy' as const,
-    label: 'Dairy Cattle',
+    label: 'Dairy cattle',
     Icon: Milk,
     description: 'Dairy farming, milking operations, herd management',
   },
   {
     value: 'sheep_beef' as const,
-    label: 'Sheep & Beef',
+    label: 'Sheep & beef',
     Icon: Beef,
     description: 'Sheep and beef cattle farming, pastoral operations',
   },
@@ -80,20 +81,43 @@ export function Step1FarmType({ onComplete, defaultValues }: Step1Props) {
   })
 
   const selectedType = watch('farm_type')
+  const radios = useRef<(HTMLButtonElement | null)[]>([])
+  // Roving tabindex (ARIA radio pattern): one tab stop for the group, the checked card or the
+  // first when none is, and the arrow keys move and select within it.
+  const tabStop = Math.max(
+    0,
+    FARM_TYPES.findIndex((t) => t.value === selectedType),
+  )
+
+  function select(index: number) {
+    setValue('farm_type', FARM_TYPES[index].value, { shouldValidate: true })
+    radios.current[index]?.focus()
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = FARM_TYPES.length - 1
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? index === last ? 0 : index + 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? index === 0 ? last : index - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null
+    if (next === null) return
+    e.preventDefault()
+    select(next)
+  }
 
   return (
     <form onSubmit={handleSubmit(onComplete)} className="space-y-6">
       <div>
-        <h2
-          id="farm-type-legend"
-          className="text-lg font-semibold"
-          style={{ color: 'var(--color-text)' }}
-        >
-          What type of farm do you operate?
+        <h2 id="farm-type-legend" className="text-text text-lg font-bold">
+          What type of farm do you run?
         </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-          This changes which fields you see next.
-        </p>
+        <p className="text-text-muted mt-1 text-sm">This changes which fields you see next.</p>
       </div>
 
       {/* A radiogroup, because that is what this control IS: pick exactly one of six.
@@ -108,66 +132,59 @@ export function Step1FarmType({ onComplete, defaultValues }: Step1Props) {
         role="radiogroup"
         aria-labelledby="farm-type-legend"
         aria-required="true"
+        aria-invalid={errors.farm_type ? true : undefined}
+        aria-describedby={errors.farm_type ? 'farm-type-error' : undefined}
       >
-        {FARM_TYPES.map((type) => (
-          <button
-            key={type.value}
-            type="button"
-            role="radio"
-            aria-checked={selectedType === type.value}
-            onClick={() => setValue('farm_type', type.value, { shouldValidate: true })}
-            className={cn(
-              'relative w-full cursor-pointer rounded-12 border-[2px] p-5 text-left transition-all duration-200',
-              'flex flex-col items-center gap-3 text-center',
-              selectedType === type.value
-                ? 'border-brand-hover bg-[rgba(74,124,47,0.06)]'
-                : 'border-border bg-surface hover:border-border-strong',
-            )}
-          >
-            <type.Icon
-              className="h-8 w-8"
-              style={{ color: 'var(--color-brand-700)' }}
-              aria-hidden="true"
-            />
-            <div>
-              <h3
-                className="font-body text-[15px] font-bold"
-                style={{ color: 'var(--color-text)' }}
-              >
-                {type.label}
-              </h3>
-              <p className="mt-0.5 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                {type.description}
-              </p>
-            </div>
-
-            {/* Selection indicator */}
-            <div
+        {FARM_TYPES.map((type, index) => {
+          const checked = selectedType === type.value
+          return (
+            <button
+              key={type.value}
+              ref={(el) => {
+                radios.current[index] = el
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              tabIndex={index === tabStop ? 0 : -1}
+              onClick={() => select(index)}
+              onKeyDown={(e) => onKeyDown(e, index)}
               className={cn(
-                'absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full border-[2px] transition-all duration-200',
-                selectedType === type.value
-                  ? 'border-brand-hover bg-brand-hover'
-                  : 'border-border bg-surface',
+                'relative flex min-h-11 w-full cursor-pointer flex-col items-center gap-3 rounded-12 border-2 p-5 text-center',
+                'transition-[border-color,background-color] duration-150 ease-out',
+                'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
+                checked
+                  ? 'border-brand-accent bg-brand-50'
+                  : 'border-border bg-surface hover:border-border-strong',
               )}
             >
-              {selectedType === type.value && (
-                <svg
-                  className="h-3 w-3 text-white"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                >
-                  <path d="M2 6l3 3 5-5" />
-                </svg>
-              )}
-            </div>
-          </button>
-        ))}
+              <type.Icon className="text-brand-accent h-8 w-8" aria-hidden="true" />
+              {/* Phrasing content only: a heading inside a button is invalid and put six
+                  headings into the page outline. */}
+              <span className="block">
+                <span className="font-body text-text block text-base font-bold">{type.label}</span>
+                <span className="text-text-muted mt-0.5 block text-sm">{type.description}</span>
+              </span>
+
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full border-2',
+                  'transition-[border-color,background-color] duration-150 ease-out',
+                  checked ? 'border-brand bg-brand' : 'border-border-strong bg-surface',
+                )}
+              >
+                {checked && <Check className="text-text-on-brand h-3 w-3" strokeWidth={3} />}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       {errors.farm_type && (
-        <p className="text-danger font-body text-[12px]">{errors.farm_type.message}</p>
+        <p id="farm-type-error" role="alert" className="text-danger-text-on-bg font-body text-sm">
+          {errors.farm_type.message}
+        </p>
       )}
 
       <div className="flex justify-end pt-2">

@@ -25,7 +25,7 @@ const VISA_SELECT_OPTIONS = VISA_OPTIONS.map((v) => ({ value: v.value, label: v.
 
 export function SeekerStep6Visa({
   onComplete, onBack, defaultValues,
-  submitLabel = 'Complete Profile',
+  submitLabel = 'Complete profile',
 }: SeekerStep6Props) {
   const { handleSubmit, control } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -41,7 +41,7 @@ export function SeekerStep6Visa({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-text">
+        <h2 className="text-lg font-bold text-text">
           Visa status
         </h2>
         <p className="mt-1 text-sm text-text-muted">
@@ -65,7 +65,7 @@ export function SeekerStep6Visa({
 
       {/* Info box */}
       <div className="border-info/30 bg-info-bg flex items-start gap-3 rounded-8 border-[1.5px] p-4">
-        <svg className="text-info mt-0.5 h-4 w-4 flex-shrink-0" viewBox="0 0 16 16" fill="none">
+        <svg aria-hidden="true" className="text-info mt-0.5 h-4 w-4 flex-shrink-0" viewBox="0 0 16 16" fill="none">
           <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
           <path d="M8 7v4M8 5.5v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
