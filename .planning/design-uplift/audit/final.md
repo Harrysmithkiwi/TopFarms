@@ -263,3 +263,8 @@ file:line, and swept again.
 - **Remaining P1s:** F-07 needs a ruling. F-08 is a layout risk that will stay unverifiable
   until one job is seeded into the design-states fixture, which remains the highest-leverage
   next step.
+
+## Fix pass after 410e350 (2026-12-12)
+
+Fixed: F-04 (preview page and route deleted), F-08 (band sized by its text, no "?" placeholder), F-09 (`.tf-reveal` grid-rows reveal, reduced motion fades), F-10 (sort buttons 44px, negative margin), F-11, F-12 (`roleLabel()` display only; stored values unchanged), F-13, F-14, F-15 (warn only in the last 7 days), F-16 ("n of total delivered", "No sends yet"), F-18 (DESIGN.md One-Green Rule reworded to v3.0, rgba fallback dropped, `bg-white` → `bg-surface`), F-19 (empty states on the white card; icons not added), F-20 (competency and counts first).
+Open for Harry: F-07, F-17. Gate: tsc, lint, design-gate 0, contrast 0 fails, vitest 202 files, build, detector `[]`. Not rendered: `SearchJobCard` still has no fixture job.

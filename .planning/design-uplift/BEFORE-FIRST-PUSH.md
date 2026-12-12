@@ -5,6 +5,7 @@ push, deploy, schema/RLS, history and credentials stay Harry's). Settle each one
 because after a push the public repo's history is permanent.
 
 ## Licences and imagery
+**Settled 2026-12-12:** Harry confirmed he holds licences for the door photographs (items 1-2).
 1. **Door photographs** (`public/photos/doors/`). Confirm the licence *type* per frame. Paid stock
    (iStock, Adobe) may not sit in a public repo as a stand-alone file: it must leave git before the
    push and be fetched at build. Owed for each frame: photographer, source URL, licence reference
@@ -16,11 +17,13 @@ because after a push the public repo's history is permanent.
    `public/photos/PROVENANCE` (free-licence sources). Replace with owned photography when ready.
 
 ## Private data in the repo
+**Done 2026-12-12:** unpushed history rewritten on Harry's word; the test account id/email and `shots/after/wave-6/`, `shots/after/phase-4/` are gone from every unpushed commit (backup tag `pre-redact-2026-12-12`, local only; delete after the push).
 4. **`ce2244b` and DECISIONS P3-5** publish the prod seeker test account's user id and login email.
    Redact before pushing. Rewriting history is your call (CLAUDE.md §4); a forward redaction commit
    still leaves it in `ce2244b`.
 
 ## Legal
+**Done:** set to 12 December 2026 (`71e01e3`); push today or move it again.
 5. **Terms and Privacy "Last updated: 11 December 2026"** must equal the day you push the legal text.
 
 ## Deploys owed
