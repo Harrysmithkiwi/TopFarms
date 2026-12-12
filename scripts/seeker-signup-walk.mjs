@@ -62,7 +62,7 @@ try {
     console.log('\nNEXT — confirm this user, then re-run with:')
     console.log(`   RESUME_EMAIL=${EMAIL} node scripts/seeker-signup-walk.mjs`)
   } else {
-    step(1, `log in as ${EMAIL}`)
+    step(1, `sign in as ${EMAIL}`)
     // networkidle, not domcontentloaded: fill() writes to the DOM before React has
     // attached its handlers, so the first run submitted a form nobody was listening to
     // and sat on /login with both fields populated and no error.
@@ -70,7 +70,7 @@ try {
     await page.locator('#email').fill(EMAIL)
     await page.locator('#password').fill(PASSWORD)
     // exact: /log in|sign in/i matches "Sign in with Google" first and walks into OAuth.
-    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await page.waitForURL(/\/dashboard/, { timeout: 30000 })
     results.afterLoginUrl = page.url()
     console.log('   landed:', results.afterLoginUrl)

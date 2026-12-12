@@ -118,7 +118,7 @@ describe('ForEmployers — content survived the port', () => {
 
   it('keeps all three steps, in order, with their copy', () => {
     renderPage(<ForEmployers />)
-    for (const h of ['Post the whole job', 'Applicants arrive scored', 'You decide who to ring']) {
+    for (const h of ['Post the whole job', 'Applicants arrive matched', 'You decide who to ring']) {
       expect(screen.getByText(h)).toBeInTheDocument()
     }
     // v11 1.5 carried forward as a prohibition — this is the sentence that carries it now.
@@ -130,7 +130,7 @@ describe('ForEmployers — content survived the port', () => {
     renderPage(<ForEmployers />)
     for (const h of [
       '30 days live',
-      'Scored applicants throughout',
+      'Matched applicants throughout',
       'Every listing free',
       // Wave 2 ticket 06: the title now matches the hedge in its body.
       'Verified documents shown',

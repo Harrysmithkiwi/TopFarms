@@ -187,7 +187,7 @@ export function PasteCapture({
         className="cursor-pointer rounded-8 border-2 border-dashed p-4 text-center text-[13px] transition-colors"
         style={{
           borderColor: isDragActive ? 'var(--color-brand)' : 'var(--color-border)',
-          backgroundColor: isDragActive ? 'rgba(74,124,47,0.06)' : 'var(--color-surface-2)',
+          backgroundColor: isDragActive ? 'var(--color-brand-50)' : 'var(--color-surface-2)',
           color: 'var(--color-text-muted)',
         }}
       >
@@ -196,7 +196,7 @@ export function PasteCapture({
           <UploadCloud size={15} />
           {isDragActive
             ? 'Drop screenshots here…'
-            : `Drag, click, or paste screenshots — up to ${MAX_IMAGES}`}
+            : `Paste, choose or drop screenshots, up to ${MAX_IMAGES}`}
         </span>
       </div>
       {images.length > 0 && (

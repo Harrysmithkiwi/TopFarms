@@ -66,7 +66,7 @@ function pointsPairs(container: HTMLElement): string[] {
 describe('ExpandableCardTabs — §1.4 worker/employer split', () => {
   it('shows the worker a band word and no per-dimension points', () => {
     const { container } = renderTabs()
-    fireEvent.click(screen.getByRole('button', { name: 'My Match' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
 
     expect(screen.getByText(/Strong match/i)).toBeInTheDocument()
     expect(pointsPairs(container)).toEqual([])
@@ -74,14 +74,14 @@ describe('ExpandableCardTabs — §1.4 worker/employer split', () => {
 
   it('renders only real scored dimensions, never the gates or _meta objects', () => {
     const { container } = renderTabs()
-    fireEvent.click(screen.getByRole('button', { name: 'My Match' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
 
     expect(container.textContent).not.toMatch(/gates|_meta|\[object Object\]|NaN/)
   })
 
   it('still shows points to an employer audience', () => {
     const { container } = renderTabs('employer')
-    fireEvent.click(screen.getByRole('button', { name: 'My Match' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
 
     expect(pointsPairs(container).length).toBeGreaterThan(0)
   })

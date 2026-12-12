@@ -82,7 +82,7 @@ export function ChipSelector({
   return (
     <div>
       {label && (
-        <p id={labelId} className="font-body text-text text-label mb-2 font-semibold">
+        <p id={labelId} className="font-body text-text text-label mb-2 font-bold">
           {label}
           {/* The asterisk stays decorative, but the requirement is now spoken. It used to
               rely on aria-required on the group below - which axe flags CRITICAL, because

@@ -125,22 +125,24 @@ export function PhoneVerification({ onSuccess }: PhoneVerificationProps) {
     return (
       <form onSubmit={handleSendCode} className="space-y-3">
         <div className="mb-2 flex items-center gap-2">
-          <Phone className="text-brand h-4 w-4" />
-          <span className="font-body text-text text-[13px] font-semibold">
+          <Phone className="text-brand h-4 w-4" aria-hidden="true" />
+          <label htmlFor="phone-verify-number" className="font-body text-text text-label font-bold">
             Enter your NZ phone number
-          </span>
+          </label>
         </div>
         <Input
+          id="phone-verify-number"
           type="tel"
+          autoComplete="tel"
           placeholder="+64 21 123 4567"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required
           disabled={loading}
+          error={error ?? undefined}
         />
-        {error && <p className="font-body text-danger text-[12px]">{error}</p>}
-        <Button type="submit" size="sm" disabled={loading || !phone.trim()}>
-          {loading ? 'Sending...' : 'Send Code'}
+        <Button type="submit" size="sm" pending={loading} disabled={!phone.trim()}>
+          Send code
         </Button>
       </form>
     )
@@ -149,14 +151,16 @@ export function PhoneVerification({ onSuccess }: PhoneVerificationProps) {
   return (
     <form onSubmit={handleVerifyOtp} className="space-y-3">
       <div className="mb-2 flex items-center gap-2">
-        <Phone className="text-brand h-4 w-4" />
-        <span className="font-body text-text text-[13px] font-semibold">
+        <Phone className="text-brand h-4 w-4" aria-hidden="true" />
+        <label htmlFor="phone-verify-code" className="font-body text-text text-label font-bold">
           Enter the 6-digit code sent to {phone}
-        </span>
+        </label>
       </div>
       <Input
+        id="phone-verify-code"
         type="text"
         inputMode="numeric"
+        autoComplete="one-time-code"
         pattern="[0-9]*"
         maxLength={6}
         placeholder="123456"
@@ -164,21 +168,21 @@ export function PhoneVerification({ onSuccess }: PhoneVerificationProps) {
         onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
         required
         disabled={loading}
+        error={error ?? undefined}
         className="tracking-widest"
       />
-      {error && <p className="font-body text-danger text-[12px]">{error}</p>}
-      <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" disabled={loading || otp.length !== 6}>
-          {loading ? 'Verifying...' : 'Verify'}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" pending={loading} disabled={otp.length !== 6}>
+          Verify
         </Button>
         <button
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0 || loading}
-          className="font-body text-brand-hover hover:text-brand-900 disabled:text-text-subtle flex items-center gap-1 text-[12px] transition-colors disabled:cursor-not-allowed"
+          className="font-body text-brand-hover hover:text-brand-900 disabled:text-text-subtle focus-visible:outline-brand rounded-8 inline-flex min-h-11 items-center gap-1 px-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed"
         >
-          <RefreshCw className="h-3 w-3" />
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
+          <RefreshCw className="h-3 w-3" aria-hidden="true" />
+          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
         </button>
       </div>
     </form>

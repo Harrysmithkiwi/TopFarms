@@ -106,7 +106,7 @@ const faqs = [
 const SEEKER_FREE: [string, string][] = [
   [
     'A profile that does the filtering',
-    'Set housing, roster, job type, stock class and visa type once. Every job is scored against it.',
+    'Set housing, roster, job type, stock class and visa type once. Every job is matched against it.',
   ],
   ['Applying to any listing', 'No limit, no credit, no upsell at the point of applying.'],
   [
@@ -128,23 +128,34 @@ export function Pricing() {
       {/* The comp grounds this in photography. No photography exists yet, and inventing an
           illustrated substitute is the failure this build exists to undo, so the ground stays
           clean until real imagery is supplied. */}
-      <section className="border-border relative isolate overflow-hidden border-b bg-white">
+      <section className="border-border relative isolate overflow-hidden border-b bg-surface">
         <Container className="relative py-20 text-center sm:py-24">
-          <Display as="h1" className="mx-auto max-w-[20ch] text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.06]">
+          {/* The page's one authored moment (canon §Motion): the hero rise, as on Home. */}
+          <Display
+            as="h1"
+            className="motion-rise mx-auto max-w-[20ch] text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.06]"
+            style={{ animationDelay: '0ms' }}
+          >
             <span className="emp-only">What it costs</span>
             <span className="seek-only">Free, always. Workers never pay.</span>
           </Display>
-          <p className="emp-only text-text/80 mx-auto mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed sm:text-[1.1875rem]">
+          <p
+            className="emp-only motion-rise text-text-muted mx-auto mt-5 max-w-[46ch] text-base leading-relaxed sm:text-lg"
+            style={{ animationDelay: '50ms' }}
+          >
             Published in the open. No calls, no quotes. Every listing is free, you pay once only
             if you hire, and workers never pay.
           </p>
-          <p className="seek-only text-text/80 mx-auto mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed sm:text-[1.1875rem]">
+          <p
+            className="seek-only motion-rise text-text-muted mx-auto mt-5 max-w-[46ch] text-base leading-relaxed sm:text-lg"
+            style={{ animationDelay: '50ms' }}
+          >
             Not to apply, not to match, not ever. Employers list for free and pay only when they
             hire. You do not pay to find work.
           </p>
           {/* The wrapper carries seek-only, not the Btn: the toggle forces display:block,
               which would stretch the pill to the full container width if it sat on the link. */}
-          <div className="seek-only mt-9">
+          <div className="seek-only motion-rise mt-9" style={{ animationDelay: '90ms' }}>
             <Btn to="/signup?role=seeker" size="lg">
               Create a profile
             </Btn>
@@ -164,32 +175,32 @@ export function Pricing() {
                 <div
                   key={tier.name}
                   className={`rounded-16 border p-7 shadow-lg ${
-                    tier.highlight ? 'border-brand bg-brand-50' : 'border-border bg-white'
+                    tier.highlight ? 'border-brand bg-brand-50' : 'border-border bg-surface'
                   }`}
                 >
-                  <p className="text-brand-900 text-[0.875rem] font-semibold">{tier.name}</p>
+                  <p className="text-brand-900 text-sm font-bold">{tier.name}</p>
                   {/* The range is the longest figure and sets the size. The 3-up grid is
                       tightest at 768 (161px inside the card), so the clamp minimum is the
                       28px display floor and GST takes its own line. Estimate and arithmetic
                       in ticket 02 Comments; worth one browser check at 768. */}
-                  <p className="font-serif text-brand-900 mt-3 text-[clamp(1.75rem,3.6vw,2.6rem)] leading-none font-black tracking-[-0.03em] whitespace-nowrap">
+                  <p className="font-display text-brand-900 mt-3 text-[clamp(1.75rem,3.6vw,2.6rem)] leading-none font-black tracking-[-0.03em] whitespace-nowrap">
                     {tier.price}
                     {tier.gst && (
                       // The leading space is explicit: JSX drops the newline, which would
                       // leave a screen reader with "800+ GST".
-                      <span className="text-text-muted mt-1 block text-[0.875rem] font-normal tracking-normal">
+                      <span className="text-text-muted mt-1 block text-sm font-normal tracking-normal">
                         {' '}
                         + GST
                       </span>
                     )}
                   </p>
-                  <p className="text-text-muted mt-2 text-[0.875rem]">{tier.period}</p>
-                  <p className="text-text-muted mt-4 text-[0.9375rem] leading-relaxed">
+                  <p className="text-text-muted mt-2 text-sm">{tier.period}</p>
+                  <p className="text-text-muted mt-4 text-base leading-relaxed">
                     {tier.description}
                   </p>
                   <ul className="mt-5 flex flex-col gap-2.5">
                     {tier.features.map((f) => (
-                      <li key={f} className="text-text/85 text-[0.9375rem] leading-relaxed">
+                      <li key={f} className="text-text text-base leading-relaxed">
                         {f}
                       </li>
                     ))}
@@ -197,7 +208,7 @@ export function Pricing() {
                 </div>
               ))}
             </div>
-            <p className="text-text-muted mt-6 text-[0.875rem]">
+            <p className="text-text-muted mt-6 text-sm">
               All prices in NZD. Workers never pay: not to apply, not to match, not ever.
             </p>
           </Container>
@@ -211,10 +222,10 @@ export function Pricing() {
             <div className="mt-10 grid gap-x-12 gap-y-9 md:grid-cols-2">
               {faqs.map((faq) => (
                 <div key={faq.q}>
-                  <h3 className="text-brand-900 text-[1.0625rem] leading-snug font-semibold">
+                  <h3 className="text-brand-900 text-[1.0625rem] leading-snug font-bold">
                     {faq.q}
                   </h3>
-                  <p className="text-text-muted mt-2.5 max-w-[60ch] text-[0.9375rem] leading-relaxed">
+                  <p className="text-text-muted mt-2.5 max-w-[60ch] text-base leading-relaxed">
                     {faq.a}
                   </p>
                 </div>
@@ -235,16 +246,16 @@ export function Pricing() {
               {SEEKER_FREE.map(([h, p]) => (
                 <div
                   key={h}
-                  className="border-border rounded-16 border bg-white p-7 shadow-lg"
+                  className="border-border rounded-16 bg-surface border p-7 shadow-lg"
                 >
-                  <h3 className="text-brand-900 text-[1.0625rem] leading-snug font-semibold">{h}</h3>
-                  <p className="text-text-muted mt-2.5 max-w-[46ch] text-[0.9375rem] leading-relaxed">
+                  <h3 className="text-brand-900 text-[1.0625rem] leading-snug font-bold">{h}</h3>
+                  <p className="text-text-muted mt-2.5 max-w-[46ch] text-base leading-relaxed">
                     {p}
                   </p>
                 </div>
               ))}
             </div>
-            <p className="text-text-muted mt-6 text-[0.875rem]">
+            <p className="text-text-muted mt-6 text-sm">
               Employers list for free and pay a one-off fee only when they hire.
             </p>
           </Container>

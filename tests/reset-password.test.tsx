@@ -126,9 +126,10 @@ describe('ResetPassword — W1-reset-01: a reset cannot weaken what sign-up prot
     await user.type(screen.getByLabelText('Confirm new password'), 'abcdefghi1')
     await user.click(screen.getByRole('button', { name: /update password/i }))
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled())
+    // Phase 4 ticket L: inline beside the form, as on Login, not a toast.
     // The raw GoTrue string never reaches the screen, and the message still says what to do.
-    const shown = mocks.toastError.mock.calls[0][0] as string
+    const shown = (await screen.findByRole('alert')).textContent ?? ''
+    expect(mocks.toastError).not.toHaveBeenCalled()
     expect(shown).not.toMatch(/should be different from the old password/i)
     expect(shown).toMatch(/different/i)
   })
@@ -249,7 +250,7 @@ describe('ResetPassword — the four states a person can land in', () => {
       'href',
       '/forgot-password',
     )
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/login')
   })
 
   it('links each field error to its field', async () => {

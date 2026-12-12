@@ -20,6 +20,7 @@ import { IconLeaf } from '@/components/landing/LandingIcons'
 // is the sanctioned seeker sign-up label (P3-3). Sign in is a quiet link.
 
 const MENU_ID = 'shell-menu'
+const USER_MENU_ID = 'shell-user-menu'
 
 // The bar's rendered height (44px row + py-2 + 1px rule) is mirrored in src/index.css as
 // --header-h, which the sticky rows on /jobs and job detail offset by. Change both together.
@@ -74,7 +75,22 @@ function useMenu() {
 export function ShellNav() {
   const { session, role, signOut } = useAuth()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const userBtn = useRef<HTMLButtonElement>(null)
   const { open, btn, toggle, close } = useMenu()
+
+  // SH5: the avatar menu is a disclosure like Menu (no menu role, so Tab, not arrows, moves
+  // through it). Escape closes it and hands focus back to the avatar; focus leaving the
+  // wrapper closes it, so tabbing past "Sign out" no longer leaves it open over the page.
+  useEffect(() => {
+    if (!userMenuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setUserMenuOpen(false)
+      userBtn.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [userMenuOpen])
 
   const navLinks = session
     ? role === 'employer'
@@ -118,35 +134,50 @@ export function ShellNav() {
 
         <div className="ml-auto flex items-center gap-2">
           {session ? (
-            <div className="relative">
+            <div
+              className="relative"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setUserMenuOpen(false)
+              }}
+            >
               <button
+                type="button"
+                ref={userBtn}
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="bg-brand flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold text-white transition-opacity hover:opacity-85"
+                className="bg-brand focus-visible:outline-brand flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2"
                 aria-label="User menu"
                 aria-expanded={userMenuOpen}
+                aria-controls={userMenuOpen ? USER_MENU_ID : undefined}
               >
                 {avatarLetter}
               </button>
               {userMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
-                  <div className="border-border absolute top-12 right-0 z-20 w-48 rounded-16 border bg-white py-1 shadow-lg">
+                  <div
+                    id={USER_MENU_ID}
+                    // Safari does not focus a clicked button, so without this a click on
+                    // Sign out would blur the wrapper and close the menu before it lands.
+                    onMouseDown={(e) => e.preventDefault()}
+                    className="border-border absolute top-12 right-0 z-20 w-48 rounded-16 border bg-white py-1 shadow-lg"
+                  >
                     {role && (
                       <Link
                         to={dashboardPathFor(role)}
                         onClick={() => setUserMenuOpen(false)}
-                        className="text-text hover:bg-surface-2 block px-4 py-2.5 text-sm transition-colors"
+                        className="text-text hover:bg-surface-2 focus-visible:outline-brand flex min-h-11 items-center px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
                       >
                         Dashboard
                       </Link>
                     )}
                     {role && <hr className="border-border my-1" />}
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false)
                         signOut()
                       }}
-                      className="text-danger-text-on-bg hover:bg-surface-2 w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-colors"
+                      className="text-danger-text-on-bg hover:bg-surface-2 focus-visible:outline-brand min-h-11 w-full cursor-pointer px-4 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
                     >
                       Sign out
                     </button>

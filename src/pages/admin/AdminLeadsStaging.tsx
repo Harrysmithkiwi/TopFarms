@@ -755,11 +755,16 @@ export function AdminLeadsStaging() {
           // Return cells only — AdminTable provides the <tr> (hover/click/height).
           return (
             <>
-              <td className="px-4 font-medium">
-                <div className="flex max-w-[340px] items-center gap-2">
+              <td className="px-4 text-sm font-medium">
+                {/* AD1: the capped name and the wrapping chips keep this cell's min-content
+                    under 340px, so a long name truncates instead of running into Lane. */}
+                <div className="flex max-w-[340px] flex-wrap items-center gap-x-2 gap-y-1 py-1">
                   {/* The Tab path to the drawer (W6-shell-01); j/k/e is the fast path. */}
                   <RowOpenButton onClick={onClick}>
-                    <span className="block truncate" title={row.structured.display_name ?? ''}>
+                    <span
+                      className="block max-w-[300px] truncate"
+                      title={row.structured.display_name ?? ''}
+                    >
                       {formatLeadName(row.structured.display_name)}
                     </span>
                   </RowOpenButton>

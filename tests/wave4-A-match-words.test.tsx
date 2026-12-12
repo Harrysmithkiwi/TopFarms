@@ -40,7 +40,7 @@ function openMatchTab(audience?: 'worker' | 'employer') {
       />
     </MemoryRouter>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'My Match' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
   return r
 }
 

@@ -156,7 +156,7 @@ export function SeekerDocuments() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="max-w-3xl space-y-6">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-brand-900 text-display-m font-black">

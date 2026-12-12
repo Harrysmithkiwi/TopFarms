@@ -117,7 +117,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
     return (
       <div>
         <p
-          className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
+          className="font-body mb-2 text-[11px] font-bold tracking-wide uppercase"
           style={{ color: 'var(--color-text-subtle)' }}
         >
           Documents
@@ -134,7 +134,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
     return (
       <div>
         <p
-          className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
+          className="font-body mb-2 text-[11px] font-bold tracking-wide uppercase"
           style={{ color: 'var(--color-text-subtle)' }}
         >
           Documents
@@ -153,7 +153,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
   const lockedCvNote = !cvUnlocked && (
     <div>
       <p
-        className="font-body mb-1.5 text-[12px] font-semibold"
+        className="font-body mb-1.5 text-[12px] font-bold"
         style={{ color: 'var(--color-text-muted)' }}
       >
         {DOCUMENT_TYPE_LABELS.cv}
@@ -172,7 +172,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
     return (
       <div>
         <p
-          className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
+          className="font-body mb-2 text-[11px] font-bold tracking-wide uppercase"
           style={{ color: 'var(--color-text-subtle)' }}
         >
           Documents
@@ -189,7 +189,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
   return (
     <div>
       <p
-        className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
+        className="font-body mb-2 text-[11px] font-bold tracking-wide uppercase"
         style={{ color: 'var(--color-text-subtle)' }}
       >
         Documents
@@ -202,7 +202,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
           return (
             <div key={type}>
               <p
-                className="font-body mb-1.5 text-[12px] font-semibold"
+                className="font-body mb-1.5 text-[12px] font-bold"
                 style={{ color: 'var(--color-text-muted)' }}
               >
                 {title}
@@ -224,7 +224,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
                       type="button"
                       onClick={() => handleView(doc)}
                       className={cn(
-                        'font-body flex-shrink-0 text-[12px] font-semibold',
+                        'font-body flex-shrink-0 text-[12px] font-bold',
                         'text-brand-hover hover:underline',
                       )}
                     >

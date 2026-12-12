@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { hasActiveFilters } from '@/lib/savedSearch'
 
 // Test intent — Phase D3, seeker gap G-13.
 //
@@ -55,7 +56,10 @@ describe('D3 — accreditation is filterable and is not sponsorship', () => {
   it('counts toward the active-filter state', () => {
     // Otherwise the filter applies while the UI reports no filters — the pill and the
     // clear-all both go missing and the empty state reads as "no jobs exist".
-    expect(SIDEBAR).toMatch(/accredited !== null \|\|/)
+    // The sidebar now reads the shared predicate (P4 ticket J), so assert the behaviour there
+    // and that the sidebar uses it rather than a hand-kept list.
+    expect(hasActiveFilters(new URLSearchParams('accredited=true'))).toBe(true)
+    expect(SIDEBAR).toMatch(/hasActiveFilters = hasFilters\(searchParams\)/)
   })
 })
 

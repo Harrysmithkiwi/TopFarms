@@ -202,7 +202,7 @@ describe('ConfirmEmail — W1-confirm-02: the resend matches the link', () => {
     await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
     expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /send a new/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/login')
     // It must not promise an email it cannot send.
     expect(screen.queryByText(/we will send a fresh one/i)).not.toBeInTheDocument()
   })
@@ -214,7 +214,7 @@ describe('ConfirmEmail — W1-confirm-02: the resend matches the link', () => {
 
     await waitFor(() => expect(screen.getByText(/didn't work/i)).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: /send a new/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /back to login/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toBeInTheDocument()
   })
 
   it('an unknown type offers no resend', async () => {

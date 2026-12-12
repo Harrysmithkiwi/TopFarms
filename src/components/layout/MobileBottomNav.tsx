@@ -39,7 +39,7 @@ export function MobileBottomNav() {
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
                 // 64px tall, a fifth of the width: well over 44px both ways. Labels 12px
-                // (was 11), 500 at rest and 700 when active (was font-semibold).
+                // (was 11), 500 at rest and 700 when active (was font-bold).
                 className={[
                   'focus-visible:outline-brand flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2',
                   active ? 'text-brand-hover font-bold' : 'text-text-muted font-medium',

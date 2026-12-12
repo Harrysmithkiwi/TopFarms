@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router'
-import { toast } from 'sonner'
 import { Mail, RefreshCw } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
-import { Pending, Spinner } from '@/components/ui/Pending'
+import { Pending } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from '@/lib/authErrors'
 import { reportError } from '@/lib/observability'
@@ -21,6 +20,7 @@ export function VerifyEmail() {
   const location = useLocation()
   const [isProcessing, setIsProcessing] = useState(false)
   const [isResending, setIsResending] = useState(false)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [roleError, setRoleError] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
 
@@ -127,16 +127,17 @@ export function VerifyEmail() {
     if (!address) return
 
     setIsResending(true)
+    setNotice(null)
     try {
       const { error } = await supabase.auth.resend({ type: 'signup', email: address })
 
       if (error) {
-        toast.error(authErrorMessage(error.message))
+        setNotice({ ok: false, text: authErrorMessage(error.message) })
       } else {
-        toast.success('Verification email sent! Check your inbox.')
+        setNotice({ ok: true, text: 'Verification email sent. Check your inbox.' })
       }
     } catch {
-      toast.error(authErrorMessage())
+      setNotice({ ok: false, text: authErrorMessage() })
     } finally {
       setIsResending(false)
     }
@@ -171,12 +172,12 @@ export function VerifyEmail() {
             {email ? (
               <>
                 We&rsquo;ve sent a verification link to{' '}
-                <span className="text-text font-medium break-words">{email}</span>. Click the link
+                <span className="text-text font-medium break-words">{email}</span>. Open the link
                 in that email to activate your account.
               </>
             ) : (
               <>
-                We&rsquo;ve sent a verification link to your email address. Click the link in that
+                We&rsquo;ve sent a verification link to your email address. Open the link in that
                 email to activate your account.
               </>
             )}
@@ -202,9 +203,27 @@ export function VerifyEmail() {
             />
           )}
 
-          <Button type="submit" variant="outline" disabled={isResending} className="w-full gap-2">
-            {isResending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />}
-            {isResending ? 'Resending…' : 'Resend verification email'}
+          {/* The status region is mounted before it speaks, so the success line is announced
+              (a region that appears already holding its text is not, SignUp.tsx). */}
+          <div aria-live="polite">
+            {notice?.ok && (
+              <p className="bg-success-bg border-success text-success-text-on-bg rounded-8 border p-3 text-sm">
+                {notice.text}
+              </p>
+            )}
+          </div>
+          {notice && !notice.ok && (
+            <p
+              role="alert"
+              className="bg-danger-bg border-danger text-danger-text-on-bg rounded-8 border p-3 text-sm"
+            >
+              {notice.text}
+            </p>
+          )}
+
+          <Button type="submit" variant="outline" pending={isResending} className="w-full gap-2">
+            <RefreshCw size={15} aria-hidden="true" />
+            Resend verification email
           </Button>
         </form>
       </div>

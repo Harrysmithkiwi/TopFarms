@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { IconArrowRight } from '@/components/landing/LandingIcons'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/utils'
 
 // Shared primitives for the v12 landing world (docs/design/v12-DIRECTIVE.md).
@@ -42,7 +43,7 @@ export function Display({
 } & Omit<HTMLAttributes<HTMLHeadingElement>, 'className' | 'children'>) {
   return (
     <Tag
-      className={cn('font-serif text-brand-900 font-black tracking-[-0.03em] text-balance', className)}
+      className={cn('font-display text-brand-900 font-black tracking-[-0.03em] text-balance', className)}
       {...rest}
     >
       {children}
@@ -59,46 +60,18 @@ type BtnProps = {
 }
 
 /**
- * The one action component. Pill, because the comp is pills throughout.
- *
- * v3.0: the secondary is white on `border-border-strong`, so it always has a shape on cream
- * as well as on white.
+ * The marketing pill: a <Link> on the app's one button builder (`buttonClasses`), plus the
+ * trailing arrow every forward action carries in the comp. One pill builder, so the press,
+ * the focus ring and the sizes cannot drift from `Button` again (Wave 2 carried item).
  */
-export function Btn({ to, children, variant = 'primary', size = 'md', className = '' }: BtnProps) {
-  const base =
-    'group inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap border transition-[color,background-color,border-color,scale] duration-200 motion-safe:active:scale-[0.97]'
-  const sizing =
-    size === 'lg' ? 'min-h-13.5 px-7 py-3.5 text-base' : 'min-h-11 px-5 py-2.5 text-[0.9375rem]'
-  const skin =
-    variant === 'primary'
-      ? 'bg-brand border-brand text-white hover:bg-brand-900 hover:border-brand-900'
-      : 'bg-white border-border-strong text-text hover:bg-brand-50 hover:border-brand-accent/40'
-
-  return (
-    <Link to={to} className={`${base} ${sizing} ${skin} ${className}`}>
-      {children}
-      <IconArrowRight className="h-[1.05em] w-[1.05em] transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-    </Link>
-  )
-}
-
-/** Quiet forward link — the comp's "Browse Jobs →" / "Learn more →" affordance. */
-export function TextLink({
-  to,
-  children,
-  className = '',
-}: {
-  to: string
-  children: ReactNode
-  className?: string
-}) {
+export function Btn({ to, children, variant = 'primary', size = 'md', className }: BtnProps) {
   return (
     <Link
       to={to}
-      className={`group inline-flex min-h-11 -my-2.5 items-center gap-1.5 py-2.5 text-[0.9375rem] font-semibold text-brand underline-offset-4 hover:text-brand-900 hover:underline ${className}`}
+      className={buttonClasses({ variant, size, className: cn('group gap-2 whitespace-nowrap', className) })}
     >
       {children}
-      <IconArrowRight className="h-[1em] w-[1em] transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+      <IconArrowRight className="h-[1.05em] w-[1.05em] transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" />
     </Link>
   )
 }

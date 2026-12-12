@@ -218,6 +218,9 @@ function OptOutControl({ row, onDone }: { row: SeekerStagingRow; onDone: () => v
 
 export function AdminSeekerStaging() {
   const [rows, setRows] = useState<SeekerStagingRow[]>([])
+  // AD2: `rows` starts as [], so before the table settles every tally would read a
+  // real-looking 0. The tiles read "…" while loading and step aside on error.
+  const [tableStatus, setTableStatus] = useState<'loading' | 'error' | 'ready'>('loading')
   const [capturing, setCapturing] = useState(false)
   const [selected, setSelected] = useState<SeekerStagingRow | null>(null)
   // Remounts AdminTable so a fresh capture appears without a page reload — same
@@ -249,17 +252,29 @@ export function AdminSeekerStaging() {
         }
       />
 
-      <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <KpiCard label="To review" value={toReview} />
-          <KpiCard label="Messaged" value={messaged} />
-          <KpiCard label="Replied" value={rows.filter((r) => r.responded_at).length} />
-          <KpiCard label="Signed up" value={signedUp} />
+      {tableStatus !== 'error' && (
+        <div className="space-y-2" aria-busy={tableStatus === 'loading' || undefined}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {(
+              [
+                ['To review', toReview],
+                ['Messaged', messaged],
+                ['Replied', rows.filter((r) => r.responded_at).length],
+                ['Signed up', signedUp],
+              ] as const
+            ).map(([label, n]) => (
+              <KpiCard
+                key={label}
+                label={label}
+                value={tableStatus === 'ready' ? n : '…'}
+              />
+            ))}
+          </div>
+          {/* The counts come from the loaded page, not the whole queue. Said on screen so
+              a number is never read as a total it isn't. */}
+          <p className="text-label text-text-muted">Counts cover the rows on this page.</p>
         </div>
-        {/* The counts come from the loaded page, not the whole queue. Said on screen so
-            a number is never read as a total it isn't. */}
-        <p className="text-label text-text-muted">Counts cover the rows on this page.</p>
-      </div>
+      )}
 
       <AdminTable<SeekerStagingRow>
         key={refreshKey}
@@ -267,6 +282,7 @@ export function AdminSeekerStaging() {
         inCard
         searchable
         onRowsChange={setRows}
+        onStatusChange={setTableStatus}
         onRowClick={(row) => setSelected(row)}
         searchPlaceholder="Search seekers by name, region, locality, post text…"
         extraArgs={{ p_type: 'seeker', p_geo: 'all' }}

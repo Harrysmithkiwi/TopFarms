@@ -22,7 +22,7 @@ export function Tag({ variant, className, children, ...props }: TagProps) {
   return (
     <span
       className={cn(
-        'font-body inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
+        'font-body inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold',
         variantClasses[variant],
         className,
       )}

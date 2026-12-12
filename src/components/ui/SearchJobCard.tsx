@@ -98,7 +98,7 @@ export function SearchJobCard({
           {/* Left: content */}
           <div className="min-w-0 flex-1">
             {/* Title — single interactive toggle for the whole header */}
-            <h3 className="font-body text-text truncate text-[15px] leading-snug font-semibold">
+            <h3 className="font-body text-text truncate text-[15px] leading-snug font-bold">
               <button
                 type="button"
                 onClick={onToggle}
@@ -123,7 +123,7 @@ export function SearchJobCard({
               )}
               {appliedBadgeLabel !== null && (
                 <span
-                  className="font-body inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                  className="font-body inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold"
                   style={{
                     backgroundColor: isTerminalApplication
                       ? 'var(--color-border)'
@@ -206,10 +206,13 @@ export function SearchJobCard({
         </div>
       </div>
 
-      {/* Expandable area — always rendered for CSS transition, controlled by max-h */}
+      {/* Expandable area: always rendered so max-height can transition. `inert` while
+          collapsed, so its tabs and link leave the Tab order and the accessibility tree
+          (P4 audit S1). Reduced motion keeps only the fade. */}
       <div
+        inert={!isExpanded}
         className={cn(
-          'overflow-hidden transition-all duration-200 ease-out',
+          'overflow-hidden ease-out transition-[max-height,opacity] duration-200 motion-reduce:transition-opacity',
           isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0',
         )}
       >

@@ -57,7 +57,7 @@ export function ApplicationTimeline({ events }: { events: ApplicationEvent[] }) 
             <span
               className={
                 latest
-                  ? 'font-body text-text text-label font-semibold'
+                  ? 'font-body text-text text-label font-bold'
                   : 'font-body text-text-muted text-label'
               }
             >

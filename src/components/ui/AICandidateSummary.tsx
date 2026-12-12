@@ -53,32 +53,17 @@ export function AICandidateSummary({
   if (!isExpanded) return null
 
   return (
-    <div
-      className="mb-4 rounded-12 border p-4"
-      style={{ backgroundColor: 'var(--color-ai-bg)', borderColor: 'rgba(108, 52, 131, 0.2)' }}
-    >
-      <p
-        className="font-body mb-2 text-[11px] font-semibold tracking-wide uppercase"
-        style={{ color: 'var(--color-ai)' }}
-      >
-        AI Summary
+    <div className="border-ai/20 bg-ai-bg mb-4 rounded-12 border p-4">
+      <p className="font-body text-micro text-ai-text-on-bg mb-2 font-bold tracking-wide uppercase">
+        AI summary
       </p>
       {loading && (
         <div className="space-y-2">
-          <div
-            className="h-3 animate-pulse rounded"
-            style={{ backgroundColor: 'rgba(108, 52, 131, 0.1)' }}
-          />
-          <div
-            className="h-3 w-4/5 animate-pulse rounded"
-            style={{ backgroundColor: 'rgba(108, 52, 131, 0.1)' }}
-          />
-          <div
-            className="h-3 w-3/5 animate-pulse rounded"
-            style={{ backgroundColor: 'rgba(108, 52, 131, 0.1)' }}
-          />
-          <p className="font-body mt-1 text-[12px]" style={{ color: 'var(--color-ai)' }}>
-            Analyzing candidate fit...
+          <div className="bg-ai/10 h-3 animate-pulse rounded-8" />
+          <div className="bg-ai/10 h-3 w-4/5 animate-pulse rounded-8" />
+          <div className="bg-ai/10 h-3 w-3/5 animate-pulse rounded-8" />
+          <p className="font-body text-ai-text-on-bg mt-1 text-xs" role="status">
+            Analysing candidate fit…
           </p>
         </div>
       )}

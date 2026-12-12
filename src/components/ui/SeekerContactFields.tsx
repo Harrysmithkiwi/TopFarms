@@ -28,7 +28,7 @@ export function SeekerContactFields({
 }: SeekerContactFieldsProps) {
   return (
     <div>
-      {heading && <h2 className="text-text text-lg font-semibold">{heading}</h2>}
+      {heading && <h2 className="text-text text-lg font-bold">{heading}</h2>}
       <p className={`text-text-muted text-sm ${heading ? 'mt-1' : ''}`}>
         Employers see your first name and last initial while deciding. Your full name, email and
         phone are shared only with an employer who shortlists you.

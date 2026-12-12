@@ -122,9 +122,9 @@ const SECTIONS: Section[] = [
   {
     key: 'skills',
     title: 'Skills',
-    // Skills live in seeker_skills, not on the profile row, so the collapsed view
-    // names the section rather than lying about a count it has not loaded.
-    rows: () => [{ label: 'Skills', value: 'Edit to review your selected skills' }],
+    // Skills live in seeker_skills, not on the profile row; rows come from the skills
+    // load in renderRows below, so an unloaded list reads as unknown, never as "Not set".
+    rows: () => [],
   },
   {
     key: 'life-situation',
@@ -163,6 +163,9 @@ export function SeekerProfile() {
   const [reloadNonce, setReloadNonce] = useState(0)
   const [editing, setEditing] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Names of the seeker's saved skills: what employers match against (audit S5).
+  // null = not loaded or the load failed; [] = genuinely none saved.
+  const [skills, setSkills] = useState<string[] | null>(null)
 
   // Contact details live in seeker_contacts, not on the profile row, so they load and save
   // on their own path. The hook carries the prefill-failure guard that stops an untouched
@@ -182,6 +185,25 @@ export function SeekerProfile() {
     }
     setEditing(null)
     toast.success('Profile updated')
+  }
+
+  async function loadSkills(seekerId: string) {
+    const { data, error } = await supabase
+      .from('seeker_skills')
+      .select('skills(name)')
+      .eq('seeker_id', seekerId)
+    if (error) {
+      reportError('seeker profile: load skills', error)
+      setSkills(null)
+      return
+    }
+    const rows = (data ?? []) as unknown as { skills: { name: string } | { name: string }[] | null }[]
+    setSkills(
+      rows
+        .map((r) => (Array.isArray(r.skills) ? r.skills[0]?.name : r.skills?.name))
+        .filter((n): n is string => !!n)
+        .sort((a, b) => a.localeCompare(b)),
+    )
   }
 
   useEffect(() => {
@@ -211,6 +233,9 @@ export function SeekerProfile() {
 
       if (data) {
         setSeekerProfileId(data.id)
+        // Not awaited: the profile renders without waiting, and the skills row reads
+        // "Not loaded yet" until this lands.
+        void loadSkills(data.id)
         setProfile({
           sector_pref: data.sector_pref,
           role_type_pref: data.role_type_pref,
@@ -271,6 +296,9 @@ export function SeekerProfile() {
     }
 
     setProfile(updated)
+    // The skills step writes seeker_skills itself and hands back no profile data,
+    // so the summary has to re-read the list it just saved.
+    if (editing === 'skills' && seekerProfileId) void loadSkills(seekerProfileId)
     setEditing(null)
     toast.success('Profile updated')
   }
@@ -294,7 +322,7 @@ export function SeekerProfile() {
     return (
       <DashboardLayout>
         {/* Skeleton in the settled shape: heading, then section cards. Static under reduced motion. */}
-        <div role="status" className="mx-auto max-w-2xl space-y-6">
+        <div role="status" className="max-w-3xl space-y-6">
           <span className="sr-only">Loading your profile</span>
           <div className="space-y-2 motion-safe:animate-pulse">
             <div className="bg-surface-2 h-8 w-48 rounded-8" />
@@ -319,7 +347,7 @@ export function SeekerProfile() {
   if (!seekerProfileId) {
     return (
       <DashboardLayout>
-        <div className="mx-auto max-w-2xl">
+        <div className="max-w-3xl">
           <div className="bg-surface border-border rounded-12 border p-6 text-center">
             <h1 className={DISPLAY_M}>
               You haven't set up your profile yet
@@ -338,7 +366,7 @@ export function SeekerProfile() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="max-w-3xl space-y-6">
         <div>
           <h1 className={DISPLAY_M}>
             Your profile
@@ -519,7 +547,19 @@ export function SeekerProfile() {
                           value: !contact.loaded ? CONTACT_UNKNOWN : contact.phone || SUMMARY_EMPTY,
                         },
                       ]
-                    : section.rows(profile)
+                    : section.key === 'skills'
+                      ? [
+                          {
+                            label: 'Skills',
+                            value:
+                              skills === null
+                                ? CONTACT_UNKNOWN
+                                : skills.length === 0
+                                  ? SUMMARY_EMPTY
+                                  : skills.join(', '),
+                          },
+                        ]
+                      : section.rows(profile)
                   ).map((row) => (
                     <div key={row.label} className="flex flex-wrap gap-x-3 text-sm">
                       <dt className="text-text-muted w-44 flex-shrink-0">{row.label}</dt>

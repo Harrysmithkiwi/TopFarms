@@ -137,7 +137,7 @@ export function SkillsPicker({
       {Object.entries(grouped).map(([category, categorySkills]) => (
         <div key={category}>
           {/* Category header */}
-          <h4 className="font-body text-text-muted mb-2.5 text-[11px] font-semibold tracking-wide uppercase">
+          <h4 className="font-body text-text-muted mb-2.5 text-[11px] font-bold tracking-wide uppercase">
             {CATEGORY_LABELS[category] ?? category.replace(/_/g, ' ')}
           </h4>
 

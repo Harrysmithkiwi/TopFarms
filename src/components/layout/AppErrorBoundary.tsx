@@ -39,13 +39,10 @@ export function AppErrorBoundary() {
         <AlertTriangle className="h-7 w-7" style={{ color: 'var(--color-danger)' }} />
       </div>
 
-      <h1
-        className="font-display mt-5 text-2xl font-medium"
-        style={{ color: 'var(--color-brand-900)' }}
-      >
+      <h1 className="font-display text-display-m text-brand-900 mt-5 font-black">
         Something went wrong
       </h1>
-      <p className="mt-2 max-w-sm text-[14px]" style={{ color: 'var(--color-text-muted)' }}>
+      <p className="text-text-muted mt-2 max-w-sm text-sm">
         This one&rsquo;s on us, not you. The problem has been logged — try again, and if it keeps
         happening let us know at{' '}
         <a href="mailto:hello@topfarms.co.nz" className="underline">

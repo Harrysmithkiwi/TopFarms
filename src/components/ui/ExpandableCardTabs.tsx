@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -45,10 +45,37 @@ export function ExpandableCardTabs({
 
   // Determine available tabs
   const tabs: { id: TabId; label: string }[] = [{ id: 'details', label: 'Details' }]
-  if (isLoggedIn && totalScore !== null) tabs.push({ id: 'match', label: 'My Match' })
+  if (isLoggedIn && totalScore !== null) tabs.push({ id: 'match', label: 'My match' })
   if (isLoggedIn && !hasActiveApplication) tabs.push({ id: 'apply', label: 'Apply' })
 
-  const [activeTab, setActiveTab] = useState<TabId>('details')
+  const [chosenTab, setActiveTab] = useState<TabId>('details')
+  // A tab can vanish under the selection (Apply, after a successful apply). With a roving
+  // tabindex that would leave no tab stop and an empty panel, so fall back to Details.
+  const activeTab: TabId = tabs.some((t) => t.id === chosenTab) ? chosenTab : 'details'
+  // useId, not job.id: ResultsArea mounts every card twice (desktop and mobile columns).
+  const uid = useId()
+  const tabId = (id: TabId) => `${uid}-tab-${id}`
+  const panelId = `${uid}-panel`
+
+  // WAI-ARIA tabs, the Wave 4 pattern (SeekerDashboard.tsx): Arrow keys wrap, Home/End jump,
+  // selection follows focus. P4 audit S4.
+  function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    const i = tabs.findIndex((t) => t.id === activeTab)
+    const next =
+      e.key === 'ArrowRight'
+        ? (i + 1) % tabs.length
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + tabs.length) % tabs.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? tabs.length - 1
+              : null
+    if (next === null) return
+    e.preventDefault()
+    setActiveTab(tabs[next].id)
+    document.getElementById(tabId(tabs[next].id))?.focus()
+  }
   const [coverNote, setCoverNote] = useState('')
   const [applying, setApplying] = useState(false)
 
@@ -80,41 +107,56 @@ export function ExpandableCardTabs({
   return (
     <div className="border-border border-t" onClick={(e) => e.stopPropagation()}>
       {/* Tab bar */}
-      <div className="border-border flex border-b">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              'font-body outline-brand min-h-11 px-4 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
-              activeTab === tab.id
-                ? 'text-brand-hover border-brand border-b-2'
-                : 'text-text-muted hover:text-text',
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="border-border flex border-b" role="tablist" aria-label={job.title}>
+        {tabs.map((tab) => {
+          const selected = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              id={tabId(tab.id)}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={selected ? panelId : undefined}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={onTabKeyDown}
+              className={cn(
+                'font-body outline-brand text-label min-h-11 px-4 py-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                selected
+                  ? 'text-brand-hover border-brand border-b-2'
+                  : 'text-text-muted hover:text-text',
+              )}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
       </div>
 
       {/* Tab content */}
-      <div className="p-4">
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={tabId(activeTab)}
+        tabIndex={0}
+        className="focus-visible:outline-brand rounded-8 p-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
         {/* Details tab */}
         {activeTab === 'details' && (
           <div>
             {job.description_overview ? (
-              <p className="font-body text-text-muted line-clamp-4 text-[14px] leading-relaxed">
+              <p className="font-body text-text-muted line-clamp-4 text-sm leading-relaxed">
                 {job.description_overview}
               </p>
             ) : (
-              <p className="font-body text-text-subtle text-[14px] italic">
+              <p className="font-body text-text-subtle text-sm italic">
                 No description available.
               </p>
             )}
             <Link
               to={`/jobs/${job.id}`}
-              className="font-body text-brand-hover hover:text-brand-900 mt-3 inline-block text-[13px] font-medium transition-colors"
+              className="font-body text-brand-hover hover:text-brand-900 mt-1 inline-flex min-h-11 items-center text-label font-medium transition-colors"
               onClick={(e) => e.stopPropagation()}
             >
               View full listing &rarr;
@@ -127,23 +169,23 @@ export function ExpandableCardTabs({
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <MatchBand score={totalScore} />
-              <span className="font-body text-text text-[14px] font-medium">Overall match</span>
+              <span className="font-body text-text text-sm font-medium">Overall match</span>
             </div>
             {dimensionEntries.slice(0, 3).map((d) => (
               <div key={d.key} className="flex items-center gap-3">
-                <span className="font-body text-text-muted w-28 flex-shrink-0 text-[13px]">
+                <span className="font-body text-text-muted w-28 flex-shrink-0 text-label">
                   {d.label}
                 </span>
                 {/* Green-only bar (W4-match-02): no amber or red grade of the worker. */}
                 <ProgressBar progress={(d.points / d.max) * 100} className="h-2 flex-1" />
-                <span className="font-body text-text-subtle w-14 text-right text-[12px] tabular-nums">
+                <span className="font-body text-text-subtle w-14 text-right text-xs tabular-nums">
                   {showNumbers ? `${d.points}/${d.max}` : dimensionWord(d.points, d.max)}
                 </span>
               </div>
             ))}
             <Link
               to={`/jobs/${job.id}`}
-              className="font-body text-brand-hover inline-block text-[12px] hover:underline"
+              className="font-body text-brand-hover inline-flex min-h-11 items-center text-label hover:underline"
               onClick={(e) => e.stopPropagation()}
             >
               See the full breakdown &rarr;

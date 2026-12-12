@@ -247,27 +247,30 @@ describe('concept C landing — the board carries real listings only', () => {
 })
 
 describe('concept C landing — routes and labels', () => {
-  it('sends every sector to the board with a query', () => {
+  it('sends every sector to the board as a real jobs.sector filter', () => {
     renderHome()
     const sectorLinks = hrefs().filter((h) => h.startsWith('/jobs?'))
     expect(sectorLinks.length).toBeGreaterThanOrEqual(6)
-    for (const h of sectorLinks) expect(h).toMatch(/^\/jobs\?(q|sector)=/)
-    // dairy, sheep_beef and cropping are values jobs.sector can hold (migration 013); the
-    // other three have none, so they narrow the board by keyword instead.
+    for (const h of sectorLinks) expect(h).toMatch(/^\/jobs\?sector=/)
+    // dairy, sheep_beef and cropping are values jobs.sector can hold (migration 013). The
+    // other three have none; the job wizard files them under `other`, so they go there rather
+    // than becoming a title search for the sector word (P4 audit M2).
     expect(sectorLinks).toContain('/jobs?sector=dairy')
     expect(sectorLinks).toContain('/jobs?sector=cropping')
-    expect(sectorLinks).toContain('/jobs?q=Horticulture')
+    expect(sectorLinks).toContain('/jobs?sector=other')
+    expect(sectorLinks.some((h) => /[?&]q=/.test(h))).toBe(false)
   })
 
   it.each([
     ['Viticulture', 'pruner', '/jobs?q=pruner'],
     ['Dairy', 'relief milker', '/jobs?q=relief+milker&sector=dairy'],
-    ['Viticulture', '', '/jobs?q=Viticulture'],
+    ['Viticulture', '', '/jobs?sector=other'],
   ])(
     'searches %s for "%s" at %s',
     async (sector, keyword, destination) => {
       // /jobs reads q as one ILIKE on the title (JobSearch.tsx:293), so a sector folded in
-      // beside the keyword matches nothing the keyword alone would have found.
+      // beside the keyword matches nothing the keyword alone would have found. A keyword with
+      // one of the `other` sectors drops the sector: a pruner filed under Mixed still shows.
       renderSearch()
       if (keyword) await userEvent.type(screen.getByLabelText(/role or keyword/i), keyword)
       await userEvent.selectOptions(screen.getByLabelText(/^sector$/i), sector)

@@ -165,7 +165,7 @@ export function Nav({ links = true }: { links?: boolean } = {}) {
                 to="/login"
                 className={`hover:bg-surface/8 text-text-on-brand rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${RING}`}
               >
-                Log in
+                Sign in
               </Link>
               <Link
                 to="/signup"
@@ -234,7 +234,7 @@ export function Nav({ links = true }: { links?: boolean } = {}) {
                   onClick={() => setMobileOpen(false)}
                   className={`text-text-on-brand flex min-h-11 flex-1 items-center justify-center rounded-full border border-white/20 px-3 text-sm font-medium transition-colors ${RING}`}
                 >
-                  Log in
+                  Sign in
                 </Link>
                 <Link
                   to="/signup"

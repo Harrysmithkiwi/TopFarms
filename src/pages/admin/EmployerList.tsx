@@ -59,7 +59,7 @@ export function EmployerList() {
         searchPlaceholder="Search by name or email…"
         emptyHeading="No employers yet"
         emptyBody="Employers will appear here once they sign up."
-        errorCopy="Failed to load employers. Refresh the page or check your connection."
+        errorCopy="We could not load employers."
         columns={[
           { key: 'name', label: 'Name' },
           { key: 'tier', label: 'Tier' },

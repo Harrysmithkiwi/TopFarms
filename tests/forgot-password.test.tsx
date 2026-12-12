@@ -37,17 +37,17 @@ describe('ForgotPassword', () => {
 
   it('goes back to /login when it was reached directly', () => {
     renderAt()
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/login')
   })
 
   it('goes back to /admin when the admin sign-in sent the person here', () => {
     renderAt({ back: '/admin' })
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/admin')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/admin')
   })
 
   it('refuses an off-site back target', () => {
     renderAt({ back: 'https://evil.example/admin' })
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/login')
   })
 
   it('announces the sent confirmation and names the address it went to', async () => {
@@ -60,7 +60,7 @@ describe('ForgotPassword', () => {
   it('still honours the admin back target from the sent view', async () => {
     renderAt({ back: '/admin' })
     await sendTo('admin@example.com')
-    expect(screen.getByRole('link', { name: /back to login/i })).toHaveAttribute('href', '/admin')
+    expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', '/admin')
   })
 
   it('does not announce anything before the email is sent', () => {

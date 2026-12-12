@@ -94,13 +94,13 @@ function SkeletonCard() {
     <div className="bg-surface border-border animate-pulse rounded-12 border p-4">
       <div className="flex items-start gap-4">
         <div className="flex-1 space-y-2">
-          <div className="bg-surface-2 h-4 w-3/5 rounded" />
-          <div className="bg-surface-2 h-3 w-2/5 rounded" />
+          <div className="bg-surface-2 h-4 w-3/5 rounded-8" />
+          <div className="bg-surface-2 h-3 w-2/5 rounded-8" />
           <div className="mt-2 flex gap-2">
             <div className="bg-surface-2 h-5 w-16 rounded-full" />
             <div className="bg-surface-2 h-5 w-20 rounded-full" />
           </div>
-          <div className="bg-surface-2 mt-2 h-3 w-1/4 rounded" />
+          <div className="bg-surface-2 mt-2 h-3 w-1/4 rounded-8" />
         </div>
         <div className="bg-surface-2 h-[50px] w-[50px] flex-shrink-0 rounded-full" />
       </div>
@@ -579,6 +579,7 @@ export function JobSearch() {
   return (
     <div className="bg-bg">
       <SearchHero
+        initialQuery={searchParams.get('q') ?? ''}
         onSearch={(q) => handleFilterChange('q', q || null)}
         region={heroRegion}
         onRegionChange={(r) => handleFilterChange('region', r || null)}
@@ -612,7 +613,8 @@ export function JobSearch() {
                 onClick={() => setDrawerOpen(false)}
                 className="w-full"
               >
-                Show {jobs.length} results
+                {/* The total, not the 12-row page (P4 audit S3); no number when nothing loaded. */}
+                {loadError ? 'Show results' : `Show ${totalCount} ${totalCount === 1 ? 'result' : 'results'}`}
               </Button>
             }
           >
@@ -648,6 +650,7 @@ export function JobSearch() {
             <ResultsArea
               loadError={loadError}
               onRetry={fetchJobs}
+              totalCount={totalCount}
               jobs={jobs}
               scores={scores}
               employerVerifications={employerVerifications}
@@ -676,6 +679,7 @@ export function JobSearch() {
           <ResultsArea
             loadError={loadError}
             onRetry={fetchJobs}
+            totalCount={totalCount}
             jobs={jobs}
             scores={scores}
             employerVerifications={employerVerifications}
@@ -738,6 +742,8 @@ interface ResultsAreaProps {
   /** Phase 5.6 — failed is distinct from empty. */
   loadError: boolean
   onRetry: () => void
+  /** The query's exact count across every page. `jobs` is only the current page. */
+  totalCount: number
   jobs: JobWithEmployer[]
   scores: Map<string, MatchScore>
   employerVerifications: Map<string, EmployerVerificationMap>
@@ -766,6 +772,7 @@ function ResultsArea({
   scores,
   loadError,
   onRetry,
+  totalCount,
   employerVerifications,
   appliedStatuses,
   loading,
@@ -796,27 +803,31 @@ function ResultsArea({
       {/* Header: count + sort */}
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <p className="text-text-muted text-[14px]">
-            {loading && jobs.length === 0 ? (
-              <span className="bg-surface-2 inline-block h-4 w-20 animate-pulse rounded" />
-            ) : (
-              <span>
-                <strong className="text-text">{jobs.length}</strong> job
-                {jobs.length !== 1 ? 's' : ''} found
-              </span>
-            )}
-          </p>
+          {/* P4 audit S2/S3: the count is the query total, not the 12-row page, and a failed
+              load claims no count at all ("0 jobs found" above the error was false). */}
+          {!loadError && (
+            <p className="text-text-muted text-sm">
+              {loading && jobs.length === 0 ? (
+                <span className="bg-surface-2 inline-block h-4 w-20 animate-pulse rounded-8" />
+              ) : (
+                <span>
+                  <strong className="text-text">{totalCount}</strong> job
+                  {totalCount !== 1 ? 's' : ''} found
+                </span>
+              )}
+            </p>
+          )}
 
           {/* Phase 17 SRCH-13 — inline Save button (hidden when no filters /
               not signed in). Clicking opens SaveSearchModal (or
               ReplaceOldestModal if at 10-cap). */}
           {canSave && (
             <>
-              <span className="text-text-muted">·</span>
+              <span className="text-text-muted" aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={onSaveClick}
-                className="text-brand-hover cursor-pointer text-[13px] hover:underline"
+                className="text-brand-hover inline-flex min-h-11 cursor-pointer items-center text-label hover:underline"
               >
                 Save search
               </button>
@@ -834,7 +845,7 @@ function ResultsArea({
 
         {/* Sort selector */}
         <div className="flex items-center gap-2">
-          <span className="text-text-muted text-[12px]">Sort:</span>
+          <span className="text-text-muted text-xs">Sort:</span>
           <select
             value={sortParam}
             aria-label="Sort results"
@@ -844,9 +855,9 @@ function ResultsArea({
             className="text-text border-border bg-surface focus:border-brand min-h-11 cursor-pointer rounded-8 border px-2 py-1 text-base md:text-[15px]"
           >
             {isLoggedIn && <option value="match">Best match</option>}
-            <option value="recent">Most Recent</option>
-            <option value="salary_desc">Salary: High to Low</option>
-            <option value="location_nearest">Location: Nearest</option>
+            <option value="recent">Most recent</option>
+            <option value="salary_desc">Salary: high to low</option>
+            <option value="location_nearest">Location: nearest</option>
           </select>
         </div>
       </div>
@@ -875,17 +886,17 @@ function ResultsArea({
             <div className="bg-surface-2 mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-full">
               <X className="text-text-muted h-8 w-8" />
             </div>
-            <h3 className="text-text mb-2 text-[17px] font-semibold">
+            <h3 className="text-text mb-2 text-lg font-bold">
               No jobs match your filters.
             </h3>
-            <p className="text-text-muted max-w-[280px] text-[14px]">
+            <p className="text-text-muted max-w-[280px] text-sm">
               Try broadening your search or removing a filter.
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Sprout className="text-brand mb-4 h-9 w-9" aria-hidden="true" />
-            <h3 className="text-text mb-2 text-[17px] font-semibold">
+            <h3 className="text-text mb-2 text-lg font-bold">
               No jobs listed right now
             </h3>
             {/* SEEKER-FIRST. This empty state used to offer exactly one action —
@@ -896,14 +907,14 @@ function ResultsArea({
                 seeker's next step leads and the employer line follows it.
                 The copy also promised a match "the moment they land", and that alert is
                 MANUAL by design — a promise the product cannot keep. */}
-            <p className="text-text-muted max-w-[340px] text-[14px]">
+            <p className="text-text-muted max-w-[340px] text-sm">
               New farm roles are posted as employers join. Create a profile so employers can
               find you when they do.
             </p>
             <Link to="/signup?role=seeker" className={buttonClasses({ className: 'mt-4' })}>
               Create a profile
             </Link>
-            <p className="text-text-subtle mt-4 text-[13px]">
+            <p className="text-text-subtle mt-4 text-label">
               Hiring instead?{' '}
               <Link to="/signup?role=employer" className="text-brand-hover underline">
                 Post a job
@@ -913,8 +924,9 @@ function ResultsArea({
           </div>
         ))}
 
-      {/* Job cards */}
-      {jobs.length > 0 && (
+      {/* Job cards. Not under a failed refetch: stale cards beneath "We could not load jobs"
+          would contradict it (P4 audit S2). */}
+      {!loadError && jobs.length > 0 && (
         <div className="flex flex-col gap-3">
           {jobs.map((job) => {
             const empData = employerVerifications.get(job.employer_profiles?.id)
@@ -939,7 +951,7 @@ function ResultsArea({
       )}
 
       {/* Numbered pagination */}
-      {totalPages > 1 && (
+      {!loadError && totalPages > 1 && (
         <div className="mt-6 flex justify-center">
           <Pagination
             currentPage={currentPage}

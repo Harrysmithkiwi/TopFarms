@@ -51,6 +51,9 @@ interface SearchHeroProps {
   /** Current region filter, or `''` for no region. Controlled — see the note above. */
   region?: string
   onRegionChange?: (region: string) => void
+  /** S7: the board's current `?q`, so arriving with a search shows it in the box. Read
+   *  once on mount; the box is the user's from then on. */
+  initialQuery?: string
   className?: string
 }
 
@@ -60,9 +63,10 @@ export function SearchHero({
   onSearch,
   region = '',
   onRegionChange,
+  initialQuery = '',
   className,
 }: SearchHeroProps) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
 
   const handleSearch = () => {
     onSearch?.(query.trim())
@@ -85,7 +89,7 @@ export function SearchHero({
       </h1>
 
       {/* Search bar */}
-      <div className="bg-surface mx-auto flex max-w-[680px] flex-wrap items-center gap-2 rounded-12 p-2 shadow-lg sm:flex-nowrap">
+      <div className="bg-surface rounded-12 mx-auto flex max-w-[680px] flex-wrap items-center gap-2 p-2 shadow-lg sm:flex-nowrap">
         <input
           type="search"
           aria-label="Search jobs, roles and farms"
@@ -127,7 +131,7 @@ export function SearchHero({
             key={pill}
             type="button"
             onClick={() => onPillClick?.(pill)}
-            className="bg-white/15 hover:bg-white/25 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/30 px-3 text-[13px] text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/30 bg-white/15 px-3 text-[13px] text-white transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {pill}
           </button>

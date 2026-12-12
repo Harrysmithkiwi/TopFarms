@@ -7,7 +7,7 @@ import { usePageMeta } from '@/lib/usePageMeta'
 import { supabase } from '@/lib/supabase'
 import { dashboardPathFor } from '@/lib/routing'
 import { consumeReturnTo } from '@/lib/returnTo'
-import { RouteSkeleton } from '@/components/ui/Skeleton'
+import { SectionSkeleton } from '@/components/ui/Skeleton'
 
 export function SelectRole() {
   usePageMeta(
@@ -30,11 +30,13 @@ export function SelectRole() {
     [location.pathname, location.search],
   )
 
+  // Inside the layout it resolves into, as Suspended does, so the page does not jump from a
+  // bare skeleton to the split screen when the session read lands.
   if (loading) {
     return (
-      <div className="bg-bg flex min-h-screen items-center justify-center">
-        <RouteSkeleton />
-      </div>
+      <AuthLayout title="Checking your account">
+        <SectionSkeleton rows={2} label="Checking your account" />
+      </AuthLayout>
     )
   }
 
@@ -84,7 +86,7 @@ export function SelectRole() {
           saving={savingRole !== null}
         />
         {error && (
-          <p role="alert" className="text-danger-text-on-bg text-[13px]">
+          <p role="alert" className="text-danger-text-on-bg text-sm">
             {error}
           </p>
         )}

@@ -316,14 +316,27 @@ export function DailyBriefing() {
         supabase.rpc('admin_get_signups_trend' as never, { p_days: TREND_DAYS } as never),
       ])
       const error = briefingRes.error ?? alertsRes.error ?? trendRes.error
-      if (error || !briefingRes.data || !alertsRes.data) {
-        console.error('DailyBriefing load failed', error)
+      const b = briefingRes.data as Partial<DailyBriefingPayload> | null
+      const a = alertsRes.data as Partial<SystemAlertsPayload> | null
+      // AD5: a payload of the wrong shape (an array, a missing key) used to pass the
+      // null check and throw during render, which took down the whole admin shell.
+      // It is this panel's error state instead.
+      const wellFormed =
+        !!b &&
+        !Array.isArray(b) &&
+        !!b.revenue_snapshot &&
+        !!b.resend_stats &&
+        !!a &&
+        Array.isArray(a.webhook_failures) &&
+        Array.isArray(a.cron_health)
+      if (error || !wellFormed) {
+        console.error('DailyBriefing load failed', error ?? 'malformed payload')
         setStatus(isAdminAuthFailure(error) ? 'unauthorised' : 'error')
         return
       }
       setBriefing(briefingRes.data as DailyBriefingPayload)
       setAlerts(alertsRes.data as SystemAlertsPayload)
-      setTrend((trendRes.data as SignupsTrendRow[] | null) ?? [])
+      setTrend(Array.isArray(trendRes.data) ? (trendRes.data as SignupsTrendRow[]) : [])
       setStatus('ready')
     } catch (e) {
       console.error('DailyBriefing load failed', e)

@@ -439,7 +439,7 @@ export function AdminDocumentsQueue() {
             searchable={false}
             emptyHeading="No verification submissions"
             emptyBody="Employer verification submissions will appear here for review."
-            errorCopy="Failed to load the verification queue. Refresh the page or check your connection."
+            errorCopy="We could not load the verification queue."
             columns={[
               { key: 'employer', label: 'Employer' },
               { key: 'method', label: 'Method' },
@@ -601,7 +601,7 @@ export function AdminDocumentsQueue() {
             searchable={false}
             emptyHeading="Queue is empty"
             emptyBody="No documents waiting for review."
-            errorCopy="Failed to load the queue. Refresh the page or check your connection."
+            errorCopy="We could not load the document queue."
             columns={[
               { key: 'seeker', label: 'Seeker' },
               { key: 'filename', label: 'File' },

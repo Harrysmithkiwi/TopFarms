@@ -130,9 +130,9 @@ export function AdminRevenue() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        eyebrow="Jobs & Revenue"
+        eyebrow="Jobs and revenue"
         title="Revenue"
-        description="Placement fees, all time, excluding GST. Net-14: click through to Stripe to chase or write off."
+        description="Placement fees, all time, excluding GST. Net-14: open an invoice in Stripe to chase or write it off."
       />
 
       {status === 'loading' && (

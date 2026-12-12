@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { sectorLabel } from '@/lib/savedSearch'
 
 interface ActiveFilterPillsProps {
   searchParams: URLSearchParams
@@ -6,6 +7,8 @@ interface ActiveFilterPillsProps {
 }
 
 const PILL_LABEL_MAP: Record<string, (v: string) => string> = {
+  // Audit M3: Home's sector links send `sector`, and it had no pill, like `q` before F-17.
+  sector: (v) => `Sector: ${sectorLabel(v)}`,
   shed_type: (v) => `Shed: ${v}`,
   region: (v) => `Region: ${v}`,
   role_type: (v) => `Role: ${v.replace(/_/g, ' ')}`,
@@ -19,11 +22,11 @@ const PILL_LABEL_MAP: Record<string, (v: string) => string> = {
   posted_recent: () => 'Posted < 7 days',
   visa: () => 'Visa sponsorship',
   accredited: () => 'Accredited employer',
-  couples: () => 'Couples welcome',
 }
 
-// Single-value keys (remove entire param)
-const SINGLE_VALUE_KEYS = new Set(['q', 'posted_recent', 'visa', 'accredited', 'couples'])
+// Single-value keys (remove entire param). `couples` was here and in the map with nothing
+// writing it: "Couples welcome" is an accommodation_type value (P4 audit, Pattern 1).
+const SINGLE_VALUE_KEYS = new Set(['q', 'posted_recent', 'visa', 'accredited'])
 
 export function ActiveFilterPills({ searchParams, onRemove }: ActiveFilterPillsProps) {
   const pills: { key: string; value: string; label: string }[] = []
@@ -56,6 +59,8 @@ export function ActiveFilterPills({ searchParams, onRemove }: ActiveFilterPillsP
 
   if (pills.length === 0) return null
 
+  // P0-4: the pill keeps its 26px look and a pseudo-element stretches its hit area to 44px,
+  // so a row of pills does not grow. No outline-none: in Tailwind v4 it kills the ring.
   return (
     <div className="mb-4 flex flex-wrap gap-2">
       {pills.map((pill, i) => (
@@ -65,11 +70,11 @@ export function ActiveFilterPills({ searchParams, onRemove }: ActiveFilterPillsP
           onClick={() =>
             onRemove(pill.key, SINGLE_VALUE_KEYS.has(pill.key) ? undefined : pill.value)
           }
-          className="bg-brand/10 border-brand/30 text-success-text-on-bg hover:bg-brand/20 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] transition-colors"
+          className="bg-brand-50 border-brand/30 text-success-text-on-bg hover:bg-brand/20 focus-visible:outline-brand relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2"
           aria-label={`Remove ${pill.label} filter`}
         >
           {pill.label}
-          <X className="h-3 w-3" />
+          <X className="h-3 w-3" aria-hidden="true" />
         </button>
       ))}
     </div>

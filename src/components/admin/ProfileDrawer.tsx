@@ -307,7 +307,7 @@ export function ProfileDrawer({
               <div className="text-label text-text-muted mt-1 max-w-[60ch]">
                 {pendingActive
                   ? `${displayName} will regain full access immediately. This action is logged.`
-                  : `${displayName} will not be able to log in or use TopFarms until reactivated. This action is logged.`}
+                  : `${displayName} will not be able to sign in or use TopFarms until reactivated. This action is logged.`}
               </div>
               {error && (
                 <p

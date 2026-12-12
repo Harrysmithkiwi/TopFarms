@@ -98,7 +98,7 @@ interface JobDetailData extends JobListing {
 function MatchTeaser({ jobPath }: { jobPath: string }) {
   return (
     <div className="bg-surface border-border flex flex-col items-center rounded-12 border p-6 text-center">
-      <p className="font-body text-[15px] font-semibold" style={{ color: 'var(--color-text)' }}>
+      <p className="font-body text-[15px] font-bold" style={{ color: 'var(--color-text)' }}>
         See how you match
       </p>
       <p
@@ -576,7 +576,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               {/* Farm name + trust badge */}
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span
-                  className="text-base font-semibold text-text"
+                  className="text-base font-bold text-text"
                 >
                   {employer?.farm_name}
                 </span>
@@ -736,7 +736,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                     {Object.entries(skillsByCategory).map(([category, categorySkills]) => (
                       <div key={category}>
                         <p
-                          className="mb-2 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                          className="mb-2 text-micro font-bold tracking-wide uppercase text-text-muted"
                         >
                           {category}
                         </p>
@@ -745,7 +745,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                             <span
                               key={s.skill_id}
                               className={cn(
-                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold',
                                 s.requirement_level === 'required'
                                   ? 'text-success-text-on-bg bg-success-bg'
                                   : 'bg-surface-2 text-text-muted',
@@ -814,7 +814,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       className="h-4 w-4 flex-shrink-0 text-text-muted"
                     />
                     <span
-                      className="text-sm font-semibold text-text"
+                      className="text-sm font-bold text-text"
                     >
                       {formatSalary(job.salary_min, job.salary_max)}
                     </span>
@@ -898,7 +898,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       {employer.farm_type && (
                         <div>
                           <p
-                            className="mb-0.5 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                            className="mb-0.5 text-micro font-bold tracking-wide uppercase text-text-muted"
                           >
                             Farm Type
                           </p>
@@ -910,7 +910,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       {employer.shed_type && (
                         <div>
                           <p
-                            className="mb-0.5 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                            className="mb-0.5 text-micro font-bold tracking-wide uppercase text-text-muted"
                           >
                             Shed Type
                           </p>
@@ -922,7 +922,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       {employer.herd_size && (
                         <div>
                           <p
-                            className="mb-0.5 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                            className="mb-0.5 text-micro font-bold tracking-wide uppercase text-text-muted"
                           >
                             Herd Size
                           </p>
@@ -934,7 +934,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                       {employer.region && (
                         <div>
                           <p
-                            className="mb-0.5 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                            className="mb-0.5 text-micro font-bold tracking-wide uppercase text-text-muted"
                           >
                             Region
                           </p>
@@ -947,7 +947,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                     {employer.culture_description && (
                       <div>
                         <p
-                          className="mb-1 text-micro font-semibold tracking-wide uppercase text-text-muted"
+                          className="mb-1 text-micro font-bold tracking-wide uppercase text-text-muted"
                         >
                           Culture &amp; Team
                         </p>
@@ -1016,7 +1016,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           {/* Wraps below sm: the sentence takes its own row, the two actions a row under
               it. Unwrapped, both competed for one row at 390px. */}
           <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sm font-semibold text-text">
+            <p className="text-sm font-bold text-text">
               Sign up to see how you match and apply
             </p>
             <div className="flex flex-shrink-0 items-center gap-2">
@@ -1046,7 +1046,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
             {matchScore && (
               <div className="flex items-center gap-2 lg:hidden">
                 <MatchBand score={matchScore.total_score} />
-                <span className="text-sm font-semibold text-text">
+                <span className="text-sm font-bold text-text">
                   Match
                 </span>
               </div>

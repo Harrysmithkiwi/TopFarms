@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router'
-import { toast } from 'sonner'
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
-import { Pending, Spinner } from '@/components/ui/Pending'
+import { buttonClasses } from '@/components/ui/buttonClasses'
+import { Pending } from '@/components/ui/Pending'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from '@/lib/authErrors'
 import { reportError } from '@/lib/observability'
@@ -75,7 +75,7 @@ const LINK_ERROR: Partial<
 
 const RECOVERY_LINE =
   'This password reset link has expired or has already been used. Request a new one below.'
-const NO_RESEND_LINE = 'This link has expired or has already been used. Log in to continue.'
+const NO_RESEND_LINE = 'This link has expired or has already been used. Sign in to continue.'
 
 type Status = 'verifying' | 'linkError' | 'roleError'
 
@@ -89,6 +89,7 @@ export function ConfirmEmail() {
   const [status, setStatus] = useState<Status>(validLink ? 'verifying' : 'linkError')
   const [resendEmail, setResendEmail] = useState('')
   const [isResending, setIsResending] = useState(false)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
   const offer = isEmailOtpType(type) ? LINK_ERROR[type] : undefined
 
@@ -166,15 +167,16 @@ export function ConfirmEmail() {
     e.preventDefault()
     if (!resendEmail || !offer) return
     setIsResending(true)
+    setNotice(null)
     try {
       const { error } = await supabase.auth.resend({ type: offer.resend, email: resendEmail })
       if (error) {
-        toast.error(authErrorMessage(error.message))
+        setNotice({ ok: false, text: authErrorMessage(error.message) })
       } else {
-        toast.success('Verification email sent! Check your inbox.')
+        setNotice({ ok: true, text: 'Email sent. Check your inbox.' })
       }
     } catch {
-      toast.error(authErrorMessage())
+      setNotice({ ok: false, text: authErrorMessage() })
     } finally {
       setIsResending(false)
     }
@@ -208,7 +210,7 @@ export function ConfirmEmail() {
           {type === 'recovery' ? (
             <Link
               to="/forgot-password"
-              className="bg-brand-hover hover:bg-brand-900 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-bold text-white transition-[background-color,border-color,scale] duration-150 ease-out motion-safe:active:scale-[0.97]"
+              className={buttonClasses({ className: 'w-full' })}
             >
               Request a new reset link
             </Link>
@@ -224,9 +226,26 @@ export function ConfirmEmail() {
                 value={resendEmail}
                 onChange={(e) => setResendEmail(e.target.value)}
               />
-              <Button type="submit" disabled={isResending} className="w-full gap-2">
-                {isResending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />}
-                {isResending ? 'Sending…' : offer.submit}
+              {/* The status region is mounted before it speaks, so the success line is announced
+                  (a region that appears already holding its text is not, SignUp.tsx). */}
+              <div aria-live="polite">
+                {notice?.ok && (
+                  <p className="bg-success-bg border-success text-success-text-on-bg rounded-8 border p-3 text-sm">
+                    {notice.text}
+                  </p>
+                )}
+              </div>
+              {notice && !notice.ok && (
+                <p
+                  role="alert"
+                  className="bg-danger-bg border-danger text-danger-text-on-bg rounded-8 border p-3 text-sm"
+                >
+                  {notice.text}
+                </p>
+              )}
+              <Button type="submit" pending={isResending} className="w-full gap-2">
+                <RefreshCw size={15} aria-hidden="true" />
+                {offer.submit}
               </Button>
             </form>
           ) : null}
@@ -237,7 +256,7 @@ export function ConfirmEmail() {
               className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
             >
               <ArrowLeft size={14} aria-hidden="true" />
-              Back to login
+              Back to sign in
             </Link>
           </div>
         </div>

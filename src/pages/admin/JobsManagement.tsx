@@ -64,9 +64,9 @@ export function JobsManagement() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        eyebrow="Jobs & Revenue"
+        eyebrow="Jobs and revenue"
         title="Jobs"
-        description="Select an employer to open their profile."
+        description="Open a job to see its employer."
       />
 
       <AdminTable<JobRow>
@@ -76,7 +76,7 @@ export function JobsManagement() {
         searchPlaceholder="Search by title or employer…"
         emptyHeading="No jobs posted"
         emptyBody="Jobs will appear here once employers post them."
-        errorCopy="Failed to load jobs. Refresh the page or check your connection."
+        errorCopy="We could not load jobs."
         columns={[
           { key: 'title', label: 'Title' },
           { key: 'status', label: 'Status' },

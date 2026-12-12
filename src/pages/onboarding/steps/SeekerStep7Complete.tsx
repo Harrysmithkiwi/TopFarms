@@ -180,7 +180,7 @@ export function SeekerStep7Complete({
             <h2 className="font-body text-2xl font-bold text-brand-900">
               {name ? `Thanks, ${name}` : 'What happens next'}
             </h2>
-            <p className="font-body mt-1 text-[16px] text-text-muted">
+            <p className="font-body mt-1 text-base text-text-muted">
               We're finding your best matches
             </p>
           </div>
@@ -220,7 +220,7 @@ export function SeekerStep7Complete({
 
         {/* Your matches — polling state */}
         <div className="border-border bg-surface-2 rounded-12 border p-4">
-          <p className="font-body text-[16px] font-bold text-text">
+          <p className="font-body text-base font-bold text-text">
             Your matches
           </p>
 
@@ -332,14 +332,14 @@ export function SeekerStep7Complete({
                   aria-hidden="true"
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
                 >
-                  <span className="font-body text-[16px] font-bold text-brand-hover">
+                  <span className="font-body text-base font-bold text-brand-hover">
                     {name[0].toUpperCase()}
                   </span>
                 </div>
               )}
               <div>
                 {name && (
-                  <p className="font-body text-[16px] font-bold text-text">{name}</p>
+                  <p className="font-body text-base font-bold text-text">{name}</p>
                 )}
                 <p className="font-body text-label text-text-subtle">
                   {profileData?.region || 'Location not set'}

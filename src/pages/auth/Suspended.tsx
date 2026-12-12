@@ -69,8 +69,8 @@ export function Suspended() {
           .
         </p>
 
-        <Button type="button" variant="primary" onClick={handleSignOut} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
+        <Button type="button" variant="primary" onClick={handleSignOut} pending={signingOut}>
+          Sign out
         </Button>
       </div>
     </AuthLayout>

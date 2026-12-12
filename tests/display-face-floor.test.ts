@@ -49,9 +49,9 @@ const BELOW_FLOOR = ['micro', 'label', 'xs', 'sm', 'base', 'lg', 'xl', '2xl']
 // `font-serif font-medium` pair on the landing surface, and it left with the file; the concept
 // C board's headline is `Display`, which is 900. The other two pins did not move: HomeC sets
 // every size as a clamp or a Tailwind step, neither of which the two size scans read.
-const PIN_BELOW_FLOOR = 2
-const PIN_ARBITRARY = 6
-const PIN_OFF_WEIGHT = 21
+const PIN_BELOW_FLOOR = 0
+const PIN_ARBITRARY = 0
+const PIN_OFF_WEIGHT = 0
 
 function displaySites(): string[] {
   try {

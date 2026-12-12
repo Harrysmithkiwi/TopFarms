@@ -127,7 +127,7 @@ describe('OAuth Buttons', () => {
       target: { value: 'someone@example.com' },
     })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
-    fireEvent.click(screen.getByRole('button', { name: /^log in$/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).not.toHaveTextContent(/invalid login credentials/i)

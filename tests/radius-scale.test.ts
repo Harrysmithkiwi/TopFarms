@@ -25,12 +25,15 @@ const SRC = resolve(__dirname, '..', 'src')
 
 /** Everything Tailwind ships or accepts that is not on the scale. */
 const BANNED = String.raw`\brounded(-[trbl]{1,2})?-(none|xs|sm|md|lg|xl|2xl|3xl|4xl|\[[^\]]+\])`
+/** Bare `rounded` (Tailwind's 4px) and bare sides like `rounded-t`: the case BANNED missed
+ *  until the Phase 4 audit found eight of them (P4 audit P0-2). */
+const BARE = String.raw`(^|[[:space:]"'\`{(])rounded(-[trbl]{1,2})?([[:space:]"'\`})]|$)`
 
 function offScale(): string[] {
   try {
     return execFileSync(
       'grep',
-      ['-rnE', '--include=*.tsx', '--include=*.ts', '--include=*.css', '-e', BANNED, SRC],
+      ['-rnE', '--include=*.tsx', '--include=*.ts', '--include=*.css', '-e', BANNED, '-e', BARE, SRC],
       { encoding: 'utf-8' },
     )
       .trim()

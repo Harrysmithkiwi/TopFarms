@@ -122,6 +122,9 @@ interface AdminTableProps<TRow> {
   highlightedId?: string
   /** Fires when the loaded rows change — lets a parent drive keyboard navigation. */
   onRowsChange?: (rows: TRow[]) => void
+  /** Load status, for a parent that derives figures from the rows (AD2): until it is
+   *  'ready', an empty `rows` means "not known yet", not zero. */
+  onStatusChange?: (status: 'loading' | 'error' | 'ready') => void
 }
 
 /**
@@ -165,6 +168,18 @@ export function RowOpenButton({
   )
 }
 
+// Admin table scroll region (AD3): focus ring and edge-shade scroll cue.
+const SCROLL_FOCUS =
+  'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+const SHADE = 'color-mix(in srgb, var(--color-text) 14%, transparent)'
+const SCROLL_CUE = [
+  'linear-gradient(to right, var(--color-surface) 30%, transparent) left / 40px 100% no-repeat local',
+  'linear-gradient(to left, var(--color-surface) 30%, transparent) right / 40px 100% no-repeat local',
+  `radial-gradient(farthest-side at 0 50%, ${SHADE}, transparent) left / 14px 100% no-repeat scroll`,
+  // The colour rides on the last layer so the style is one shorthand, never mixed with a longhand.
+  `radial-gradient(farthest-side at 100% 50%, ${SHADE}, transparent) right / 14px 100% no-repeat scroll var(--color-surface)`,
+].join(', ')
+
 /**
  * AdminTable — generic shell for /admin/* list views.
  *
@@ -198,6 +213,7 @@ export function AdminTable<TRow extends Record<string, unknown>>({
   onToggleAll,
   highlightedId,
   onRowsChange,
+  onStatusChange,
 }: AdminTableProps<TRow>) {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -282,6 +298,11 @@ export function AdminTable<TRow extends Record<string, unknown>>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows])
 
+  useEffect(() => {
+    onStatusChange?.(loading ? 'loading' : failure ? 'error' : 'ready')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, failure])
+
   const totalPages = useMemo(() => Math.max(1, Math.ceil(total / pageSize)), [total, pageSize])
 
   // Click a sortable header: flip direction if already active, else sort by it
@@ -326,7 +347,9 @@ export function AdminTable<TRow extends Record<string, unknown>>({
     selectable && rows.length > 0 && rows.every((r, i) => selectedIds?.has(rowId(r, i)))
 
   const tableEl = (
-    <table className="w-full" style={{ fontVariantNumeric: 'tabular-nums' }}>
+    // min-w (AD3): below it the scroll region pans instead of crushing every column to
+    // word fragments at 390. A table wider than the viewport still scrolls past it.
+    <table className="w-full min-w-[640px]" style={{ fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
           {selectable && (
@@ -434,20 +457,34 @@ export function AdminTable<TRow extends Record<string, unknown>>({
   // Only when settled — the skeleton is aria-hidden, and a tab stop wrapping
   // aria-hidden content announces nothing, which is the defect this pass removed
   // from the chart.
-  const wrapTable = (inner: ReactNode, focusable = true) =>
-    inCard ? (
-      <div className="overflow-x-auto px-4 pt-2" tabIndex={focusable ? 0 : undefined}>
-        {inner}
-      </div>
-    ) : (
-      <div
-        className="rounded-8 overflow-x-auto border"
-        tabIndex={focusable ? 0 : undefined}
-        style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
-      >
-        {inner}
-      </div>
-    )
+  //
+  // The scroll cue (AD3) is CSS only: `local` covers ride with the content and hide the
+  // `scroll` edge shades whenever that edge is already reached, so a shade shows only on
+  // a side that has more table behind it. No listener, no state, nothing at rest.
+  const regionProps = (focusable: boolean) =>
+    focusable
+      ? {
+          tabIndex: 0,
+          role: 'region' as const,
+          'aria-label': 'Table, scrolls sideways when narrow',
+        }
+      : {}
+  const wrapTable = (inner: ReactNode, focusable = true) => (
+    <div
+      className={
+        inCard
+          ? `${SCROLL_FOCUS} overflow-x-auto px-4 pt-2`
+          : `${SCROLL_FOCUS} rounded-8 overflow-x-auto border`
+      }
+      {...regionProps(focusable)}
+      style={{
+        ...(inCard ? {} : { borderColor: 'var(--color-border)' }),
+        background: SCROLL_CUE,
+      }}
+    >
+      {inner}
+    </div>
+  )
 
   // A search that matches nothing is not the same fact as a table that has
   // nothing in it, and the caller's static copy ("No employers yet") states the

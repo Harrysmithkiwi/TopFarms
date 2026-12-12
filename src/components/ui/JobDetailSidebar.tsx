@@ -68,7 +68,7 @@ export function JobDetailSidebar({
     <div className="space-y-4">
       {/* Section 1: Quick Facts card */}
       <div className="bg-surface border-border rounded-12 border p-4">
-        <h3 className="font-body text-text mb-3 text-[13px] font-semibold">Quick Facts</h3>
+        <h3 className="font-body text-text mb-3 text-[13px] font-bold">Quick facts</h3>
         <ul className="mb-4 space-y-2.5">
           {job.contract_type && (
             <li className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function JobDetailSidebar({
       {/* Section 3: Similar Jobs card */}
       {similarJobs.length > 0 && (
         <div className="bg-surface border-border rounded-12 border p-4">
-          <h3 className="font-body text-text mb-3 text-[13px] font-semibold">Similar Jobs</h3>
+          <h3 className="font-body text-text mb-3 text-[13px] font-bold">Similar jobs</h3>
           <ul className="space-y-3">
             {similarJobs.slice(0, 3).map((sj) => (
               <li key={sj.id}>
@@ -153,7 +153,7 @@ export function JobDetailSidebar({
                   className="group flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="font-body text-text group-hover:text-brand-hover truncate text-[13px] leading-snug font-semibold transition-colors">
+                    <p className="font-body text-text group-hover:text-brand-hover truncate text-[13px] leading-snug font-bold transition-colors">
                       {sj.title}
                     </p>
                     <p className="font-body text-text-muted truncate text-[12px]">
@@ -184,7 +184,7 @@ export function JobDetailSidebar({
         <div className="bg-brand-900 rounded-t-12 px-4 py-3">
           {/* 16px is below the 20px display floor, and a farm name in a sidebar card is a
               CARD TITLE: Inter 600 on every surface (Brand_and_Design.md, Typography). */}
-          <h3 className="font-body text-[16px] leading-snug font-semibold text-white">
+          <h3 className="font-body text-[16px] leading-snug font-bold text-white">
             {farm.farm_name}
           </h3>
           {farm.region && (
@@ -201,13 +201,13 @@ export function JobDetailSidebar({
             <div className="border-border grid grid-cols-3 gap-2 border-b pb-3">
               {farm.total_jobs != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-semibold">{farm.total_jobs}</p>
+                  <p className="font-body text-text text-[15px] font-bold">{farm.total_jobs}</p>
                   <p className="font-body text-text-subtle text-[11px]">Jobs</p>
                 </div>
               )}
               {farm.herd_size != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-semibold">
+                  <p className="font-body text-text text-[15px] font-bold">
                     {farm.herd_size.toLocaleString()}
                   </p>
                   <p className="font-body text-text-subtle text-[11px]">Herd Size</p>
@@ -215,7 +215,7 @@ export function JobDetailSidebar({
               )}
               {farm.total_hires != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-semibold">
+                  <p className="font-body text-text text-[15px] font-bold">
                     {farm.total_hires}
                   </p>
                   <p className="font-body text-text-subtle text-[11px]">Hires</p>

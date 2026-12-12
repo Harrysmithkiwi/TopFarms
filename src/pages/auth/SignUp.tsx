@@ -304,7 +304,7 @@ export function SignUp() {
                   {...register('terms')}
                   aria-invalid={errors.terms ? true : undefined}
                   aria-describedby={errors.terms ? 'terms-error' : undefined}
-                  className="accent-brand size-[22px] shrink-0 rounded"
+                  className="accent-brand size-[22px] shrink-0 rounded-8"
                 />
                 <span>
                   I agree to the{' '}
@@ -331,8 +331,8 @@ export function SignUp() {
               )}
             </div>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? 'Creating account…' : 'Create account'}
+            <Button type="submit" pending={isSubmitting} className="w-full">
+              Create account
             </Button>
           </>
         )}
@@ -341,7 +341,7 @@ export function SignUp() {
         <p className="text-text-muted text-center text-sm">
           Already have an account?{' '}
           <Link to="/login" className="text-brand font-medium underline">
-            Log in
+            Sign in
           </Link>
         </p>
       </form>

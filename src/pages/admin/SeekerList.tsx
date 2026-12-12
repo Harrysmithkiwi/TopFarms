@@ -56,7 +56,7 @@ export function SeekerList() {
         searchPlaceholder="Search by name or email…"
         emptyHeading="No seekers yet"
         emptyBody="Seekers will appear here once they sign up."
-        errorCopy="Failed to load seekers. Refresh the page or check your connection."
+        errorCopy="We could not load seekers."
         columns={[
           { key: 'name', label: 'Name' },
           { key: 'onboarding', label: 'Onboarding' },

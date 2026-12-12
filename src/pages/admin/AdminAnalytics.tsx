@@ -208,8 +208,24 @@ export function AdminAnalytics() {
         supabase.rpc('admin_analytics_leads'),
       ])
       const firstError = f.error ?? c.error ?? m.error ?? r.error ?? ld.error
-      if (firstError || !f.data || !c.data || !m.data || !r.data || !ld.data) {
-        console.error('AdminAnalytics load failed', firstError)
+      // AD5: shape, not just presence. A wrong-shaped payload threw during render and
+      // took down the admin shell; it is this page's error state instead.
+      const fd = f.data as unknown as Partial<FunnelPayload> | null
+      const cd = c.data as unknown as Partial<CohortsPayload> | null
+      const md = m.data as unknown as Partial<MatchQualityPayload> | null
+      const rd = r.data as unknown as Partial<RevenuePayload> | null
+      const lt = ld.data as unknown as Partial<LeadsPayload> | null
+      const wellFormed =
+        !!fd?.seekers &&
+        !!fd.employers &&
+        Array.isArray(cd?.cohorts) &&
+        Array.isArray(md?.bands) &&
+        !!rd?.listing_fees &&
+        !!rd.placement_fees &&
+        !!rd.pipeline &&
+        !!lt?.by_status
+      if (firstError || !wellFormed) {
+        console.error('AdminAnalytics load failed', firstError ?? 'malformed payload')
         setStatus(isAdminAuthFailure(firstError) ? 'unauthorised' : 'error')
         return
       }

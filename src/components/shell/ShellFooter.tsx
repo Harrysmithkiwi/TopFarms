@@ -63,7 +63,7 @@ export function ShellFooter() {
         </div>
         {COLUMNS.map((col) => (
           <div key={col.h}>
-            <h2 className="text-text text-xs font-semibold tracking-wider uppercase">{col.h}</h2>
+            <h2 className="text-text text-xs font-bold tracking-wider uppercase">{col.h}</h2>
             <ul className="mt-3 space-y-0.5">
               {col.links.map((l) => (
                 <li key={l.to + l.label}>

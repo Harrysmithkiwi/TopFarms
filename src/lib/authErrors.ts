@@ -15,7 +15,7 @@ const KNOWN: ReadonlyArray<readonly [RegExp, string]> = [
   ],
   [
     /email not confirmed|email_not_confirmed/i,
-    'Your email address isn’t confirmed yet. Open the link we sent you, then log in.',
+    'Your email address isn’t confirmed yet. Open the link we sent you, then sign in.',
   ],
   [
     // "For security purposes, you can only request this after 54 seconds." is the wording on

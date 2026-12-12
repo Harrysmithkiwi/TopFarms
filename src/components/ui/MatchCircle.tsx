@@ -7,9 +7,9 @@ interface MatchCircleProps {
 }
 
 const sizeClasses = {
-  sm: { container: 'w-[38px] h-[38px]', text: 'text-[11px]' },
-  md: { container: 'w-[56px] h-[56px]', text: 'text-[14px]' },
-  lg: { container: 'w-[88px] h-[88px]', text: 'text-[22px]' },
+  sm: { container: 'w-[38px] h-[38px]', text: 'text-micro' },
+  md: { container: 'w-[56px] h-[56px]', text: 'text-sm' },
+  lg: { container: 'w-[88px] h-[88px]', text: 'text-2xl' },
 }
 
 // Phase 4.1/4.5: the score is attached to a person. A low match is a partial
@@ -60,7 +60,7 @@ export function MatchCircle({ score, size = 'md', className }: MatchCircleProps)
         className={cn(
           // font-body, not font-display. This is a NUMBER — the match score — and the
           // display weight (900) is for words, never for a score.
-          'font-body leading-none font-semibold tabular-nums',
+          'font-body leading-none font-bold tabular-nums',
           sizes.text,
           colours.text,
         )}
@@ -68,8 +68,8 @@ export function MatchCircle({ score, size = 'md', className }: MatchCircleProps)
         {score}
       </span>
       {size === 'lg' && (
-        <span className={cn('font-body mt-0.5 text-[9px] font-semibold', colours.label)}>
-          MATCH
+        <span className={cn('font-body text-micro mt-0.5 font-bold uppercase', colours.label)}>
+          Match
         </span>
       )}
     </div>

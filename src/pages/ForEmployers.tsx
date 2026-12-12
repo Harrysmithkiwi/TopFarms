@@ -35,8 +35,8 @@ const SEQUENCE = [
   },
   {
     n: '02',
-    h: 'Applicants arrive scored',
-    p: 'Every applicant is scored against the job you posted, with the reason for each one written in plain language. Every applicant stays on the list.',
+    h: 'Applicants arrive matched',
+    p: 'Every applicant is matched against the job you posted, with the reason for each one written in plain language. Every applicant stays on the list.',
   },
   {
     n: '03',
@@ -53,7 +53,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
   },
   {
     icon: <IconCheck className="h-[22px] w-[22px]" />,
-    h: 'Scored applicants throughout',
+    h: 'Matched applicants throughout',
     p: 'Applicants are matched as they apply, not once when the listing closes.',
   },
   {
@@ -71,7 +71,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
 export function ForEmployers() {
   usePageMeta(
     'For employers | TopFarms',
-    'How posting a farm job on TopFarms works: post the whole job, applicants arrive scored with reasons, you decide who to ring. Every listing free.',
+    'How posting a farm job on TopFarms works: post the whole job, applicants arrive matched, with the reason for each, and you decide who to ring. Every listing free.',
   )
 
   return (
@@ -80,15 +80,26 @@ export function ForEmployers() {
       {/* The comp grounds this in photography. No photography exists yet, and inventing an
           illustrated substitute is the failure this build exists to undo, so the ground stays
           clean until real imagery is supplied. */}
-      <section className="border-border relative isolate overflow-hidden border-b bg-white">
+      <section className="border-border relative isolate overflow-hidden border-b bg-surface">
         <Container className="relative py-20 text-center sm:py-24">
-          <Display as="h1" className="mx-auto max-w-[18ch] text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.06]">
+          {/* The page's one authored moment (canon §Motion): the hero rise, as on Home. */}
+          <Display
+            as="h1"
+            className="motion-rise mx-auto max-w-[18ch] text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.06]"
+            style={{ animationDelay: '0ms' }}
+          >
             What happens after you post.
           </Display>
-          <p className="text-text/80 mx-auto mt-5 max-w-[44ch] text-[1.0625rem] leading-relaxed sm:text-[1.1875rem]">
+          <p
+            className="motion-rise text-text-muted mx-auto mt-5 max-w-[44ch] text-base leading-relaxed sm:text-lg"
+            style={{ animationDelay: '50ms' }}
+          >
             Three steps, and the list stays yours the whole way through.
           </p>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+          <div
+            className="motion-rise mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row"
+            style={{ animationDelay: '90ms' }}
+          >
             <Btn to="/signup?role=employer" size="lg">
               Post a job
             </Btn>
@@ -111,13 +122,13 @@ export function ForEmployers() {
                 {/* Step ORDER, so the numeral stays. It is a plain display numeral now: the
                     tile it used to sit in added a row of identical plates above every
                     heading (for-employers-04). */}
-                <p className="text-brand text-[1.75rem] leading-none font-black tracking-[-0.03em] tabular-nums">
+                <p className="text-brand text-display-m leading-none font-black tabular-nums">
                   {s.n}
                 </p>
                 <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-bold">
                   {s.h}
                 </h3>
-                <p className="text-text-muted mt-2.5 max-w-[42ch] text-[0.9375rem] leading-relaxed">
+                <p className="text-text-muted mt-2.5 max-w-[42ch] text-base leading-relaxed">
                   {s.p}
                 </p>
               </div>
@@ -136,13 +147,13 @@ export function ForEmployers() {
             {INCLUDED.map((item) => (
               <div
                 key={item.h}
-                className="border-border rounded-16 border bg-white p-7 shadow-lg"
+                className="border-border rounded-16 bg-surface border p-7 shadow-lg"
               >
                 <IconPlate>{item.icon}</IconPlate>
                 <h3 className="text-brand-900 mt-4 text-[1.0625rem] leading-snug font-bold">
                   {item.h}
                 </h3>
-                <p className="text-text-muted mt-2.5 max-w-[46ch] text-[0.9375rem] leading-relaxed">
+                <p className="text-text-muted mt-2.5 max-w-[46ch] text-base leading-relaxed">
                   {item.p}
                 </p>
               </div>
@@ -158,10 +169,12 @@ export function ForEmployers() {
           <Display className="max-w-[34ch] text-[clamp(1.75rem,3vw,2.1rem)] leading-[1.16]">
             Every listing free. Workers never pay.
           </Display>
-          <p className="text-text-muted mt-4 max-w-[24rem] text-[1.0625rem] leading-relaxed">
+          <p className="text-text-muted mt-4 max-w-[24rem] text-lg leading-relaxed">
             Prices published, no calls, no quotes.
           </p>
-          <div className="mt-6">
+          {/* M7: the close is the last place an employer decides, so it carries the action. */}
+          <div className="mt-6 flex flex-col items-start gap-3.5 sm:flex-row">
+            <Btn to="/signup?role=employer">Post a job</Btn>
             <Btn to="/pricing" variant="outline">
               See pricing
             </Btn>

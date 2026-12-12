@@ -22,7 +22,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function Login() {
-  usePageMeta('Log in | TopFarms', 'Log in to your TopFarms account.')
+  usePageMeta('Sign in | TopFarms', 'Sign in to your TopFarms account.')
   const { signIn, signInWithOAuth, session, role, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -81,7 +81,7 @@ export function Login() {
         setAuthError(authErrorMessage(result.error.message))
       } else {
         didSubmit.current = true
-        toast.success('Logged in successfully!')
+        toast.success('Signed in')
         // Navigation handled by useEffect above once role loads
       }
     } catch {
@@ -92,7 +92,7 @@ export function Login() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to your TopFarms account">
+    <AuthLayout title="Welcome back" subtitle="Sign in to your TopFarms account">
       {/* noValidate: the zod messages are the ones linked to the fields by aria-describedby.
           Without it the browser's own bubble fires first and the linked message never renders. */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
@@ -176,7 +176,7 @@ export function Login() {
           />
           <Link
             to="/forgot-password"
-            className="text-brand inline-flex min-h-11 items-center text-xs underline underline-offset-2"
+            className="text-brand inline-flex min-h-11 items-center text-sm underline underline-offset-2"
           >
             Forgot password?
           </Link>
@@ -191,8 +191,8 @@ export function Login() {
           </p>
         )}
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Logging in…' : 'Log in'}
+        <Button type="submit" pending={isSubmitting} className="w-full">
+          Sign in
         </Button>
 
         {/* Signup link */}

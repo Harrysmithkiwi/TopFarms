@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import type { SavedSearch } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { sectorLabel } from '@/lib/savedSearch'
 
 /**
  * Render a short human-readable summary of the most-distinctive filters in a
@@ -16,6 +17,11 @@ import { ErrorState } from '@/components/ui/ErrorState'
 function summarizeFilters(searchParamsStr: string): string {
   const params = new URLSearchParams(searchParamsStr)
   const parts: string[] = []
+  // Sector first: a sector-only search from Home's links read "No filters" (P4 audit M3).
+  const sector = params.getAll('sector')
+  if (sector.length > 0) {
+    parts.push(sector.length === 1 ? sectorLabel(sector[0]) : `${sector.length} sectors`)
+  }
   const shed = params.getAll('shed_type')
   if (shed.length > 0) parts.push(shed.length === 1 ? shed[0] : `${shed.length} shed types`)
   const region = params.getAll('region')
@@ -118,7 +124,7 @@ export function SavedSearchesDropdown() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="text-brand-hover flex cursor-pointer items-center gap-1 text-label hover:underline"
+        className="text-brand-hover inline-flex min-h-11 cursor-pointer items-center gap-1 text-label hover:underline"
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="saved-searches-dropdown-trigger"
@@ -158,7 +164,7 @@ export function SavedSearchesDropdown() {
                     className="hover:bg-surface-2 border-border w-full cursor-pointer border-b px-3 py-2 text-left transition-colors last:border-b-0"
                   >
                     <div
-                      className="font-body truncate text-sm font-semibold text-text"
+                      className="font-body truncate text-sm font-bold text-text"
                     >
                       {row.name}
                     </div>
@@ -175,7 +181,7 @@ export function SavedSearchesDropdown() {
           <Link
             to="/dashboard/seeker/saved-searches"
             onClick={() => setOpen(false)}
-            className="font-body border-border hover:bg-surface-2 block border-t px-3 py-2 text-center text-label font-semibold text-brand-hover"
+            className="font-body border-border hover:bg-surface-2 flex min-h-11 items-center justify-center border-t px-3 text-label font-bold text-brand-hover"
           >
             View all
           </Link>

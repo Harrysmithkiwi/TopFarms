@@ -31,6 +31,7 @@ import { buttonClasses } from '@/components/ui/buttonClasses'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import type { SavedSearch } from '@/types/domain'
+import { sectorLabel } from '@/lib/savedSearch'
 
 /** One value as words, several as a count: "rotary", "3 regions". */
 function many(values: string[], plural: string): string | null {
@@ -49,9 +50,10 @@ function summarizeFilters(searchParamsStr: string): string {
   const parts: string[] = []
   const q = params.get('q')?.trim()
   if (q) parts.push(`\u201c${q}\u201d`)
+  const sectors = params.getAll('sector')
+  if (sectors.length > 0) parts.push(sectors.length === 1 ? sectorLabel(sectors[0]) : `${sectors.length} sectors`)
   for (const [key, plural] of [
     ['role_type', 'roles'],
-    ['sector', 'sectors'],
     ['contract_type', 'contract types'],
   ] as const) {
     const part = many(params.getAll(key), plural)
@@ -372,7 +374,7 @@ export function SavedSearches() {
         )}
 
         {!loading && loadError && (
-          <ErrorState message="We couldn't load your saved searches" onRetry={handleRetry} />
+          <ErrorState message="We could not load your saved searches" onRetry={handleRetry} />
         )}
 
         {!loading && !loadError && rows.length === 0 && (

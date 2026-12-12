@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
@@ -48,26 +48,30 @@ type Sector = (typeof SECTORS)[number]
 
 const ALL_SECTORS = 'All sectors'
 
-/** The three of concept C's six sectors that `jobs.sector` can hold. Its CHECK constraint is
- *  `('dairy','sheep_beef','cropping','deer','mixed','other')` (migration 013), so horticulture,
- *  viticulture and forestry have no value to filter on and go to the board as a keyword. */
-const FILTERABLE: Partial<Record<Sector, string>> = {
+/** Every Home sector lands on a real `jobs.sector` value, so /jobs filters, pills, clears and
+ *  saves it (P4 audit M2, M3). The CHECK allows `('dairy','sheep_beef','cropping','deer',
+ *  'mixed','other')` (migration 013) and the job wizard offers exactly those, so an orchard,
+ *  vineyard or forestry job is filed under `other`, and that is where those three point. They
+ *  used to send the sector word as `q`, a title search no "Orchard hand" listing can match. */
+const SECTOR_VALUE: Record<Sector, string> = {
   Dairy: 'dairy',
   'Sheep & beef': 'sheep_beef',
+  Horticulture: 'other',
+  Viticulture: 'other',
   Arable: 'cropping',
+  Forestry: 'other',
 }
 
-/** A sector is NEVER folded into the keyword alongside what the visitor typed: /jobs reads
- *  `q` as one `ILIKE '%…%'` on the title (JobSearch.tsx:293), so "pruner Viticulture" matches
- *  no job that "pruner" alone would have found. The keyword wins; an unfilterable sector is
- *  dropped rather than turned into a search that cannot return a row. */
+/** A sector is NEVER folded into the keyword: /jobs reads `q` as one `ILIKE '%…%'` on the
+ *  title, so "pruner Viticulture" matches nothing "pruner" alone would. With a keyword, the
+ *  three sectors that share `other` are dropped rather than narrowed to it: a pruner filed
+ *  under Mixed would otherwise vanish from a search for "pruner". */
 function jobsFor(sector: string, keyword = ''): string {
   const params = new URLSearchParams()
-  const filter = FILTERABLE[sector as Sector]
-  const named = sector === ALL_SECTORS || filter ? '' : sector
-  const q = keyword.trim() || named
+  const q = keyword.trim()
+  const value = SECTOR_VALUE[sector as Sector]
   if (q) params.set('q', q)
-  if (filter) params.set('sector', filter)
+  if (value && !(q && value === 'other')) params.set('sector', value)
   const search = params.toString()
   return search ? `/jobs?${search}` : '/jobs'
 }
@@ -94,8 +98,8 @@ const SECTOR_ICON: Record<Sector, typeof IconDairy> = {
 /* ================================== the hero ================================== */
 
 /** The work door's search. Without JS the form still reaches the board on the keyword; the
- *  sector select carries no `name` deliberately, because four of the six sectors are not
- *  `sector` values on /jobs and would filter the board down to nothing. */
+ *  sector select carries no `name` deliberately, because its option text is not the `sector`
+ *  value /jobs reads ("Sheep & beef" is `sheep_beef`). With JS, jobsFor maps it. */
 function Search() {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
@@ -187,7 +191,7 @@ function Hero() {
         {/* On a phone the hire door sits below a full-height straw door, so the employer keeps
             a one-line path on the first screen. */}
         <p
-          className="motion-rise text-text mt-3.5 flex flex-wrap items-center gap-x-2.5 text-[1.0625rem] font-medium md:hidden"
+          className="motion-rise text-text mt-3.5 flex flex-wrap items-center gap-x-2.5 text-lg font-medium md:hidden"
           style={{ animationDelay: '90ms' }}
         >
           Looking for staff?
@@ -250,7 +254,7 @@ function Hero() {
               <p className="text-text-on-dark mt-3 max-w-[21rem] text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-medium text-pretty">
                 Post the job free and meet people whose experience fits your farm.
               </p>
-              <ul className="mt-5 grid gap-2 text-[1.0625rem] font-bold max-md:hidden">
+              <ul className="mt-5 grid gap-2 text-lg font-bold max-md:hidden">
                 {HIRE_POINTS.map((point) => (
                   <li key={point} className="flex items-center gap-2.5">
                     <IconCheck className="text-brand-lite h-5.5 w-5.5 shrink-0" />
@@ -271,7 +275,7 @@ function Hero() {
                 </Link>
                 <Link
                   to="/for-employers"
-                  className="focus-visible:outline-white inline-flex min-h-11 items-center text-[1.0625rem] font-bold underline decoration-2 underline-offset-4"
+                  className="focus-visible:outline-white inline-flex min-h-11 items-center text-lg font-bold underline decoration-2 underline-offset-4"
                 >
                   How hiring works
                 </Link>
@@ -328,7 +332,9 @@ function chips(r: Role): string[] {
 
 const ROW = 'rounded-12 bg-bg p-5'
 
-function Board() {
+/** The featured-roles query, lifted out of Board so Good to know can read the same result
+ *  (P4 audit M1). `roles` is null while loading. */
+function useFeaturedRoles() {
   const [roles, setRoles] = useState<Role[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -355,6 +361,10 @@ function Board() {
     }
   }, [])
 
+  return { roles, failed }
+}
+
+function Board({ roles, failed }: { roles: Role[] | null; failed: boolean }) {
   return (
     <section aria-labelledby="home-board" className="bg-surface py-14 sm:py-20">
       <Container>
@@ -393,7 +403,7 @@ function Board() {
             <p className="text-text text-xl font-bold">
               {failed ? 'Roles could not be loaded' : 'No roles listed right now'}
             </p>
-            <p className="text-text-muted mx-auto mt-2 max-w-[32rem] text-[1.0625rem] font-medium text-pretty">
+            <p className="text-text-muted mx-auto mt-2 max-w-[32rem] text-lg font-medium text-pretty">
               {failed
                 ? 'Something went wrong at our end. The full board is still there.'
                 : 'New farm roles appear here as employers join. Build your profile now and apply the day a farm posts.'}
@@ -512,7 +522,7 @@ function Lane({
             <h3 className="mt-3 text-[clamp(1.25rem,1.7vw,1.5rem)] leading-tight font-bold">
               {s.h}
             </h3>
-            <p className={`${body} mt-2 max-w-[24rem] text-[1.0625rem] font-medium text-pretty`}>
+            <p className={`${body} mt-2 max-w-[24rem] text-lg font-medium text-pretty`}>
               {s.p}
             </p>
           </li>
@@ -549,7 +559,7 @@ function Steps() {
             <h3 className="text-[clamp(1.5rem,2.2vw,2rem)] leading-tight font-bold tracking-[-0.028em]">
               Then you talk to each other
             </h3>
-            <p className="text-text-on-dark text-[1.0625rem] font-medium text-pretty">
+            <p className="text-text-on-dark text-lg font-medium text-pretty">
               Worker and farmer deal with each other directly. No agency in the middle, and no one
               speaking for you.
             </p>
@@ -596,7 +606,7 @@ function Sectors() {
   )
 }
 
-const KNOW = [
+const KNOW: { q: string; a: ReactNode }[] = [
   {
     q: 'What does it cost?',
     a: (
@@ -617,13 +627,18 @@ const KNOW = [
     q: 'Is TopFarms an agency?',
     a: 'No. We do not interview, shortlist or place anyone. Farms and workers find each other here and deal with each other directly.',
   },
-  {
-    q: 'Why is the board quiet?',
-    a: 'It is new, and farms are posting their first jobs now. Build your profile today and you can apply the day a job that suits you goes up.',
-  },
 ]
 
-function GoodToKnow() {
+/** Only true while the board is empty, so it shows only then: loaded, not failed, no roles
+ *  (P4 audit M1). Before this it rendered unconditionally and contradicted the board above
+ *  it the day the first job went up. */
+const QUIET = {
+  q: 'Why is the board quiet?',
+  a: 'It is new, and farms are posting their first jobs now. Build your profile today and you can apply the day a job that suits you goes up.',
+}
+
+function GoodToKnow({ boardEmpty }: { boardEmpty: boolean }) {
+  const items = boardEmpty ? [...KNOW, QUIET] : KNOW
   return (
     <section aria-labelledby="home-know" className="py-10 sm:py-14">
       <Container>
@@ -631,7 +646,7 @@ function GoodToKnow() {
           Good to know
         </Display>
         <dl className="border-text mt-5 border-b-2 sm:mt-7">
-          {KNOW.map((k) => (
+          {items.map((k) => (
             <div
               key={k.q}
               className="border-text grid gap-x-8 gap-y-2 border-t-2 py-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:py-7"
@@ -665,13 +680,13 @@ function Close() {
         </Display>
         <div className="rounded-door mt-6 grid overflow-hidden sm:grid-cols-2 lg:mt-8">
           <div className={`${HALF} bg-straw text-text [&_:focus-visible]:outline-text`}>
-            <span className="text-[1.0625rem] font-bold">I&rsquo;m looking for work</span>
+            <span className="text-lg font-bold">I&rsquo;m looking for work</span>
             <Link to="/signup?role=seeker" className={`${HALF_ACTION} focus-visible:outline-offset-[-6px]`}>
               Create a profile
             </Link>
           </div>
           <div className={`${HALF} bg-brand-900 text-white [&_:focus-visible]:outline-white`}>
-            <span className="text-[1.0625rem] font-bold">I&rsquo;m looking for staff</span>
+            <span className="text-lg font-bold">I&rsquo;m looking for staff</span>
             <Link
               to="/signup?role=employer"
               className={`${HALF_ACTION} focus-visible:outline-offset-[-6px]`}
@@ -686,13 +701,14 @@ function Close() {
 }
 
 export function HomeC() {
+  const { roles, failed } = useFeaturedRoles()
   return (
     <>
       <Hero />
-      <Board />
+      <Board roles={roles} failed={failed} />
       <Steps />
       <Sectors />
-      <GoodToKnow />
+      <GoodToKnow boardEmpty={roles !== null && !failed && roles.length === 0} />
       <Close />
     </>
   )

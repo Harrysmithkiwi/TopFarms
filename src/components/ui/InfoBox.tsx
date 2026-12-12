@@ -38,7 +38,7 @@ export function InfoBox({ variant, title, className, children, ...props }: InfoB
       {...props}
     >
       {title && (
-        <p className={cn('font-body mb-1 text-[13px] font-semibold', classes.title)}>{title}</p>
+        <p className={cn('font-body mb-1 text-[13px] font-bold', classes.title)}>{title}</p>
       )}
       <div className="font-body text-text text-[13px]">{children}</div>
     </div>

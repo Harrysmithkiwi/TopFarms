@@ -111,7 +111,18 @@ export function PlacementPipeline() {
       setSummary({ state: refused ? 'unauthorised' : 'error' })
       return
     }
-    setSummary({ state: 'ready', data: data as PlacementsSummary })
+    // AD5: a wrong-shaped payload is this panel's error, not a $NaN or a render throw.
+    const d = data as Partial<PlacementsSummary> | null
+    if (
+      typeof d?.count !== 'number' ||
+      typeof d.overdue !== 'number' ||
+      typeof d.value_nzd !== 'number'
+    ) {
+      console.error('placements summary: malformed payload', data)
+      setSummary({ state: 'error' })
+      return
+    }
+    setSummary({ state: 'ready', data: d as PlacementsSummary })
   }, [])
 
   useEffect(() => {
@@ -127,7 +138,7 @@ export function PlacementPipeline() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        eyebrow="Jobs & Revenue"
+        eyebrow="Jobs and revenue"
         title="Placement pipeline"
         description="Placements acknowledged more than 14 days ago are flagged overdue. Open the invoice in Stripe to bill."
       />
@@ -168,7 +179,7 @@ export function PlacementPipeline() {
         searchable={false}
         emptyHeading="No placements yet"
         emptyBody="Acknowledged placements will appear here."
-        errorCopy="Failed to load placements. Refresh the page or check your connection."
+        errorCopy="We could not load placements."
         columns={[
           { key: 'employer', label: 'Employer' },
           { key: 'acked', label: 'Acknowledged' },

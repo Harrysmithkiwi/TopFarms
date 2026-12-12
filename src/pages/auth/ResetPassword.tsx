@@ -9,6 +9,7 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pending } from '@/components/ui/Pending'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from '@/lib/authErrors'
@@ -42,6 +43,8 @@ export function ResetPassword() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Inline, as on Login: a toast leaves while the form it describes is still on screen.
+  const [error, setError] = useState<string | null>(null)
 
   const {
     register,
@@ -109,16 +112,18 @@ export function ResetPassword() {
 
   const onSubmit = async (data: FormValues) => {
     setIsSubmitting(true)
+    setError(null)
     try {
       const result = await updatePassword(data.password)
       if (result.error) {
-        toast.error(authErrorMessage(result.error.message))
+        setError(authErrorMessage(result.error.message))
       } else {
-        toast.success('Password updated successfully! Please log in with your new password.')
+        // A toast here is right: it outlives the navigation it announces.
+        toast.success('Password updated. Sign in with your new password.')
         navigate('/login')
       }
     } catch {
-      toast.error(authErrorMessage())
+      setError(authErrorMessage())
     } finally {
       setIsSubmitting(false)
     }
@@ -130,7 +135,7 @@ export function ResetPassword() {
       className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
     >
       <ArrowLeft size={14} aria-hidden="true" />
-      Back to login
+      Back to sign in
     </Link>
   )
 
@@ -151,7 +156,7 @@ export function ResetPassword() {
 
           <Link
             to="/forgot-password"
-            className="bg-brand-hover hover:bg-brand-900 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 py-2.5 text-center text-sm font-bold text-white transition-[background-color,border-color,scale] duration-150 ease-out motion-safe:active:scale-[0.97]"
+            className={buttonClasses({ className: 'w-full' })}
           >
             Request a new reset link
           </Link>
@@ -235,8 +240,17 @@ export function ResetPassword() {
           }
         />
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Updating password…' : 'Update password'}
+        {error && (
+          <p
+            role="alert"
+            className="bg-danger-bg border-danger text-danger-text-on-bg rounded-8 border p-3 text-sm"
+          >
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" pending={isSubmitting} className="w-full">
+          Update password
         </Button>
       </form>
     </AuthLayout>

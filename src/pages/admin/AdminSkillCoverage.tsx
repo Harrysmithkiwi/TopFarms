@@ -52,7 +52,7 @@ export function AdminSkillCoverage() {
         pageSize={100}
         emptyHeading="No competencies found"
         emptyBody="The taxonomy has not been seeded yet."
-        errorCopy="Failed to load skill coverage. Refresh the page."
+        errorCopy="We could not load skill coverage."
         columns={[
           { key: 'category', label: 'Category' },
           { key: 'name', label: 'Competency' },

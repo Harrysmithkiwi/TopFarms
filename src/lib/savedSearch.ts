@@ -16,6 +16,7 @@ import { SHED_TYPES } from '@/types/domain'
  */
 export const FILTER_KEYS = [
   'q',
+  'sector',
   'role_type',
   'posted_recent',
   'shed_type',
@@ -29,6 +30,26 @@ export const FILTER_KEYS = [
   'accredited',
   'sort',
 ] as const
+
+/**
+ * The board's sector vocabulary: every value `jobs.sector` can hold (CHECK in migration 013,
+ * the same six the job wizard offers), with the labels a seeker reads. Audit M3: Home sent
+ * `?sector=` and no registry knew it. Home calls `cropping` "Arable", so the board does too:
+ * the pill must say what was clicked. Orchard, vineyard and forestry jobs have no value of
+ * their own, so the wizard files them under `other` (audit M2).
+ */
+export const SECTOR_OPTIONS = [
+  { value: 'dairy', label: 'Dairy' },
+  { value: 'sheep_beef', label: 'Sheep & beef' },
+  { value: 'cropping', label: 'Arable' },
+  { value: 'deer', label: 'Deer' },
+  { value: 'mixed', label: 'Mixed' },
+  { value: 'other', label: 'Other' },
+] as const
+
+export function sectorLabel(value: string): string {
+  return SECTOR_OPTIONS.find((s) => s.value === value)?.label ?? value
+}
 
 /**
  * Snapshot the filter keys from URL searchParams into a stable string.
@@ -47,7 +68,7 @@ export function snapshotFilters(searchParams: URLSearchParams): string {
 
 /**
  * Derive a human-readable name from filter values.
- * Priority axes: shed_type → role_type → region → accommodation_type → visa.
+ * Priority axes: shed_type → role_type → sector → region → accommodation_type → visa.
  * Truncates to 50 chars with ellipsis.
  * Falls back to "Saved search YYYY-MM-DD" when no filters.
  */
@@ -77,6 +98,13 @@ export function deriveAutoName(searchParams: URLSearchParams): string {
     } else if (roleTypes.length > 1) {
       parts.push(`${roleTypes.length} roles`)
     }
+  }
+
+  // 2b. Sector — the broadest axis, so it names the search only when nothing narrower does
+  if (parts.length === 0) {
+    const sectors = searchParams.getAll('sector')
+    if (sectors.length === 1) parts.push(sectorLabel(sectors[0]))
+    else if (sectors.length > 1) parts.push(`${sectors.length} sectors`)
   }
 
   // 3. Region — location qualifier

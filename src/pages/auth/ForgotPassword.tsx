@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useLocation } from 'react-router'
-import { toast } from 'sonner'
 import { Mail, ArrowLeft } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
@@ -26,6 +25,8 @@ export function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [sentTo, setSentTo] = useState('')
+  // Inline, as on Login: a toast leaves while the form it describes is still on screen.
+  const [error, setError] = useState<string | null>(null)
 
   // The admin sign-in sends people here with `{ back: '/admin' }`, because /login is the wrong
   // door for them. Sanitised, so a crafted link cannot aim the way out off-site.
@@ -41,16 +42,17 @@ export function ForgotPassword() {
 
   const onSubmit = async (data: FormValues) => {
     setIsSubmitting(true)
+    setError(null)
     try {
       const result = await resetPassword(data.email)
       if (result.error) {
-        toast.error(authErrorMessage(result.error.message))
+        setError(authErrorMessage(result.error.message))
       } else {
         setSentTo(data.email)
         setEmailSent(true)
       }
     } catch {
-      toast.error(authErrorMessage())
+      setError(authErrorMessage())
     } finally {
       setIsSubmitting(false)
     }
@@ -62,7 +64,7 @@ export function ForgotPassword() {
       className="text-brand inline-flex min-h-11 items-center justify-center gap-2 text-sm font-medium underline"
     >
       <ArrowLeft size={14} aria-hidden="true" />
-      Back to login
+      Back to sign in
     </Link>
   )
 
@@ -83,7 +85,7 @@ export function ForgotPassword() {
           <div className="space-y-2 text-center" role="status">
             <p className="text-text-muted text-sm">
               We&rsquo;ve sent a password reset link to{' '}
-              <span className="text-text font-medium break-words">{sentTo}</span>. Click the link to
+              <span className="text-text font-medium break-words">{sentTo}</span>. Open the link to
               set a new password.
             </p>
             <p className="text-text-muted text-xs">
@@ -113,8 +115,17 @@ export function ForgotPassword() {
           error={errors.email?.message}
         />
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Sending…' : 'Send reset link'}
+        {error && (
+          <p
+            role="alert"
+            className="bg-danger-bg border-danger text-danger-text-on-bg rounded-8 border p-3 text-sm"
+          >
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" pending={isSubmitting} className="w-full">
+          Send reset link
         </Button>
 
         <div className="flex justify-center">{backToLogin}</div>

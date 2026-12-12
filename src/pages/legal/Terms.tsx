@@ -66,7 +66,7 @@ export function Terms() {
       <p>
         Employers pay a one-off placement fee only when they hire through TopFarms. The fee is set
         by the salary band on the listing, as shown on our{' '}
-        <a href="/pricing" style={{ textDecoration: 'underline' }}>
+        <a href="/pricing">
           pricing page
         </a>
         : $200 + GST for roles under $55,000, $400 + GST for $55,000 to $80,000, and $800 + GST for
@@ -126,7 +126,7 @@ export function Terms() {
       <p>
         We may update these terms or change the service; material changes will be signposted on the
         site. You may close your account at any time by emailing{' '}
-        <a href="mailto:hello@topfarms.co.nz" style={{ textDecoration: 'underline' }}>
+        <a href="mailto:hello@topfarms.co.nz">
           hello@topfarms.co.nz
         </a>
         .
@@ -136,7 +136,9 @@ export function Terms() {
       <p>These terms are governed by New Zealand law, and NZ courts have jurisdiction.</p>
 
       <h2>Contact</h2>
-      <p>TopFarms — hello@topfarms.co.nz</p>
+      <p>
+        TopFarms — <a href="mailto:hello@topfarms.co.nz">hello@topfarms.co.nz</a>
+      </p>
     </LegalLayout>
   )
 }

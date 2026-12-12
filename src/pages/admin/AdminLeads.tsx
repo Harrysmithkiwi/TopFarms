@@ -575,7 +575,7 @@ export function AdminLeads() {
         ]}
         renderRow={(row, onClick) => (
           <>
-            <td className="px-4 font-medium">
+            <td className="px-4 text-sm font-medium">
               {/* The keyboard path to the drawer (W6-shell-01). */}
               <RowOpenButton onClick={onClick}>
                 <span className="block max-w-[220px] truncate" title={row.display_name}>
@@ -584,12 +584,12 @@ export function AdminLeads() {
               </RowOpenButton>
             </td>
             {/* A2: contact-at-a-glance so the pipeline is workable from the list. */}
-            <td className="px-4">
+            <td className="px-4 text-sm">
               <ContactGlyphs contact={row.contact} />
             </td>
-            <td className="px-4">{TYPE_LABEL[row.type] ?? row.type}</td>
-            <td className="px-4">{row.region ?? '—'}</td>
-            <td className="px-4">
+            <td className="px-4 text-sm">{TYPE_LABEL[row.type] ?? row.type}</td>
+            <td className="px-4 text-sm">{row.region ?? '—'}</td>
+            <td className="px-4 text-sm">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Tag variant={STATUS_TAG[row.status]?.variant ?? 'grey'}>{statusLabel(row.status)}</Tag>
                 {row.category === 'overseas' && <Tag variant="grey">Overseas</Tag>}
@@ -598,8 +598,8 @@ export function AdminLeads() {
                 )}
               </div>
             </td>
-            <td className="px-4 whitespace-nowrap">{sourceLabel(row.source)}</td>
-            <td className="px-4">
+            <td className="px-4 text-sm whitespace-nowrap">{sourceLabel(row.source)}</td>
+            <td className="px-4 text-sm">
               {new Date(row.status_changed_at).toLocaleDateString('en-NZ', {
                 day: '2-digit',
                 month: 'short',

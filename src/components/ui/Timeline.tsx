@@ -30,7 +30,7 @@ export function Timeline({ entries, className, ...props }: TimelineProps) {
 
             {/* Content */}
             <div>
-              <p className="text-text font-body text-[14px] font-semibold">{entry.title}</p>
+              <p className="text-text font-body text-[14px] font-bold">{entry.title}</p>
               {entry.date && (
                 <p className="text-text-subtle font-body mt-0.5 text-[13px]">{entry.date}</p>
               )}

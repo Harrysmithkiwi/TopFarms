@@ -5,6 +5,7 @@ import { Toggle } from '@/components/ui/Toggle'
 import { Button } from '@/components/ui/Button'
 import { SHED_TYPES, HERD_SIZE_BUCKETS } from '@/types/domain'
 import { NZ_REGIONS, ROLE_TYPES } from '@/lib/constants'
+import { SECTOR_OPTIONS, hasActiveFilters as hasFilters } from '@/lib/savedSearch'
 
 interface FilterSidebarProps {
   searchParams: URLSearchParams
@@ -59,7 +60,7 @@ function formatSalaryLabel(value: number): string {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <span className="font-body text-text text-[13px] font-bold">
+    <span className="font-body text-text text-label font-bold">
       {title}
     </span>
   )
@@ -73,6 +74,7 @@ export function FilterSidebar({
   const [showAllRegions, setShowAllRegions] = useState(false)
 
   // Read current filter values from URL params
+  const selectedSectors = searchParams.getAll('sector')
   const selectedRoleTypes = searchParams.getAll('role_type')
   const selectedShedTypes = searchParams.getAll('shed_type')
   const selectedRegions = searchParams.getAll('region')
@@ -106,19 +108,8 @@ export function FilterSidebar({
     onClearAll()
   }
 
-  const hasActiveFilters =
-    selectedRoleTypes.length > 0 ||
-    selectedAccommodationTypes.length > 0 ||
-    searchParams.get('posted_recent') !== null ||
-    selectedShedTypes.length > 0 ||
-    selectedRegions.length > 0 ||
-    selectedContractTypes.length > 0 ||
-    selectedHerdSizes.length > 0 ||
-    salaryMin !== null ||
-    salaryMax !== null ||
-    visa !== null ||
-    accredited !== null ||
-    searchParams.get('q') !== null
+  // The shared predicate, not a hand-kept list: this one had already missed `sector` (M3).
+  const hasActiveFilters = hasFilters(searchParams)
 
   const visibleRegions = showAllRegions ? NZ_REGIONS : NZ_REGIONS.slice(0, 6)
 
@@ -133,8 +124,26 @@ export function FilterSidebar({
     <div className="bg-surface flex flex-col pl-4 sm:pl-6 md:sticky md:top-[calc(var(--header-h)+1rem)] md:h-fit">
       {/* Scrollable filter sections */}
       <div className="flex-1 overflow-y-auto">
-        {/* 1. Role Type */}
+        {/* 0. Sector. Home's sector links land here (audit M3), so the filter they set is one
+            the seeker can see and undo. */}
         <details open className="border-border border-t py-4 first:border-t-0">
+          <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
+            <SectionHeader title="Sector" />
+          </summary>
+          <div className="flex flex-col gap-2">
+            {SECTOR_OPTIONS.map((s) => (
+              <Checkbox
+                key={s.value}
+                label={s.label}
+                checked={selectedSectors.includes(s.value)}
+                onCheckedChange={() => toggleMultiValue('sector', selectedSectors, s.value)}
+              />
+            ))}
+          </div>
+        </details>
+
+        {/* 1. Role Type */}
+        <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
             <SectionHeader title="Role type" />
           </summary>
@@ -203,7 +212,9 @@ export function FilterSidebar({
             <button
               type="button"
               onClick={() => setShowAllRegions((prev) => !prev)}
-              className="font-body text-brand-hover mt-2 text-[12px] hover:underline"
+              // 44px target (P0-4); mt-0.5 rather than mt-2 so the taller box barely moves
+              // the next group down.
+              className="font-body text-brand-hover mt-0.5 -mb-2 inline-flex min-h-11 items-center text-label hover:underline"
             >
               {showAllRegions ? 'Show fewer' : `Show all ${NZ_REGIONS.length} regions`}
             </button>
@@ -235,7 +246,7 @@ export function FilterSidebar({
             <SectionHeader title="Salary range" />
           </summary>
           <div className="px-1">
-            <div className="font-body text-text-muted mb-3 text-[13px]">
+            <div className="font-body text-text-muted mb-3 text-label">
               {formatSalaryLabel(currentSalaryMin)} – {formatSalaryLabel(currentSalaryMax)} /year
             </div>
             <Slider.Root
@@ -328,7 +339,7 @@ export function FilterSidebar({
                 access. But nothing on this list shows a seeker WHICH claims were confirmed, so
                 saying "verified" here would be the overclaim the old sentence existed to avoid.
                 This copy changes again, once, in the commit that ships the badge. */}
-            <p className="font-body text-text-subtle mt-1 text-[12px]">
+            <p className="font-body text-text-subtle mt-1 text-xs">
               Employer-declared. We check these against the INZ register by hand — the results
               are not shown here yet.
             </p>
