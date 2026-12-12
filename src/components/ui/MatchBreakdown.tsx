@@ -67,11 +67,20 @@ function getLowScoreContext(key: DimensionKey): string {
  * "this farm will not sponsor a visa" is more use than reading "-40 points", so they render
  * as their own band above the bars.
  */
-const GATE_LABELS: Record<string, string> = {
-  visa: 'This role does not offer visa sponsorship',
-  terms: 'The job is not the kind of engagement they asked for',
-  accommodation: 'They need housing and this role does not include it',
-  sector: 'A different farming sector than they are looking for',
+const GATE_LABELS: Record<'worker' | 'employer', Record<string, string>> = {
+  employer: {
+    visa: 'This role does not offer visa sponsorship',
+    terms: 'The job is not the kind of engagement they asked for',
+    accommodation: 'They need housing and this role does not include it',
+    sector: 'A different farming sector than they are looking for',
+  },
+  // The worker reads about themselves, so second person (final audit F-06).
+  worker: {
+    visa: 'This role does not offer visa sponsorship',
+    terms: 'The job is not the kind of engagement you asked for',
+    accommodation: 'You need housing and this role does not include it',
+    sector: 'A different farming sector than you are looking for',
+  },
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -118,7 +127,7 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
           <ul className="space-y-0.5">
             {blockers.map((g) => (
               <li key={g} className="font-body text-[13px] text-warn-text-on-bg">
-                {GATE_LABELS[g] ?? g}
+                {GATE_LABELS[audience][g] ?? g}
               </li>
             ))}
           </ul>

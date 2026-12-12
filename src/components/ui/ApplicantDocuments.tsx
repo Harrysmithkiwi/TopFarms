@@ -122,9 +122,10 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
         >
           Documents
         </p>
-        <div className="space-y-1.5">
-          <div className="bg-surface-2 h-9 animate-pulse rounded-12" />
-          <div className="bg-surface-2 h-9 animate-pulse rounded-12" />
+        <div role="status" className="space-y-1.5">
+          <span className="sr-only">Loading documents</span>
+          <div aria-hidden="true" className="bg-surface-2 h-9 animate-pulse rounded-12" />
+          <div aria-hidden="true" className="bg-surface-2 h-9 animate-pulse rounded-12" />
         </div>
       </div>
     )

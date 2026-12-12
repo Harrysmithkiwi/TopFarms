@@ -97,13 +97,15 @@ export function SearchJobCard({
         <div className="flex items-start gap-4">
           {/* Left: content */}
           <div className="min-w-0 flex-1">
-            {/* Title — single interactive toggle for the whole header */}
+            {/* Title: single interactive toggle for the whole header. The focus ring is drawn on
+                the stretched ::after (positioned by the card, outside the truncating h3), because
+                a ring on the button itself is clipped by the h3's overflow (final audit F-01). */}
             <h3 className="font-body text-text truncate text-[15px] leading-snug font-bold">
               <button
                 type="button"
                 onClick={onToggle}
                 aria-expanded={isExpanded}
-                className="focus-visible:ring-brand block max-w-full truncate text-left after:absolute after:inset-0 after:rounded-12 after:content-[''] focus:outline-none focus-visible:ring-2"
+                className="block max-w-full truncate text-left after:absolute after:inset-0 after:rounded-12 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
               >
                 {job.title}
               </button>
@@ -138,7 +140,8 @@ export function SearchJobCard({
               )}
             </div>
 
-            {/* Tags row */}
+            {/* Tags row: job attributes are facts, so every chip is the meta family (grey), never a
+                status colour (CLAUDE.md §10, final audit F-02). */}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {/* Region */}
               <Tag variant="grey">
@@ -153,19 +156,19 @@ export function SearchJobCard({
 
               {/* Shed types */}
               {shedTypes.map((shedType) => (
-                <Tag key={shedType} variant="green">
+                <Tag key={shedType} variant="grey">
                   {SHED_TYPE_LABELS[shedType] ?? shedType}
                 </Tag>
               ))}
 
               {/* Accommodation */}
-              {accommodationAvailable && <Tag variant="green">Accommodation</Tag>}
+              {accommodationAvailable && <Tag variant="grey">Accommodation</Tag>}
 
               {/* Visa sponsorship */}
-              {job.visa_sponsorship && <Tag variant="blue">Visa sponsorship</Tag>}
+              {job.visa_sponsorship && <Tag variant="grey">Visa sponsorship</Tag>}
 
               {/* Couples welcome */}
-              {job.couples_welcome && <Tag variant="warn">Couples welcome</Tag>}
+              {job.couples_welcome && <Tag variant="grey">Couples welcome</Tag>}
             </div>
 
             {/* Salary */}
@@ -183,12 +186,12 @@ export function SearchJobCard({
               className={cn(
                 'relative z-10 -m-3.5 flex h-11 w-11 flex-shrink-0 items-center justify-center',
                 // contrast-exempt-non-text: icon-only save button, same as JobDetailSidebar.
-              isSaved ? 'text-warn' : 'text-text-muted hover:text-warn',
+              isSaved ? 'text-brand' : 'text-text-muted hover:text-brand',
               )}
               aria-label={isSaved ? 'Job saved' : 'Save this job'}
               aria-pressed={isSaved}
             >
-              <Bookmark className={cn('h-4 w-4', isSaved && 'fill-warn')} />
+              <Bookmark className={cn('h-4 w-4', isSaved && 'fill-brand')} />
             </button>
 
             {/* Match circle */}
@@ -198,7 +201,7 @@ export function SearchJobCard({
               ) : (
                 /* Subtle placeholder for visitors */
                 <div className="border-border bg-surface-2 flex h-[50px] w-[50px] items-center justify-center rounded-full border-[1.5px]">
-                  <span className="font-body text-text-subtle text-base">?</span>
+                  <span aria-hidden="true" className="font-body text-text-subtle text-base">?</span>
                 </div>
               )}
             </div>

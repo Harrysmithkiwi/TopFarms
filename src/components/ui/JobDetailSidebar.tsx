@@ -112,11 +112,11 @@ export function JobDetailSidebar({
               'font-body flex min-h-11 items-center gap-1.5 text-[13px] font-medium transition-colors',
               // contrast-exempt-non-text: an icon-only button. The colour reaches the
               // Bookmark glyph below; the accessible name comes from aria-label, not a word.
-              isSaved ? 'text-warn' : 'text-text-muted hover:text-warn',
+              isSaved ? 'text-brand' : 'text-text-muted hover:text-brand',
             )}
             aria-pressed={isSaved}
           >
-            <Bookmark className={cn('h-4 w-4', isSaved ? 'fill-warn text-warn' : '')} />
+            <Bookmark className={cn('h-4 w-4', isSaved ? 'fill-brand text-brand' : '')} />
             {isSaved ? 'Saved' : 'Save'}
           </button>
           <button
