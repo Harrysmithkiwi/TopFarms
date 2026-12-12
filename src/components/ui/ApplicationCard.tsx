@@ -30,7 +30,7 @@ const STATUS_TAG_VARIANT: Record<ApplicationStatus, TagVariant> = {
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
   applied: 'Applied',
-  review: 'Under Review',
+  review: 'Under review',
   interview: 'Interview',
   shortlisted: 'Shortlisted',
   offered: 'Offered',
@@ -95,45 +95,43 @@ export function ApplicationCard({
   return (
     <div
       className={cn(
-        'bg-surface border-border overflow-hidden rounded-12 border-[1.5px]',
+        'bg-surface border-border rounded-12 overflow-hidden border-[1.5px]',
         !isActive && 'opacity-75',
       )}
     >
-      {/* StatusBanner at top */}
+      {/* StatusBanner: a flush band across the top of the card */}
       {bannerConfig && (
-        <div className="mb-4">
-          <StatusBanner
-            variant={bannerConfig.variant}
-            actions={
-              application.status === 'interview' ? (
-                application.interview_accepted_at ? (
-                  // Persisted by accept_interview() — survives refresh, and the
-                  // employer sees the same acceptance on their side.
-                  <p className="font-body text-text text-sm font-semibold">
-                    ✓ Interview accepted — the employer will be in touch to arrange a time.
-                  </p>
-                ) : onAcceptInterview && onDeclineInterview ? (
-                  <div className="mt-2 flex gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => onAcceptInterview(application.id)}
-                    >
-                      Accept
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onDeclineInterview(application.id)}
-                    >
-                      Decline
-                    </Button>
-                  </div>
-                ) : undefined
+        <StatusBanner
+          variant={bannerConfig.variant}
+          actions={
+            application.status === 'interview' ? (
+              application.interview_accepted_at ? (
+                // Persisted by accept_interview() — survives refresh, and the
+                // employer sees the same acceptance on their side.
+                <p className="font-body text-text text-sm font-medium">
+                  ✓ Interview accepted — the employer will be in touch to arrange a time.
+                </p>
+              ) : onAcceptInterview && onDeclineInterview ? (
+                <div className="flex gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onAcceptInterview(application.id)}
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDeclineInterview(application.id)}
+                  >
+                    Decline
+                  </Button>
+                </div>
               ) : undefined
-            }
-          />
-        </div>
+            ) : undefined
+          }
+        />
       )}
 
       {/* Card body */}
@@ -142,22 +140,31 @@ export function ApplicationCard({
         <div className="min-w-0 flex-1">
           {/* Title row + status tag */}
           <div className="flex items-start justify-between gap-2">
-            <Link
-              to={`/jobs/${application.job_id}`}
-              className="font-body text-text hover:text-brand-hover truncate text-[15px] font-semibold transition-colors"
-            >
-              {job?.title ?? 'Job Listing'}
-            </Link>
+            {/* RLS hides a filled or removed job (jobs null): say so, and don't link
+                to a dead /jobs/:id (W4-apps-09). Same wording as SavedJobs. */}
+            {job ? (
+              <Link
+                to={`/jobs/${application.job_id}`}
+                className="font-body text-text hover:text-brand-hover focus-visible:outline-brand rounded-8 truncate text-[17px] leading-[23px] font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {job.title}
+              </Link>
+            ) : (
+              <p className="font-body text-text-muted truncate text-[17px] leading-[23px] font-bold">
+                This listing has been removed
+              </p>
+            )}
             <Tag variant={tagVariant} className="flex-shrink-0">
               {label}
             </Tag>
           </div>
 
           {/* Farm + region */}
-          <p className="font-body text-text-muted mt-0.5 text-sm">
-            {farmName}
-            {region ? ` — ${region}` : ''}
-          </p>
+          {(farmName || region) && (
+            <p className="font-body text-text-muted mt-0.5 text-sm">
+              {[farmName, region].filter(Boolean).join(' · ')}
+            </p>
+          )}
 
           {/* Applied date */}
           <p className="font-body text-text-subtle mt-1 text-xs">
@@ -169,20 +176,23 @@ export function ApplicationCard({
 
           {/* Withdraw button */}
           {isActive && onWithdraw && (
-            <button
-              type="button"
+            // Quiet, not danger red: the destructive step is the confirm that follows.
+            // md:h-11 keeps the 44px target the sm size drops to 36 on desktop (W4-apps-08).
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleWithdraw}
-              className="font-body text-danger mt-2 text-sm hover:underline"
+              className="text-text-muted hover:text-danger-text-on-bg mt-1 -ml-4 md:h-11"
             >
               Withdraw
-            </button>
+            </Button>
           )}
 
           {/* History — real backend events only (application_events). Native
               disclosure: keyboard- and screen-reader-correct for free. */}
           {events && events.length > 0 && (
             <details className="mt-3">
-              <summary className="font-body text-text-muted hover:text-text cursor-pointer text-label font-semibold">
+              <summary className="font-body text-text-muted hover:text-text text-label focus-visible:outline-brand rounded-8 cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
                 History ({events.length})
               </summary>
               <ApplicationTimeline events={events} />

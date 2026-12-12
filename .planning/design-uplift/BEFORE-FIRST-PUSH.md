@@ -42,6 +42,8 @@ Collected from every step's handoff; each was built as far as the existing data 
 - **W3 · Skills save is not atomic:** it deletes then inserts `seeker_skills` from the client. Needs a replace RPC that runs in one transaction.
 - **W3 · Skills by sector:** migration 034 dropped `skills.sector`. Filtering skills by farm type needs that dimension back. The `Skill.sector` type in `domain.ts` is stale.
 - **W3 · Match score reaches the worker's browser:** Step 7 fetches `total_score` and shows only the band word. v11 §1.4 is met on screen but not on the wire. Compute the word on the server.
+- **W5 · GST on the placement invoice:** every fee display now says "+ GST" (Pricing, onboarding Step 6, JobStep7Confirm, HireConfirmModal, PlacementFeeModal). But `supabase/functions/create-placement-invoice/index.ts` has no GST or tax line (grep finds none), so the Stripe invoice would charge the bare $200/$400/$800. Add GST (15%) to the invoice, through Stripe Tax or a tax line, and redeploy. Function change plus deploy, so it is yours.
+- **W4 · Match explanation prompt includes scores:** `supabase/functions/generate-match-explanation` sends "Match score n/100" and per-dimension n/max, and still uses the v2 dimensions. The explanation is now hidden from workers (v11 §1.4). To show it to them again, rewrite the prompt for v3 with no numbers, then redeploy.
 - _(later waves add below)_
 
 ## Decisions only Harry can make

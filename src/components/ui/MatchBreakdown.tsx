@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { MatchCircle } from '@/components/ui/MatchCircle'
 import { MatchBand } from '@/components/ui/MatchBand'
 import { ProgressBar } from '@/components/ui/ProgressBar'
@@ -9,7 +10,8 @@ import type { MatchScore } from '@/types/domain'
 // here: `role` and `contract` exist at all — v2 read neither, so the job's actual role never
 // influenced the match — and `shed_type` fell from 25 (the largest block in v2) to 3, because
 // it is one sector's equipment detail and it was outranking the work itself.
-const DIMENSIONS = [
+// eslint-disable-next-line react-refresh/only-export-components -- deliberate: ExpandableCardTabs reads the same v3 table; one source beats a drifting copy, HMR full-reload is fine
+export const DIMENSIONS = [
   { key: 'role', label: 'Role', max: 18 },
   { key: 'skills', label: 'Skills', max: 15 },
   { key: 'location', label: 'Location', max: 15 },
@@ -23,6 +25,16 @@ const DIMENSIONS = [
 ] as const
 
 type DimensionKey = (typeof DIMENSIONS)[number]['key']
+
+/**
+ * The worker's per-dimension word (§1.4: a word, never `n/max`). No negative rung, same reason
+ * as MatchBand's ladder; a zero says what differs, it does not grade the person.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- deliberate: ExpandableCardTabs reads the same v3 table; one source beats a drifting copy, HMR full-reload is fine
+export function dimensionWord(points: number, max: number): string {
+  if (points / max >= 0.7) return 'Strong'
+  return points > 0 ? 'Partly' : 'Differs'
+}
 
 function getLowScoreContext(key: DimensionKey): string {
   switch (key) {
@@ -93,19 +105,14 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
         ) : (
           <MatchBand score={score.total_score} />
         )}
-        <p
-          className="font-body mt-2 text-[12px] font-semibold"
-          style={{ color: 'var(--color-text-muted)' }}
-        >
-          Overall Match
-        </p>
+        <p className="font-body text-text-muted mt-2 text-[12px] font-medium">Overall match</p>
       </div>
 
       {/* Blockers first: a gate changes whether the role is possible at all, so it belongs
           above the gradient, not buried among the bars. */}
       {blockers.length > 0 && (
         <div className="border-warn-border bg-warn-bg space-y-1 rounded-12 border p-3">
-          <p className="font-body text-[11px] font-semibold tracking-wide uppercase text-warn-text-on-bg">
+          <p className="font-body text-warn-text-on-bg text-[11px] font-medium tracking-wide uppercase">
             {blockers.length === 1 ? 'Blocker' : 'Blockers'}
           </p>
           <ul className="space-y-0.5">
@@ -133,10 +140,10 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
             <div key={dim.key}>
               <div className="flex items-center gap-3">
                 <span
-                  className="font-body w-28 flex-shrink-0 text-[13px] font-semibold"
-                  style={{
-                    color: notApplicable ? 'var(--color-text-subtle)' : 'var(--color-text)',
-                  }}
+                  className={cn(
+                    'font-body w-28 flex-shrink-0 text-[13px] font-medium',
+                    notApplicable ? 'text-text-subtle' : 'text-text',
+                  )}
                 >
                   {dim.label}
                 </span>
@@ -150,28 +157,23 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
                     <ProgressBar progress={(dimScore / dim.max) * 100} />
                   )}
                 </div>
-                {showNumbers && (
-                  <span
-                    className="font-body w-10 flex-shrink-0 text-right text-[12px] tabular-nums"
-                    style={{ color: 'var(--color-text-subtle)' }}
-                  >
+                {showNumbers ? (
+                  <span className="font-body text-text-subtle w-10 flex-shrink-0 text-right text-[12px] tabular-nums">
                     {notApplicable ? '—' : `${dimScore}/${dim.max}`}
+                  </span>
+                ) : (
+                  <span className="font-body text-text-muted w-14 flex-shrink-0 text-right text-[12px]">
+                    {notApplicable ? '' : dimensionWord(dimScore, dim.max)}
                   </span>
                 )}
               </div>
               {notApplicable && (
-                <p
-                  className="mt-0.5 ml-28 pl-1 text-[11px]"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
+                <p className="text-text-subtle mt-0.5 ml-28 pl-1 text-[11px]">
                   Not scored — this match predates the current model
                 </p>
               )}
               {!notApplicable && dimScore === 0 && lowContext && (
-                <p
-                  className="mt-0.5 ml-28 pl-1 text-[11px]"
-                  style={{ color: 'var(--color-text-subtle)' }}
-                >
+                <p className="text-text-subtle mt-0.5 ml-28 pl-1 text-[11px]">
                   {lowContext}
                 </p>
               )}
@@ -184,25 +186,22 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
           the headline is the normalised percentage. Stating the denominator is
           what makes the number explainable rather than merely displayed. */}
       {showNumbers && score.breakdown._meta && (
-        <p className="font-body text-[11px]" style={{ color: 'var(--color-text-subtle)' }}>
+        <p className="font-body text-text-subtle text-[11px]">
           {score.breakdown._meta.raw_total} of {score.breakdown._meta.applicable_max} applicable
           points = {score.total_score}% match
         </p>
       )}
 
-      {/* AI explanation */}
-      {score.explanation && (
+      {/* AI explanation. Employer only: the prompt that writes it
+          (generate-match-explanation buildPrompt) feeds the model "Match score: n/100" and every
+          dimension as n/max, so the text can quote a number back (W4-match-06). It returns to
+          the worker once that prompt forbids numbers. */}
+      {showNumbers && score.explanation && (
         <div className="border-border mt-4 border-t pt-4">
-          <p
-            className="font-body mb-1.5 text-[11px] font-semibold tracking-wide uppercase"
-            style={{ color: 'var(--color-text-subtle)' }}
-          >
+          <p className="font-body text-text-subtle mb-1.5 text-[11px] font-medium tracking-wide uppercase">
             Why this match
           </p>
-          <p
-            className="font-body text-[14px] leading-relaxed"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
+          <p className="font-body text-text-muted text-[14px] leading-relaxed">
             {score.explanation}
           </p>
         </div>

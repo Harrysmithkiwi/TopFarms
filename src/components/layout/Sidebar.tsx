@@ -1,13 +1,9 @@
-import { NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { LayoutDashboard, LogOut } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { SEEKER_NAV } from '@/lib/seekerNav'
+import { SEEKER_NAV, isNavItemActive, type SeekerNavItem } from '@/lib/seekerNav'
 
-interface NavItem {
-  to: string
-  label: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-}
+type NavItem = Pick<SeekerNavItem, 'to' | 'label' | 'icon' | 'also'>
 
 const employerItems: NavItem[] = [
   { to: '/dashboard/employer', label: 'Dashboard', icon: LayoutDashboard },
@@ -22,54 +18,50 @@ const employerItems: NavItem[] = [
 // was centralised ("Find Jobs" vs "Find Work" vs "Find work").
 const seekerItems: NavItem[] = SEEKER_NAV
 
+// One row style for nav items and Sign out. transition-colors, not transition-all; a
+// focus ring that paints (outline-2 on focus-visible, no outline-none in front of it).
+const ROW =
+  'flex min-h-11 w-full items-center gap-3 rounded-8 px-3 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+
 export function Sidebar() {
   const { role, signOut } = useAuth()
+  const { pathname } = useLocation()
 
   const items = role === 'employer' ? employerItems : seekerItems
 
   return (
-    <aside
-      className="hidden min-h-[calc(100vh-56px)] w-60 flex-shrink-0 flex-col border-r md:flex"
-      style={{
-        backgroundColor: 'var(--color-surface)',
-        borderColor: 'var(--color-border)',
-      }}
-    >
+    <aside className="bg-surface border-border hidden min-h-[calc(100vh-56px)] w-60 flex-shrink-0 flex-col border-r md:flex">
       {/* See Nav.tsx: the two navigation landmarks need distinct names. */}
       <nav aria-label="Dashboard sections" className="flex flex-col gap-0.5 p-3">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to.includes('/dashboard')}
-            className={({ isActive }) =>
-              [
-                'flex items-center gap-3 rounded-8 px-3 py-2.5 text-sm transition-all',
-                // Phase 5.0a — was --color-brand on an rgba(45,80,22,0.05) tint:
-                // 3.04:1, an AA failure on the primary navigation of every
-                // dashboard. Inline styles, so scripts/contrast.mjs could not see
-                // it and axe could not reach the route without credentials.
-                // Reuses AdminSidebar's filled active state (white on
-                // brand-hover, 5.02:1) rather than inventing a third answer.
-                isActive
-                  ? 'bg-brand-hover text-text-on-brand font-semibold'
-                  : 'text-text-muted hover:bg-surface-2/50',
-              ].join(' ')
-            }
-          >
-            <item.icon size={18} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+        {items.map((item) => {
+          // Link + isNavItemActive rather than NavLink: NavLink's own matching cannot
+          // light Saved on /dashboard/seeker/saved-searches (W4-saved-05).
+          const active = isNavItemActive(item, pathname)
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
+              className={[
+                ROW,
+                // Phase 5.0a: white on brand-hover (5.02:1), AdminSidebar's filled active
+                // state. Was --color-brand on a 5% tint, 3.04:1, an AA failure.
+                active ? 'bg-brand-hover text-text-on-brand font-bold' : 'text-text-muted hover:bg-surface-2',
+              ].join(' ')}
+            >
+              <item.icon size={18} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          )
+        })}
       </nav>
-      <div className="mt-auto border-t p-3" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="border-border mt-auto border-t p-3">
         <button
           type="button"
           onClick={() => signOut()}
-          className="hover:bg-surface-2/50 flex w-full items-center gap-3 rounded-8 px-3 py-2.5 text-sm transition-all"
-          style={{ color: 'var(--color-text-muted)' }}
+          className={`${ROW} text-text-muted hover:bg-surface-2`}
         >
-          <LogOut size={18} />
+          <LogOut size={18} aria-hidden="true" />
           <span>Sign out</span>
         </button>
       </div>

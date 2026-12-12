@@ -33,7 +33,14 @@ export function Shimmer({
 }) {
   return (
     <div
-      className={cn('bg-surface-2 animate-pulse rounded motion-reduce:animate-none', className)}
+      // rounded-8 only as the default: cn() does not merge rounded-8 with a caller's
+      // rounded-12/rounded-full (numeric radius tokens are unregistered in tailwind-merge),
+      // so applying both would leave the winner to CSS order.
+      className={cn(
+        'bg-surface-2 animate-pulse motion-reduce:animate-none',
+        !/\brounded-/.test(className) && 'rounded-8',
+        className,
+      )}
       style={style}
       aria-hidden="true"
     />
@@ -78,7 +85,7 @@ export function SectionSkeleton({
     <div className="space-y-3 py-8">
       <LoadingAnnouncement label={label} />
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="border-border bg-surface space-y-2 rounded-12 border p-4">
+        <div key={i} className="border-border bg-surface rounded-12 space-y-2 border p-4">
           <Shimmer className="h-4 w-1/3" />
           <Shimmer className="h-3.5 w-4/5" />
         </div>
@@ -108,7 +115,7 @@ export function TableSkeleton({
             {columns.map((c) => (
               <th
                 key={c.key}
-                className="text-text-subtle px-4 py-3 text-left text-xs font-semibold tracking-[0.04em] uppercase"
+                className="text-text-subtle px-4 py-3 text-left text-xs font-medium tracking-[0.04em] uppercase"
               >
                 {c.label}
               </th>

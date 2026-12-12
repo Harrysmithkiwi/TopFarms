@@ -2,15 +2,15 @@
  * Phase 17 SRCH-14 + SRCH-15 — Saved searches dashboard list page.
  *
  * Mirrors MyApplications.tsx card-row layout:
- *   - DashboardLayout hideSidebar wrapper
- *   - rounded-12 empty state with Link to /jobs
+ *   - DashboardLayout wrapper (with the seeker sidebar, like every seeker page)
+ *   - rounded-12 empty state with a "Find work" link to /jobs
  *   - bg-surface border-[1.5px] border-border rounded-12 card rows
  *
  * Introduces the FIRST sonner action-bearing toast in the project:
  *   delete → optimistic hide → 5s undo toast → onAutoClose fires hard DELETE
  *   (sentinel `cancelled` flag flipped by Undo onClick — see RESEARCH §4).
  *
- * Inline rename: click name → controlled Input with Enter (commit) /
+ * Inline rename: the pencil button → controlled Input with Enter (commit) /
  * Escape (revert) / blur (commit). Validation: trim non-empty, ≤100 chars
  * (CHECK constraint in migration 024).
  *
@@ -20,44 +20,86 @@
  */
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { SavedTabs } from '@/components/ui/SavedTabs'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import type { SavedSearch } from '@/types/domain'
 
+/** One value as words, several as a count: "rotary", "3 regions". */
+function many(values: string[], plural: string): string | null {
+  if (values.length === 0) return null
+  return values.length === 1 ? values[0].replace(/_/g, ' ') : `${values.length} ${plural}`
+}
+
 /**
- * Quick filter summary for list-row chips: top distinctive keys.
+ * Quick filter summary for list-row chips: the keyword first, then the
+ * distinctive filters JobSearch reads (JobSearch.tsx:295-406). The keyword
+ * was ignored, so a keyword-only search read as "No filters" (W4-search-04).
  * Returns "No filters" when search_params is empty.
  */
 function summarizeFilters(searchParamsStr: string): string {
   const params = new URLSearchParams(searchParamsStr)
   const parts: string[] = []
+  const q = params.get('q')?.trim()
+  if (q) parts.push(`\u201c${q}\u201d`)
+  for (const [key, plural] of [
+    ['role_type', 'roles'],
+    ['sector', 'sectors'],
+    ['contract_type', 'contract types'],
+  ] as const) {
+    const part = many(params.getAll(key), plural)
+    if (part) parts.push(part)
+  }
   const shed = params.getAll('shed_type')
   if (shed.length > 0) parts.push(shed.length === 1 ? shed[0] : `${shed.length} shed types`)
   const region = params.getAll('region')
   if (region.length > 0) parts.push(region.length === 1 ? region[0] : `${region.length} regions`)
   if (params.getAll('accommodation_type').length > 0) parts.push('accommodation')
   if (params.get('visa') === 'true') parts.push('visa')
+  if (params.get('salary_min') || params.get('salary_max')) parts.push('salary')
+  if (params.getAll('herd_size').length > 0) parts.push('herd size')
+  if (params.get('accredited')) parts.push('accredited')
+  if (params.get('posted_recent')) parts.push('recently posted')
+  // Only a search with no filter at all (page and sort are not filters) says so.
   if (parts.length === 0) return 'No filters'
   return parts.join(' · ')
 }
 
+/** Mirrors SavedSearchRow's line boxes (name 24, gap 4, summary 16; actions
+ *  44 tall) so nothing shifts when the rows land. Shapes are aria-hidden; the
+ *  page announces the wait once. */
 function SkeletonCard() {
   return (
-    <div className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4">
-      <div className="space-y-2">
-        <div className="bg-surface-2 h-4 w-1/2 rounded" />
-        <div className="bg-surface-2 h-3 w-3/4 rounded" />
+    <div
+      aria-hidden="true"
+      className="bg-surface border-border flex animate-pulse flex-col gap-2 rounded-12 border-[1.5px] p-4 motion-reduce:animate-none sm:flex-row sm:items-center sm:gap-3"
+    >
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex h-6 items-center">
+          <div className="bg-surface-2 h-4 w-1/2 rounded-8" />
+        </div>
+        <div className="flex h-4 items-center">
+          <div className="bg-surface-2 h-3 w-3/4 rounded-8" />
+        </div>
+      </div>
+      <div className="flex flex-shrink-0 items-center justify-end gap-1">
+        <div className="bg-surface-2 h-11 w-16 rounded-full md:h-9" />
+        <div className="bg-surface-2 h-11 w-11 rounded-full" />
+        <div className="bg-surface-2 h-11 w-11 rounded-full" />
       </div>
     </div>
   )
 }
+
+const iconButton =
+  'text-text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-brand inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2'
 
 interface SavedSearchRowProps {
   row: SavedSearch
@@ -71,10 +113,17 @@ function SavedSearchRow({ row, onLoad, onDelete, onRename }: SavedSearchRowProps
   const [draft, setDraft] = useState(row.name)
   const [saving, setSaving] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const renameRef = useRef<HTMLButtonElement>(null)
+  /** Enter or Escape hands focus back to the pencil; a blur (focus went elsewhere) does not. */
+  const refocus = useRef(false)
 
   // Focus input when entering edit mode
   useEffect(() => {
     if (editing) inputRef.current?.focus()
+    else if (refocus.current) {
+      refocus.current = false
+      renameRef.current?.focus()
+    }
   }, [editing])
 
   // Sync local draft when row.name changes externally (e.g. parent re-fetch)
@@ -104,7 +153,9 @@ function SavedSearchRow({ row, onLoad, onDelete, onRename }: SavedSearchRowProps
   }
 
   return (
-    <div className="bg-surface border-border flex items-center gap-3 rounded-12 border-[1.5px] p-4">
+    // Below sm the actions drop under the name, so a long name is not squeezed
+    // into the ~140px left beside Load and two 44px icon buttons at 390px.
+    <div className="bg-surface border-border flex flex-col gap-2 rounded-12 border-[1.5px] p-4 sm:flex-row sm:items-center sm:gap-3">
       <div className="min-w-0 flex-1 space-y-1">
         {editing ? (
           <Input
@@ -115,10 +166,12 @@ function SavedSearchRow({ row, onLoad, onDelete, onRename }: SavedSearchRowProps
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
+                refocus.current = true
                 commit()
               }
               if (e.key === 'Escape') {
                 e.preventDefault()
+                refocus.current = true
                 setDraft(row.name)
                 setEditing(false)
               }
@@ -128,31 +181,36 @@ function SavedSearchRow({ row, onLoad, onDelete, onRename }: SavedSearchRowProps
             maxLength={100}
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="font-body w-full truncate text-left text-base font-semibold hover:underline text-text"
-            aria-label={`Rename ${row.name}`}
-          >
-            {row.name}
-          </button>
+          <h2 className="font-body text-text truncate text-base font-bold">{row.name}</h2>
         )}
         <p className="font-body text-label text-text-muted">
           {summarizeFilters(row.search_params)}
         </p>
       </div>
 
-      <div className="flex flex-shrink-0 items-center gap-2">
+      <div className="flex flex-shrink-0 items-center justify-end gap-1">
         <Button variant="primary" size="sm" onClick={() => onLoad(row.search_params)}>
           Load
         </Button>
+        {/* Rename was a click on the name, which read as a link that should load
+            the search (W4-search-05). Now it is its own visible control. */}
+        <button
+          ref={renameRef}
+          type="button"
+          onClick={() => setEditing(true)}
+          disabled={editing}
+          className={`${iconButton} disabled:opacity-50`}
+          aria-label={`Rename ${row.name}`}
+        >
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={() => onDelete(row)}
-          className="hover:bg-surface-2 flex h-9 w-9 items-center justify-center rounded-8 transition-colors"
+          className={`${iconButton} hover:text-danger-text-on-bg`}
           aria-label={`Delete ${row.name}`}
         >
-          <Trash2 className="text-text-muted h-4 w-4" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -246,7 +304,7 @@ export function SavedSearches() {
           restore()
           return
         }
-        toast.success(`"${row.name}" deleted`, {
+        toast.success(`\u201c${row.name}\u201d deleted`, {
           duration: 5000,
           action: {
             label: 'Undo',
@@ -288,18 +346,14 @@ export function SavedSearches() {
   }, [])
 
   return (
-    <DashboardLayout hideSidebar>
+    <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <h1
-            className="font-display text-[36px] leading-[44px] font-medium text-brand-900"
-          >
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-brand-900 text-display-m font-black">
             Saved searches
           </h1>
-          {!loading && rows.length > 0 && (
-            <span
-              className="font-body bg-surface-2 text-text-muted rounded-full px-2.5 py-1 text-xs font-semibold"
-            >
+          {!loading && !loadError && rows.length > 0 && (
+            <span className="font-body bg-surface-2 text-text-muted rounded-full px-2.5 py-1 text-xs font-medium">
               {rows.length}
             </span>
           )}
@@ -309,6 +363,9 @@ export function SavedSearches() {
 
         {loading && (
           <div className="space-y-3">
+            <span role="status" aria-live="polite" className="sr-only">
+              Loading your saved searches
+            </span>
             <SkeletonCard />
             <SkeletonCard />
           </div>
@@ -319,18 +376,14 @@ export function SavedSearches() {
         )}
 
         {!loading && !loadError && rows.length === 0 && (
-          <div
-            className="rounded-12 p-12 text-center bg-surface-2"
-          >
-            <p
-              className="font-body mb-2 text-base font-semibold text-text"
-            >
+          <div className="bg-surface-2 rounded-12 p-12 text-center">
+            <p className="font-body text-text mb-2 text-base font-bold">
               You haven't saved any searches yet.
             </p>
-            <p className="mb-4 text-sm text-text-muted">
+            <p className="text-text-muted mb-5 text-sm">
               Save your filters on the job search page to come back to them later.
             </p>
-            <Link to="/jobs" className="font-body text-brand-hover text-sm font-semibold hover:underline">
+            <Link to="/jobs" className={buttonClasses({ size: 'md' })}>
               Find work
             </Link>
           </div>

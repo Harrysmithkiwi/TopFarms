@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Button } from '@/components/ui/Button'
 import { Pending } from '@/components/ui/Pending'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -51,6 +52,11 @@ import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
  */
 
 const SUMMARY_EMPTY = 'Not set'
+// useSeekerContact cannot tell "still loading" from "prefill failed" (`loaded` is false for
+// both), so an unknown contact value reads as unknown, never as "Not set" (W4-prof-01).
+const CONTACT_UNKNOWN = 'Not loaded yet'
+
+const DISPLAY_M = 'font-display text-brand-900 text-display-m font-black'
 
 function list(options: readonly { value: string; label: string }[], values?: string[] | null) {
   if (!values || values.length === 0) return SUMMARY_EMPTY
@@ -95,7 +101,10 @@ const SECTIONS: Section[] = [
     rows: (p) => [
       {
         label: 'Years farming',
-        value: p.years_experience != null ? `${p.years_experience} years` : SUMMARY_EMPTY,
+        value:
+          p.years_experience != null
+            ? `${p.years_experience} ${p.years_experience === 1 ? 'year' : 'years'}`
+            : SUMMARY_EMPTY,
       },
       { label: 'Shed types', value: list(SHED_TYPES, p.shed_types_experienced) },
       { label: 'Herd sizes', value: list(HERD_SIZE_BUCKETS, p.herd_sizes_worked) },
@@ -121,7 +130,10 @@ const SECTIONS: Section[] = [
     key: 'life-situation',
     title: 'Life situation & preferences',
     rows: (p) => [
-      { label: 'Accommodation needed', value: p.accommodation_needed ? 'Yes' : 'No' },
+      {
+        label: 'Accommodation needed',
+        value: p.accommodation_needed == null ? SUMMARY_EMPTY : p.accommodation_needed ? 'Yes' : 'No',
+      },
       { label: 'Housing', value: list(HOUSING_SUB_OPTIONS, p.housing_sub_options) },
       { label: 'Preferred regions', value: p.preferred_regions?.join(', ') || SUMMARY_EMPTY },
       {
@@ -281,7 +293,23 @@ export function SeekerProfile() {
   if (loading) {
     return (
       <DashboardLayout>
-        <Pending label="Loading your profile" className="min-h-[400px]" />
+        {/* Skeleton in the settled shape: heading, then section cards. Static under reduced motion. */}
+        <div role="status" className="mx-auto max-w-2xl space-y-6">
+          <span className="sr-only">Loading your profile</span>
+          <div className="space-y-2 motion-safe:animate-pulse">
+            <div className="bg-surface-2 h-8 w-48 rounded-8" />
+            <div className="bg-surface-2 h-4 w-72 max-w-full rounded-8" />
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="bg-surface border-border rounded-12 border p-6 motion-safe:animate-pulse">
+              <div className="bg-surface-2 h-5 w-40 rounded-8" />
+              <div className="mt-4 space-y-2.5">
+                <div className="bg-surface-2 h-4 w-3/4 rounded-8" />
+                <div className="bg-surface-2 h-4 w-1/2 rounded-8" />
+              </div>
+            </div>
+          ))}
+        </div>
       </DashboardLayout>
     )
   }
@@ -292,17 +320,15 @@ export function SeekerProfile() {
     return (
       <DashboardLayout>
         <div className="mx-auto max-w-2xl">
-          <div className="bg-surface border-border rounded-16 border p-6 text-center shadow-sm">
-            <h1 className="font-display text-brand-900 text-[20px] leading-7 font-medium">
+          <div className="bg-surface border-border rounded-12 border p-6 text-center">
+            <h1 className={DISPLAY_M}>
               You haven't set up your profile yet
             </h1>
             <p className="text-text-muted mt-2 text-sm">
               Employers match on what's in your profile, so it's worth the few minutes.
             </p>
-            <Link to="/onboarding/seeker" className="mt-5 inline-block">
-              <Button variant="primary" size="md">
-                Set up your profile
-              </Button>
+            <Link to="/onboarding/seeker" className={buttonClasses({ size: 'md', className: 'mt-5' })}>
+              Set up your profile
             </Link>
           </div>
         </div>
@@ -314,10 +340,10 @@ export function SeekerProfile() {
     <DashboardLayout>
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
-          <h1 className="font-display text-brand-900 text-[20px] leading-7 font-medium">
+          <h1 className={DISPLAY_M}>
             Your profile
           </h1>
-          <p className="text-text-muted mt-1 text-sm">
+          <p className="text-text-muted mt-2 text-sm">
             Keep this current — it's what employers match against.
           </p>
         </div>
@@ -328,20 +354,25 @@ export function SeekerProfile() {
           return (
             <section
               key={section.key}
-              className="bg-surface border-border rounded-16 border p-6 shadow-sm"
+              className="bg-surface border-border rounded-12 border p-6"
             >
               <div className="flex items-start justify-between gap-4">
-                <h2 className="text-text text-lg font-semibold">{section.title}</h2>
+                <h2 className="text-text text-lg font-bold">{section.title}</h2>
                 {!isEditing && (
                   <button
                     type="button"
                     onClick={() => setEditing(section.key)}
                     disabled={editing !== null}
-                    className="text-brand-hover focus-visible:outline-brand inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    // One section edits at a time so an open form is never discarded; say why.
+                    title={editing !== null ? 'Save or cancel the open section first' : undefined}
+                    className="text-brand-hover disabled:text-text-muted focus-visible:outline-brand inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-sm font-medium disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                     Edit
                     <span className="sr-only"> {section.title}</span>
+                    {editing !== null && (
+                      <span className="sr-only"> (save or cancel the open section first)</span>
+                    )}
                   </button>
                 )}
               </div>
@@ -370,7 +401,7 @@ export function SeekerProfile() {
                         <button
                           type="button"
                           onClick={() => setEditing(null)}
-                          className="text-text-muted hover:text-text focus-visible:outline-brand min-h-[44px] cursor-pointer text-[13px] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                          className="text-text-muted hover:text-text focus-visible:outline-brand min-h-[44px] cursor-pointer text-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                           Cancel
                         </button>
@@ -465,7 +496,7 @@ export function SeekerProfile() {
                       <button
                         type="button"
                         onClick={() => setEditing(null)}
-                        className="text-text-muted hover:text-text focus-visible:outline-brand min-h-[44px] cursor-pointer text-[13px] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="text-text-muted hover:text-text focus-visible:outline-brand min-h-[44px] cursor-pointer text-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         Cancel
                       </button>
@@ -478,9 +509,15 @@ export function SeekerProfile() {
                     ? [
                         {
                           label: 'Name',
-                          value: [contact.firstName, contact.lastName].filter(Boolean).join(' ') || SUMMARY_EMPTY,
+                          value: !contact.loaded
+                            ? CONTACT_UNKNOWN
+                            : [contact.firstName, contact.lastName].filter(Boolean).join(' ') ||
+                              SUMMARY_EMPTY,
                         },
-                        { label: 'Phone', value: contact.phone || SUMMARY_EMPTY },
+                        {
+                          label: 'Phone',
+                          value: !contact.loaded ? CONTACT_UNKNOWN : contact.phone || SUMMARY_EMPTY,
+                        },
                       ]
                     : section.rows(profile)
                   ).map((row) => (

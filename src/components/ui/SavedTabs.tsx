@@ -20,7 +20,7 @@ export function SavedTabs() {
           end
           className={({ isActive }) =>
             [
-              'font-body inline-flex min-h-9 items-center rounded-full px-3.5 text-label font-semibold transition-colors',
+              'font-body focus-visible:outline-brand text-label inline-flex min-h-11 items-center rounded-full px-4 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2',
               isActive
                 ? 'bg-brand-50 text-brand-900'
                 : 'text-text-muted hover:bg-surface-2 hover:text-text',

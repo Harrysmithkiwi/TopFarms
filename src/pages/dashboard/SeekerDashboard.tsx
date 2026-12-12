@@ -1,40 +1,40 @@
 /**
  * Candidate Home — the seeker's default signed-in surface.
  *
- * 2026-08-28 redesign (candidate-UX brief): the old page was an account
- * summary — profile card, three stat tiles, recent applications. This one is
- * built around "what should I do next": search at the top, one profile
- * action card, then a single tabbed strip (For you / Saved / Applied) that
- * puts jobs — not statistics — at the centre. The "Profile Views 0" tile is
- * gone: a statistic nobody records is a fabrication, not a metric.
+ * 2026-08-28 redesign (candidate-UX brief): built around "what should I do next", with jobs,
+ * not statistics, at the centre. The "Profile Views 0" tile is gone: a statistic nobody
+ * records is a fabrication, not a metric.
  *
- * Structure reference is the ZEIL candidate home (persistent search,
- * personalised welcome, restrained action cards, one job-state tab strip);
- * every visual value is TopFarms canon (docs/_canonical/Brand_and_Design.md).
+ * Wave 4 ticket C (2026-12-12), priority order: greeting, then what's new for the worker
+ * (a pending interview, then the For you / Saved / Applied strip), then what to do next on
+ * their profile, and the training survey last. The h1 greets by first name; the region is a
+ * fact in the subline, never a stand-in for a name.
  *
- * §1.4 discipline: "For you" rows show MatchBand words, never numeric scores.
+ * §1.4 discipline: no number grades the worker. "For you" rows show MatchBand words, and
+ * profile strength is a list of next steps, not a percentage.
  *
- * Waitlist mode is preserved exactly: keyed on the LIVE JOB COUNT, not a
- * flag, so it retires itself the day real inventory lands.
+ * Waitlist mode is keyed on the LIVE JOB COUNT, not a flag, so it retires itself the day
+ * real inventory lands.
  */
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useState, type KeyboardEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { UserRound, Search, MapPin, Bookmark } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { TrainingDemandCard } from '@/components/ui/TrainingDemandCard'
-import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ApplicationCard } from '@/components/ui/ApplicationCard'
 import { MatchBand } from '@/components/ui/MatchBand'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
+import { useSeekerContact } from '@/hooks/useSeekerContact'
 import { NZ_REGIONS } from '@/lib/constants'
-import { computeProfileStrength } from '@/lib/profileStrength'
+import type { ProfileStrengthField } from '@/lib/profileStrength'
 import type { Application, ApplicationStatus, JobListing, JobStatus } from '@/types/domain'
-import { ACTIVE_STATUSES, visaLabel } from '@/types/domain'
+import { ACTIVE_STATUSES, dairynzLabel, visaLabel } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { SectionSkeleton } from '@/components/ui/Skeleton'
+import { Shimmer } from '@/components/ui/Skeleton'
 
 interface SeekerProfile {
   id: string
@@ -86,7 +86,34 @@ const CONTRACT_LABELS: Record<string, string> = {
   casual: 'Casual',
 }
 
-/** Compact job row for the home tabs — title, farm, match word. */
+/** Profile strength as next steps (W4-dash-06). Keyed on the same fields as
+ *  computeProfileStrength, so tsc fails if the shared formula gains one. Listed in the order a
+ *  worker gains most from filling them. */
+const NEXT_STEPS: Record<ProfileStrengthField, string> = {
+  years_experience: 'Add your experience to be matched to more farms',
+  sector_pref: 'Add the kinds of farm work you want',
+  region: 'Add the region you want to work in',
+  visa_status: 'Add your visa or work rights',
+  min_salary: 'Add the pay you are after',
+  dairynz_level: 'Add your DairyNZ qualification, if you have one',
+  shed_types_experienced: 'Add the dairy sheds you have worked in',
+  herd_sizes_worked: 'Add the herd sizes you have worked with',
+}
+/** Onboarding only asks these of dairy seekers (SeekerStep2Experience, SeekerStep3Qualifications),
+ *  so a sheep and beef worker is never nagged for them. */
+const DAIRY_ONLY: ProfileStrengthField[] = [
+  'dairynz_level',
+  'shed_types_experienced',
+  'herd_sizes_worked',
+]
+
+function isMissing(v: unknown) {
+  return v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
+}
+
+const H1 = 'font-display text-brand-900 text-display-m font-black break-words'
+
+/** Compact job row for the home tabs: title, farm, match word. */
 function JobRow({
   to,
   title,
@@ -103,22 +130,94 @@ function JobRow({
       <div className="min-w-0">
         <Link
           to={to}
-          className="font-body text-text hover:text-brand-hover text-base font-semibold"
+          className="font-body text-text hover:text-brand-hover text-base font-bold break-words"
         >
           {title}
         </Link>
-        <p className="text-text-muted mt-0.5 truncate text-label">{subtitle}</p>
+        <p className="text-text-muted text-label mt-0.5 truncate">{subtitle}</p>
       </div>
       {right && <div className="flex-shrink-0">{right}</div>}
     </li>
   )
 }
 
+/** Empty tab: says plainly there is nothing, and offers one next action. */
+function EmptyPanel({
+  title,
+  body,
+  action,
+}: {
+  title: string
+  body?: string
+  action: React.ReactNode
+}) {
+  return (
+    <div className="py-8 text-center">
+      <p className="text-text text-base font-bold">{title}</p>
+      {body && <p className="text-text-muted mx-auto mt-1 max-w-[46ch] text-sm">{body}</p>}
+      <div className="mt-4">{action}</div>
+    </div>
+  )
+}
+
+function Announce({ label }: { label: string }) {
+  return (
+    <span role="status" aria-live="polite" className="sr-only">
+      {label}
+    </span>
+  )
+}
+
+/** Rows that hold the job strip's shape while it loads. */
+function StripRowsSkeleton() {
+  return (
+    <ul aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="border-border space-y-2 border-b py-3 last:border-b-0">
+          <Shimmer className="h-4 w-1/2" />
+          <Shimmer className="h-3.5 w-1/3" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Whole-page wait, in the page's own shape: h1, search, job strip, profile. */
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Announce label="Loading your dashboard" />
+      <div aria-hidden="true" className="space-y-2">
+        <Shimmer className="h-8 w-2/3 max-w-sm" />
+        <Shimmer className="h-4 w-1/2 max-w-xs" />
+      </div>
+      <Shimmer className="h-11 w-full" />
+      <Card className="p-6">
+        <div aria-hidden="true" className="border-border mb-2 flex gap-2 border-b pb-3">
+          <Shimmer className="h-11 w-24" />
+          <Shimmer className="h-11 w-20" />
+          <Shimmer className="h-11 w-24" />
+        </div>
+        <StripRowsSkeleton />
+      </Card>
+      <Card className="p-6">
+        <div aria-hidden="true" className="space-y-3">
+          <Shimmer className="h-5 w-32" />
+          <Shimmer className="h-4 w-3/4" />
+          <Shimmer className="h-4 w-2/3" />
+        </div>
+      </Card>
+    </div>
+  )
+}
+
 type HomeTab = 'foryou' | 'saved' | 'applied'
+const TAB_KEYS: HomeTab[] = ['foryou', 'saved', 'applied']
 
 export function SeekerDashboard() {
   const { session } = useAuth()
   const navigate = useNavigate()
+  const { firstName } = useSeekerContact()
 
   const [profile, setProfile] = useState<SeekerProfile | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
@@ -130,128 +229,160 @@ export function SeekerDashboard() {
   const [applicationCounts, setApplicationCounts] = useState<Record<ApplicationStatus, number>>(
     {} as Record<ApplicationStatus, number>,
   )
+  const [pendingInterviews, setPendingInterviews] = useState(0)
   const [recommended, setRecommended] = useState<RecommendedJob[]>([])
   const [savedJobs, setSavedJobs] = useState<SavedJobEntry[]>([])
   const [savedTotal, setSavedTotal] = useState(0)
+  const [tabsLoading, setTabsLoading] = useState(true)
   const [tabLoadError, setTabLoadError] = useState(false)
+  const [tabsNonce, setTabsNonce] = useState(0)
 
-  const [tab, setTab] = useState<HomeTab>('foryou')
+  // The selected tab lives in the URL, so refresh and back keep it (W4-dash-16).
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab') as HomeTab | null
+  const tab: HomeTab = tabParam && TAB_KEYS.includes(tabParam) ? tabParam : 'foryou'
+  function selectTab(next: HomeTab) {
+    setSearchParams(
+      (p) => {
+        if (next === 'foryou') p.delete('tab')
+        else p.set('tab', next)
+        return p
+      },
+      { replace: true },
+    )
+  }
+
   const [searchQ, setSearchQ] = useState('')
   const [searchRegion, setSearchRegion] = useState('')
 
+  // Profile + live job count. Retry sets loading in its click handler, so the refetch never
+  // renders the profile-less "Welcome to TopFarms" branch (W4-dash-01).
+  const userId = session?.user?.id
   useEffect(() => {
-    async function loadData() {
-      if (!session?.user) {
+    let cancelled = false
+    async function loadProfile() {
+      if (!userId) {
         setLoadingProfile(false)
         return
       }
 
-      // Waitlist state. Keyed on the LIVE JOB COUNT, not a feature flag, so this screen
-      // stops appearing by itself the day real inventory lands — no second deploy, and no
-      // flag left switched on by accident. Until then a seeker who was told "jobs are
-      // coming" must not be handed an empty board and a "Browse jobs" button.
+      // Waitlist state, keyed on the LIVE JOB COUNT. A failed count stays null
+      // (unresolved), never 0, or a network error would show the waitlist.
       const { count: liveJobs, error: liveJobsError } = await supabase
         .from('jobs')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'active')
-      // A failed count must stay null (unresolved), never become 0 — otherwise a
-      // transient network error shows an onboarded seeker the waitlist screen.
+      if (cancelled) return
       setLiveJobCount(liveJobsError ? null : (liveJobs ?? 0))
 
       const { data: profileData, error: profileError } = await supabase
         .from('seeker_profiles')
         .select('*')
-        .eq('user_id', session.user.id)
+        .eq('user_id', userId)
         .single()
+      if (cancelled) return
 
       if (profileError && profileError.code !== 'PGRST116') {
-        // Phase 5.6: falling through leaves profile null, so onboardingProgress
-        // reads 0% and an onboarded seeker is shown the "finish your profile"
-        // prompt. An unknown must not render as a known.
+        // An unknown must not render as a known: a null profile would show an onboarded
+        // seeker the "finish your profile" prompt.
         console.error('SeekerDashboard: failed to load profile', profileError)
         setLoadError(true)
-        setLoadingProfile(false)
-        return
+      } else {
+        setProfile((profileData as SeekerProfile | null) ?? null)
       }
-
-      if (profileData) {
-        setProfile(profileData as SeekerProfile)
-
-        if (profileData.onboarding_complete) {
-          // The three tab data sets load together — each is capped small, and
-          // the queries are all RLS-scoped to this user.
-          const [appsRes, allAppsRes, recRes, savedRes, savedCountRes] = await Promise.all([
-            supabase
-              .from('applications')
-              .select(
-                '*, jobs(title, region, employer_profiles:marketplace_employer_profiles(farm_name))',
-              )
-              .eq('seeker_id', profileData.id)
-              .order('created_at', { ascending: false })
-              .limit(3),
-            supabase.from('applications').select('status').eq('seeker_id', profileData.id),
-            // "For you": the seeker's own precomputed match scores against live
-            // jobs, best first. Rendered as MatchBand words (§1.4 — never a
-            // number for the worker). jobs!inner drops rows whose job is no
-            // longer visible.
-            supabase
-              .from('match_scores')
-              .select(
-                'job_id, total_score, jobs!inner(id, title, region, status, contract_type, employer_profiles:marketplace_employer_profiles(farm_name))',
-              )
-              .eq('seeker_id', profileData.id)
-              .eq('jobs.status', 'active')
-              .order('total_score', { ascending: false })
-              .limit(5),
-            supabase
-              .from('saved_jobs')
-              .select(
-                'job_id, created_at, jobs(id, title, region, status, employer_profiles:marketplace_employer_profiles(farm_name))',
-              )
-              .eq('user_id', session.user.id)
-              .order('created_at', { ascending: false })
-              .limit(5),
-            // True total — the list above is capped at 5, and a capped length
-            // must not masquerade as the count on the tab label.
-            supabase
-              .from('saved_jobs')
-              .select('job_id', { count: 'exact', head: true })
-              .eq('user_id', session.user.id),
-          ])
-
-          // §5: a failed fetch must not render as an empty state ("No matches
-          // yet" would be a false statement about the seeker's data).
-          setTabLoadError(
-            !!(appsRes.error || allAppsRes.error || recRes.error || savedRes.error),
-          )
-          if (appsRes.data) setRecentApplications(appsRes.data as ApplicationWithJob[])
-          if (allAppsRes.data) {
-            const counts = allAppsRes.data.reduce(
-              (acc, app) => {
-                acc[app.status as ApplicationStatus] =
-                  (acc[app.status as ApplicationStatus] ?? 0) + 1
-                return acc
-              },
-              {} as Record<ApplicationStatus, number>,
-            )
-            setApplicationCounts(counts)
-          }
-          if (recRes.data) setRecommended(recRes.data as unknown as RecommendedJob[])
-          if (savedRes.data) setSavedJobs(savedRes.data as unknown as SavedJobEntry[])
-          if (!savedCountRes.error) setSavedTotal(savedCountRes.count ?? 0)
-        }
-      }
-
       setLoadingProfile(false)
     }
+    loadProfile()
+    return () => {
+      cancelled = true
+    }
+  }, [userId, reloadNonce])
 
-    loadData()
-  }, [session?.user?.id, reloadNonce])
+  // The job strip, once the profile says the seeker is onboarded. Its own loading flag, so
+  // its retry shows the strip skeleton and never an empty tab (W4-dash-02).
+  const seekerId = profile?.onboarding_complete ? profile.id : null
+  useEffect(() => {
+    if (!seekerId || !userId) return
+    let cancelled = false
+    async function loadTabs() {
+      const [appsRes, allAppsRes, recRes, savedRes, savedCountRes] = await Promise.all([
+        supabase
+          .from('applications')
+          .select(
+            '*, jobs(title, region, employer_profiles:marketplace_employer_profiles(farm_name))',
+          )
+          .eq('seeker_id', seekerId)
+          .order('created_at', { ascending: false })
+          .limit(3),
+        supabase
+          .from('applications')
+          .select('status, interview_accepted_at')
+          .eq('seeker_id', seekerId),
+        // "For you": the seeker's own precomputed matches against live jobs, best first.
+        // Rendered as MatchBand words (§1.4). jobs!inner drops jobs no longer visible.
+        supabase
+          .from('match_scores')
+          .select(
+            'job_id, total_score, jobs!inner(id, title, region, status, contract_type, employer_profiles:marketplace_employer_profiles(farm_name))',
+          )
+          .eq('seeker_id', seekerId)
+          .eq('jobs.status', 'active')
+          .order('total_score', { ascending: false })
+          .limit(5),
+        supabase
+          .from('saved_jobs')
+          .select(
+            'job_id, created_at, jobs(id, title, region, status, employer_profiles:marketplace_employer_profiles(farm_name))',
+          )
+          .eq('user_id', userId!)
+          .order('created_at', { ascending: false })
+          .limit(5),
+        // True total: the list above is capped at 5, and a capped length must not
+        // masquerade as the count on the tab label.
+        supabase
+          .from('saved_jobs')
+          .select('job_id', { count: 'exact', head: true })
+          .eq('user_id', userId!),
+      ])
+      if (cancelled) return
 
-  const profileStrength = useMemo(
-    () => (profile && profile.onboarding_complete ? computeProfileStrength(profile) : 0),
-    [profile],
-  )
+      // §5: a failed fetch must not render as an empty state.
+      setTabLoadError(!!(appsRes.error || allAppsRes.error || recRes.error || savedRes.error))
+      if (appsRes.data) setRecentApplications(appsRes.data as ApplicationWithJob[])
+      if (allAppsRes.data) {
+        const rows = allAppsRes.data as {
+          status: ApplicationStatus
+          interview_accepted_at: string | null
+        }[]
+        const counts = {} as Record<ApplicationStatus, number>
+        for (const r of rows) counts[r.status] = (counts[r.status] ?? 0) + 1
+        setApplicationCounts(counts)
+        setPendingInterviews(
+          rows.filter((r) => r.status === 'interview' && !r.interview_accepted_at).length,
+        )
+      }
+      if (recRes.data) setRecommended(recRes.data as unknown as RecommendedJob[])
+      if (savedRes.data) setSavedJobs(savedRes.data as unknown as SavedJobEntry[])
+      if (!savedCountRes.error) setSavedTotal(savedCountRes.count ?? 0)
+      setTabsLoading(false)
+    }
+    loadTabs()
+    return () => {
+      cancelled = true
+    }
+  }, [seekerId, userId, tabsNonce])
+
+  function retryProfile() {
+    setLoadError(false)
+    setLoadingProfile(true)
+    setReloadNonce((n) => n + 1)
+  }
+
+  function retryTabs() {
+    setTabLoadError(false)
+    setTabsLoading(true)
+    setTabsNonce((n) => n + 1)
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -262,16 +393,28 @@ export function SeekerDashboard() {
     navigate(qs ? `/jobs?${qs}` : '/jobs')
   }
 
+  function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    const i = TAB_KEYS.indexOf(tab)
+    const next =
+      e.key === 'ArrowRight'
+        ? (i + 1) % TAB_KEYS.length
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + TAB_KEYS.length) % TAB_KEYS.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? TAB_KEYS.length - 1
+              : null
+    if (next === null) return
+    e.preventDefault()
+    selectTab(TAB_KEYS[next])
+    document.getElementById(`home-tab-${TAB_KEYS[next]}`)?.focus()
+  }
+
   if (loadError) {
     return (
       <DashboardLayout>
-        <ErrorState
-          message="We could not load your profile"
-          onRetry={() => {
-            setLoadError(false)
-            setReloadNonce((n) => n + 1)
-          }}
-        />
+        <ErrorState message="We could not load your profile" onRetry={retryProfile} />
       </DashboardLayout>
     )
   }
@@ -279,99 +422,218 @@ export function SeekerDashboard() {
   if (loadingProfile) {
     return (
       <DashboardLayout>
-        <SectionSkeleton />
+        <DashboardSkeleton />
       </DashboardLayout>
     )
   }
 
   const isOnboardingComplete = profile?.onboarding_complete ?? false
   const onboardingStep = profile?.onboarding_step ?? 0
-  const onboardingProgress = Math.round((onboardingStep / 7) * 100)
+  const name = firstName.trim()
 
   const activeApplicationCount = ACTIVE_STATUSES.reduce(
     (sum, status) => sum + (applicationCounts[status] ?? 0),
     0,
   )
 
-  // Waiting, not empty. `null` means the count has not resolved — do not guess.
+  // Waiting, not empty. `null` means the count has not resolved, so do not guess.
   const isWaitlisted = liveJobCount === 0
 
-  const savedCount = savedTotal
+  const isDairy = !profile?.sector_pref?.length || profile.sector_pref.includes('dairy')
+  const nextSteps = profile
+    ? (Object.entries(NEXT_STEPS) as [ProfileStrengthField, string][])
+        .filter(([field]) => isMissing(profile[field]) && (isDairy || !DAIRY_ONLY.includes(field)))
+        .map(([, text]) => text)
+    : []
 
   const tabs: { key: HomeTab; label: string }[] = [
     { key: 'foryou', label: 'For you' },
-    { key: 'saved', label: savedCount > 0 ? `Saved (${savedCount})` : 'Saved' },
+    { key: 'saved', label: savedTotal > 0 ? `Saved (${savedTotal})` : 'Saved' },
     {
       key: 'applied',
       label: activeApplicationCount > 0 ? `Applied (${activeApplicationCount})` : 'Applied',
     },
   ]
 
+  // Straw is the seeker-side highlight fill (Brand_and_Design.md: seeker highlight panels).
+  // Text on straw is ink only.
+  const waitlistPanel = isWaitlisted ? (
+    <section aria-labelledby="waitlist-heading" className="bg-straw rounded-16 px-5 py-4">
+      <h2 id="waitlist-heading" className="text-text text-base font-bold">
+        You&rsquo;re on the list. Farms are being added now.
+      </h2>
+      <p className="text-text mt-1 max-w-[62ch] text-sm">
+        When a farm posts a job that matches you, we&rsquo;ll email you. No need to check back.
+      </p>
+    </section>
+  ) : null
+
+  // Only reachable with live jobs, so "Find work" never leads to an empty board.
+  const findWork = (
+    <Link to="/jobs" className={buttonClasses()}>
+      Find work
+    </Link>
+  )
+  const editProfile = (
+    <Link to="/dashboard/seeker/profile" className={buttonClasses({ variant: 'outline' })}>
+      Edit profile
+    </Link>
+  )
+
+  function renderPanel() {
+    if (tabsLoading) {
+      return (
+        <>
+          <Announce label="Loading your jobs" />
+          <StripRowsSkeleton />
+        </>
+      )
+    }
+    if (tabLoadError) {
+      return (
+        <ErrorState message="We couldn't load your jobs" onRetry={retryTabs} className="py-8" />
+      )
+    }
+
+    if (tab === 'foryou') {
+      if (recommended.length === 0) {
+        return isWaitlisted ? (
+          <EmptyPanel
+            title="No matches yet"
+            body="Your matches will show here as farms post jobs."
+            action={editProfile}
+          />
+        ) : (
+          <EmptyPanel
+            title="No matches yet"
+            body="Look at what's live, or add to your profile so we can match you."
+            action={findWork}
+          />
+        )
+      }
+      return (
+        <>
+          <ul>
+            {recommended.map((rec) => (
+              <JobRow
+                key={rec.job_id}
+                to={`/jobs/${rec.jobs.id}`}
+                title={rec.jobs.title}
+                subtitle={[
+                  rec.jobs.employer_profiles?.farm_name,
+                  rec.jobs.region,
+                  CONTRACT_LABELS[rec.jobs.contract_type],
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                right={<MatchBand score={rec.total_score} />}
+              />
+            ))}
+          </ul>
+          <Link
+            to="/jobs?sort=match"
+            className="font-body text-brand-hover mt-3 inline-flex min-h-11 items-center text-sm font-bold"
+          >
+            See all matches
+          </Link>
+        </>
+      )
+    }
+
+    if (tab === 'saved') {
+      if (savedJobs.length === 0) {
+        return (
+          <EmptyPanel
+            title="No saved jobs yet"
+            body="Tap the bookmark on any job to keep it here."
+            action={isWaitlisted ? editProfile : findWork}
+          />
+        )
+      }
+      return (
+        <>
+          <ul>
+            {savedJobs.map((sj) => (
+              <JobRow
+                key={sj.job_id}
+                to={sj.jobs ? `/jobs/${sj.jobs.id}` : '/dashboard/seeker/saved'}
+                title={sj.jobs?.title ?? 'This listing has been removed'}
+                subtitle={[sj.jobs?.employer_profiles?.farm_name, sj.jobs?.region]
+                  .filter(Boolean)
+                  .join(' · ')}
+                right={
+                  <Bookmark
+                    size={16}
+                    className="text-brand-accent fill-brand-accent"
+                    aria-hidden="true"
+                  />
+                }
+              />
+            ))}
+          </ul>
+          <Link
+            to="/dashboard/seeker/saved"
+            className="font-body text-brand-hover mt-3 inline-flex min-h-11 items-center text-sm font-bold"
+          >
+            View all saved jobs
+          </Link>
+        </>
+      )
+    }
+
+    if (recentApplications.length === 0) {
+      return (
+        <EmptyPanel
+          title="No applications yet"
+          body={
+            isWaitlisted ? "No jobs are live yet. We'll email you when one matches." : undefined
+          }
+          action={isWaitlisted ? editProfile : findWork}
+        />
+      )
+    }
+    return (
+      <>
+        <div className="space-y-3">
+          {recentApplications.map((app) => (
+            <ApplicationCard key={app.id} application={app} />
+          ))}
+        </div>
+        <Link
+          to="/dashboard/seeker/applications"
+          className="font-body text-brand-hover mt-3 inline-flex min-h-11 items-center text-sm font-bold"
+        >
+          View all applications
+        </Link>
+      </>
+    )
+  }
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {isWaitlisted && (
-          <Card className="border-brand/30 bg-brand-50 p-6">
-            <h2 className="text-text mb-1 text-lg font-semibold">
-              You're on the list — farms are being added now
-            </h2>
-            <p className="text-text-muted max-w-[62ch] text-sm">
-              We're signing up farms across the country. The moment one is posted that matches
-              what you're after, we'll email you — you don't need to check back.
-            </p>
-            <p className="text-text-muted mt-3 max-w-[62ch] text-sm">
-              {isOnboardingComplete
-                ? 'Your profile is complete, so you\'ll be in the running from the first listing.'
-                : 'The more of your profile we have, the better we can match you — and the earlier you show up to an employer.'}
-            </p>
-            {!isOnboardingComplete && (
-              <Link
-                to="/onboarding/seeker"
-                className={cn(
-                  'font-body mt-4 inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                  'bg-brand-hover hover:bg-brand-900 text-white',
-                  'min-h-[44px] px-4 py-2 text-label',
-                )}
-              >
-                {onboardingStep > 0 ? 'Finish your profile' : 'Complete your profile'}
-              </Link>
-            )}
-          </Card>
-        )}
-
         {/* Onboarding prompt (only if not complete) */}
         {!isOnboardingComplete && (
           <>
-            <div>
-              <h1 className="font-display text-brand-900 text-[36px] leading-[44px] font-medium">
-                Welcome to TopFarms
-              </h1>
-              <p className="text-text-muted mt-1 text-sm">Your job seeker dashboard</p>
-            </div>
-
+            <h1 className={H1}>Welcome to TopFarms</h1>
+            {waitlistPanel}
             <Card className="p-6">
               <div className="flex flex-col gap-6 md:flex-row md:items-center">
-                <div className="bg-brand-50 flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-16">
-                  <UserRound className="text-brand h-8 w-8" aria-hidden="true" />
+                <div className="bg-brand-50 rounded-16 flex h-16 w-16 flex-shrink-0 items-center justify-center">
+                  <UserRound className="text-brand-accent h-8 w-8" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-text mb-1 text-lg font-semibold">
-                    Complete your profile to start matching with jobs
+                  <h2 className="text-text mb-1 text-lg font-bold">
+                    Finish your profile to be matched to farms
                   </h2>
-                  <ProgressBar progress={onboardingProgress} className="mt-3 mb-4" />
-                  <p className="text-text-subtle text-xs">
-                    {onboardingStep} of 7 steps completed
+                  <p className="text-text-muted text-sm">
+                    {onboardingStep > 0
+                      ? 'You have made a start. Pick up where you left off.'
+                      : 'Tell us the work you are after and we will match you to farms.'}
                   </p>
                 </div>
                 <div className="flex-shrink-0">
-                  <Link
-                    to="/onboarding/seeker"
-                    className={cn(
-                      'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                      'bg-brand-hover hover:bg-brand-900 text-white',
-                      'px-4 py-2 text-label',
-                    )}
-                  >
+                  <Link to="/onboarding/seeker" className={buttonClasses()}>
                     {onboardingStep > 0 ? 'Finish your profile' : 'Complete your profile'}
                   </Link>
                 </div>
@@ -383,28 +645,29 @@ export function SeekerDashboard() {
         {/* Candidate Home (when onboarding complete) */}
         {isOnboardingComplete && (
           <>
-            {/* Header */}
             <div>
-              <h1 className="font-display text-brand-900 text-[36px] leading-[44px] font-medium">
-                Welcome back{profile?.region ? ` — ${profile.region}` : ''}
-              </h1>
-              <p className="text-text-muted mt-1 text-sm">
-                {isWaitlisted
-                  ? 'We\'ll email you the moment a matching farm goes live.'
-                  : 'Here\'s where your job search is up to.'}
-              </p>
+              <h1 className={H1}>{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
+              {(profile?.region || !isWaitlisted) && (
+                <p className="text-text-muted mt-1 text-sm">
+                  {profile?.region && `Your region: ${profile.region}. `}
+                  {!isWaitlisted && 'Here’s where your job search is up to.'}
+                </p>
+              )}
             </div>
 
-            {/* Search — the front door to the marketplace, always one step away.
-                Submits into the real /jobs search, never a duplicate system. */}
-            <Card className="p-4">
+            {waitlistPanel}
+
+            {/* Search: the front door to the marketplace, submitting into the real /jobs
+                search. A row, not a card, so the strip below stays the focal point. Hidden
+                while waitlisted: "Find work" must never lead to an empty board. */}
+            {!isWaitlisted && (
               <form
                 onSubmit={handleSearch}
                 role="search"
                 aria-label="Job search"
                 className="flex flex-col gap-3 sm:flex-row sm:items-center"
               >
-                <div className="border-border focus-within:border-brand flex min-h-11 flex-1 items-center gap-2 rounded-8 border px-3">
+                <div className="border-border-strong bg-surface focus-within:outline-brand rounded-8 flex min-h-11 flex-1 items-center gap-2 border px-3 focus-within:outline-2 focus-within:outline-offset-2">
                   <Search size={16} className="text-text-subtle flex-shrink-0" aria-hidden="true" />
                   <label htmlFor="home-search-q" className="sr-only">
                     Search jobs by title or keyword
@@ -415,10 +678,10 @@ export function SeekerDashboard() {
                     value={searchQ}
                     onChange={(e) => setSearchQ(e.target.value)}
                     placeholder="Job title or keyword"
-                    className="font-body text-text placeholder:text-text-subtle w-full min-w-0 bg-transparent text-sm outline-none"
+                    className="font-body text-text placeholder:text-text-subtle min-h-11 w-full min-w-0 bg-transparent text-sm outline-none"
                   />
                 </div>
-                <div className="border-border focus-within:border-brand flex min-h-11 items-center gap-2 rounded-8 border px-3 sm:w-56">
+                <div className="border-border-strong bg-surface focus-within:outline-brand rounded-8 flex min-h-11 items-center gap-2 border px-3 focus-within:outline-2 focus-within:outline-offset-2 sm:w-56">
                   <MapPin size={16} className="text-text-subtle flex-shrink-0" aria-hidden="true" />
                   <label htmlFor="home-search-region" className="sr-only">
                     Region
@@ -427,7 +690,7 @@ export function SeekerDashboard() {
                     id="home-search-region"
                     value={searchRegion}
                     onChange={(e) => setSearchRegion(e.target.value)}
-                    className="font-body text-text w-full bg-transparent text-sm outline-none"
+                    className="font-body text-text min-h-11 w-full bg-transparent text-sm outline-none"
                   >
                     <option value="">All regions</option>
                     {NZ_REGIONS.map((r) => (
@@ -437,288 +700,150 @@ export function SeekerDashboard() {
                     ))}
                   </select>
                 </div>
-                <button
-                  type="submit"
-                  className={cn(
-                    'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                    'bg-brand-hover hover:bg-brand-900 text-white',
-                    'min-h-11 px-5 text-label',
-                  )}
-                >
+                <button type="submit" className={buttonClasses()}>
                   Find work
                 </button>
               </form>
-            </Card>
+            )}
 
-            {/* Training demand capture (go-live S1) — placement A, operator-approved
-                2026-08-07: between the header and the profile card, dismissible,
-                outside every launch funnel. */}
-            <TrainingDemandCard role="seeker" context="seeker-dashboard" />
+            {/* What's new first: an interview the worker has not answered. The dashboard
+                card has no accept/decline (W4-dash-07), so this sends them where they can. */}
+            {pendingInterviews > 0 && !tabsLoading && !tabLoadError && (
+              <section
+                aria-labelledby="interview-heading"
+                className="bg-straw rounded-16 flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <h2 id="interview-heading" className="text-text text-base font-bold">
+                  {pendingInterviews === 1
+                    ? 'A farm wants to interview you'
+                    : 'Farms want to interview you'}
+                </h2>
+                <Link
+                  to="/dashboard/seeker/applications"
+                  className="font-body text-text focus-visible:outline-text inline-flex min-h-11 items-center text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  Reply on your applications page
+                </Link>
+              </section>
+            )}
 
-            {/* Profile summary card */}
+            {/* The job strip: one tabbed surface for discovery and tracking. Full WAI-ARIA
+                tabs: roles, aria-selected, roving tabindex, Arrow/Home/End. */}
             <Card className="p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-text text-base font-semibold">Your Profile</h2>
-                    <Link
-                      to="/dashboard/seeker/profile"
-                      className="font-body text-brand-hover text-sm font-semibold"
+              <h2 id="home-jobs-heading" className="sr-only">
+                Your jobs
+              </h2>
+              <div
+                role="tablist"
+                aria-labelledby="home-jobs-heading"
+                className="border-border mb-2 flex flex-wrap gap-1.5 border-b pb-3"
+              >
+                {tabs.map((t) => {
+                  const selected = tab === t.key
+                  return (
+                    <button
+                      key={t.key}
+                      id={`home-tab-${t.key}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls={selected ? `home-panel-${t.key}` : undefined}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => selectTab(t.key)}
+                      onKeyDown={onTabKeyDown}
+                      className={cn(
+                        'font-body text-label inline-flex min-h-11 items-center rounded-full px-4 font-medium transition-colors',
+                        'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
+                        selected
+                          ? 'bg-brand-50 text-brand-900 font-bold'
+                          : 'text-text-muted hover:bg-surface-2 hover:text-text',
+                      )}
                     >
-                      Edit profile
-                    </Link>
-                  </div>
-                  <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {profile?.years_experience != null && (
-                      <div>
-                        <p className="text-micro text-text-subtle font-semibold tracking-wide uppercase">
-                          Experience
-                        </p>
-                        <p className="text-text mt-0.5 text-sm font-semibold">
-                          {profile.years_experience}y
-                        </p>
-                      </div>
-                    )}
-                    {profile?.dairynz_level && profile.dairynz_level !== 'none' && (
-                      <div>
-                        <p className="text-micro text-text-subtle font-semibold tracking-wide uppercase">
-                          DairyNZ
-                        </p>
-                        <p className="text-text mt-0.5 text-sm font-semibold capitalize">
-                          {profile.dairynz_level.replace('_', ' ')}
-                        </p>
-                      </div>
-                    )}
-                    {profile?.region && (
-                      <div>
-                        <p className="text-micro text-text-subtle font-semibold tracking-wide uppercase">
-                          Region
-                        </p>
-                        <p className="text-text mt-0.5 text-sm font-semibold">{profile.region}</p>
-                      </div>
-                    )}
-                    {profile?.visa_status && (
-                      <div>
-                        <p className="text-micro text-text-subtle font-semibold tracking-wide uppercase">
-                          Visa
-                        </p>
-                        <p className="text-text mt-0.5 text-sm font-semibold">
-                          {visaLabel(profile.visa_status)}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="mb-1 flex items-center justify-between">
-                      <p className="text-text-muted text-xs">Profile strength</p>
-                      <p className="text-brand-hover text-xs font-semibold">{profileStrength}%</p>
-                    </div>
-                    <ProgressBar progress={profileStrength} />
-                    {profileStrength < 100 && (
-                      <p className="text-text-subtle mt-2 text-xs">
-                        A fuller profile means better matches — and employers see you sooner.
-                      </p>
-                    )}
-                  </div>
-                </div>
+                      {t.label}
+                    </button>
+                  )
+                })}
+              </div>
+              <div
+                id={`home-panel-${tab}`}
+                role="tabpanel"
+                aria-labelledby={`home-tab-${tab}`}
+                tabIndex={0}
+                className="focus-visible:outline-brand rounded-8 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {renderPanel()}
               </div>
             </Card>
 
-            {/* The job strip: one tabbed surface for discovery and tracking.
-                Buttons + conditional panels, not routes — each tab has a
-                "View all" link into its full page. */}
+            {/* Profile: facts, then what to do next. No percentage (W4-dash-06). */}
             <Card className="p-6">
-              {/* Toggle buttons, not role="tab": the full WAI-ARIA tabs pattern
-                  needs aria-controls, tabpanels and arrow-key roving focus;
-                  claiming the roles without the behaviour promises keyboard
-                  interactions that don't exist. aria-pressed states the truth. */}
-              <div aria-label="Your jobs" className="border-border mb-4 flex gap-1.5 border-b pb-3">
-                {tabs.map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    aria-pressed={tab === t.key}
-                    onClick={() => setTab(t.key)}
-                    className={cn(
-                      'font-body inline-flex min-h-9 items-center rounded-full px-3.5 text-label font-semibold transition-colors',
-                      tab === t.key
-                        ? 'bg-brand-50 text-brand-900'
-                        : 'text-text-muted hover:bg-surface-2 hover:text-text',
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-text text-base font-bold">Your profile</h2>
+                <Link
+                  to="/dashboard/seeker/profile"
+                  className="font-body text-brand-hover inline-flex min-h-11 items-center text-sm font-bold"
+                >
+                  Edit profile
+                </Link>
               </div>
-
-              {tabLoadError && (
-                <div className="py-8 text-center">
-                  <p className="text-text mb-1 text-sm font-semibold">
-                    We couldn't load your jobs
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setReloadNonce((n) => n + 1)}
-                    className="font-body text-brand-hover text-sm font-semibold"
-                  >
-                    Try again
-                  </button>
-                </div>
-              )}
-
-              {/* For you */}
-              {!tabLoadError && tab === 'foryou' && (
+              <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {profile?.years_experience != null && (
+                  <div>
+                    <dt className="text-micro text-text-subtle font-medium tracking-wide uppercase">
+                      Experience
+                    </dt>
+                    <dd className="text-text mt-0.5 text-sm font-medium">
+                      {profile.years_experience} {profile.years_experience === 1 ? 'year' : 'years'}
+                    </dd>
+                  </div>
+                )}
+                {profile?.dairynz_level && profile.dairynz_level !== 'none' && (
+                  <div>
+                    <dt className="text-micro text-text-subtle font-medium tracking-wide uppercase">
+                      DairyNZ
+                    </dt>
+                    <dd className="text-text mt-0.5 text-sm font-medium">
+                      {dairynzLabel(profile.dairynz_level)}
+                    </dd>
+                  </div>
+                )}
+                {profile?.region && (
+                  <div>
+                    <dt className="text-micro text-text-subtle font-medium tracking-wide uppercase">
+                      Region
+                    </dt>
+                    <dd className="text-text mt-0.5 text-sm font-medium">{profile.region}</dd>
+                  </div>
+                )}
+                {profile?.visa_status && (
+                  <div>
+                    <dt className="text-micro text-text-subtle font-medium tracking-wide uppercase">
+                      Visa
+                    </dt>
+                    <dd className="text-text mt-0.5 text-sm font-medium">
+                      {visaLabel(profile.visa_status)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {nextSteps.length > 0 ? (
                 <div>
-                  {isWaitlisted ? (
-                    <div className="py-8 text-center">
-                      <p className="text-text mb-1 text-sm font-semibold">
-                        Matches are on their way
-                      </p>
-                      <p className="text-text-muted mx-auto max-w-[46ch] text-sm">
-                        Farms are being added now. When a job matches your profile, it shows up
-                        here — and we'll email you.
-                      </p>
-                    </div>
-                  ) : recommended.length === 0 ? (
-                    <div className="py-8 text-center">
-                      <p className="text-text-muted mb-3 text-sm">
-                        No matches yet — browse what's live or sharpen your profile.
-                      </p>
-                      <Link
-                        to="/jobs"
-                        className={cn(
-                          'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                          'bg-brand-hover hover:bg-brand-900 text-white',
-                          'min-h-[44px] px-4 py-2 text-label',
-                        )}
-                      >
-                        Find work
-                      </Link>
-                    </div>
-                  ) : (
-                    <>
-                      <ul>
-                        {recommended.map((rec) => (
-                          <JobRow
-                            key={rec.job_id}
-                            to={`/jobs/${rec.jobs.id}`}
-                            title={rec.jobs.title}
-                            subtitle={[
-                              rec.jobs.employer_profiles?.farm_name,
-                              rec.jobs.region,
-                              CONTRACT_LABELS[rec.jobs.contract_type],
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                            right={<MatchBand score={rec.total_score} />}
-                          />
-                        ))}
-                      </ul>
-                      <Link
-                        to="/jobs?sort=match"
-                        className="font-body text-brand-hover mt-3 inline-block text-sm font-semibold"
-                      >
-                        See all matches
-                      </Link>
-                    </>
-                  )}
+                  <h3 className="text-text text-sm font-bold">Next steps</h3>
+                  <ul className="text-text-muted mt-1 list-disc space-y-1 pl-5 text-sm">
+                    {nextSteps.slice(0, 3).map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-
-              {/* Saved */}
-              {!tabLoadError && tab === 'saved' && (
-                <div>
-                  {savedJobs.length === 0 ? (
-                    <div className="py-8 text-center">
-                      <p className="text-text-muted mb-1 text-sm">
-                        You haven't saved any jobs yet.
-                      </p>
-                      <p className="text-text-subtle mb-3 text-sm">
-                        Tap the bookmark on any job to keep it here.
-                      </p>
-                      {!isWaitlisted && (
-                        <Link
-                          to="/jobs"
-                          className="font-body text-brand-hover text-sm font-semibold"
-                        >
-                          Find work
-                        </Link>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      <ul>
-                        {savedJobs.map((sj) => (
-                          <JobRow
-                            key={sj.job_id}
-                            to={sj.jobs ? `/jobs/${sj.jobs.id}` : '/dashboard/seeker/saved'}
-                            title={sj.jobs?.title ?? 'This listing has been removed'}
-                            subtitle={[sj.jobs?.employer_profiles?.farm_name, sj.jobs?.region]
-                              .filter(Boolean)
-                              .join(' · ')}
-                            right={
-                              <Bookmark
-                                size={16}
-                                className="text-warn fill-warn"
-                                aria-hidden="true"
-                              />
-                            }
-                          />
-                        ))}
-                      </ul>
-                      <Link
-                        to="/dashboard/seeker/saved"
-                        className="font-body text-brand-hover mt-3 inline-block text-sm font-semibold"
-                      >
-                        View all saved jobs
-                      </Link>
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* Applied */}
-              {!tabLoadError && tab === 'applied' && (
-                <div>
-                  {recentApplications.length === 0 ? (
-                    <div className="py-8 text-center">
-                      <p className="text-text-muted mb-3 text-sm">
-                        {isWaitlisted
-                          ? 'No jobs are live yet — we\'ll email you'
-                          : 'No applications yet'}
-                      </p>
-                      {/* Sending someone to an empty board is the fastest way to lose them. */}
-                      {!isWaitlisted && (
-                        <Link
-                          to="/jobs"
-                          className={cn(
-                            'font-body inline-flex items-center justify-center rounded-8 font-bold transition-all duration-200',
-                            'bg-brand-hover hover:bg-brand-900 text-white',
-                            'min-h-[44px] px-4 py-2 text-label',
-                          )}
-                        >
-                          Find work
-                        </Link>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="space-y-3">
-                        {recentApplications.map((app) => (
-                          <ApplicationCard key={app.id} application={app} />
-                        ))}
-                      </div>
-                      <Link
-                        to="/dashboard/seeker/applications"
-                        className="font-body text-brand-hover mt-3 inline-block text-sm font-semibold"
-                      >
-                        View all applications
-                      </Link>
-                    </>
-                  )}
-                </div>
+              ) : (
+                <p className="text-text-muted text-sm">Your profile has everything we match on.</p>
               )}
             </Card>
+
+            {/* Training demand capture (go-live S1). Last on the page (Wave 4 ticket C): it is
+                an optional survey, so it sits below the worker's own jobs and profile. Still
+                dismissible and outside every launch funnel. */}
+            <TrainingDemandCard role="seeker" context="seeker-dashboard" />
           </>
         )}
       </div>

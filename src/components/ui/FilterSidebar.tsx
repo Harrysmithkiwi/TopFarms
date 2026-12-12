@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import * as Slider from '@radix-ui/react-slider'
-import { X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Toggle } from '@/components/ui/Toggle'
 import { Button } from '@/components/ui/Button'
@@ -12,9 +10,6 @@ interface FilterSidebarProps {
   searchParams: URLSearchParams
   onFilterChange: (key: string, value: string | string[] | null) => void
   onClearAll: () => void
-  resultCount?: number
-  onClose?: () => void
-  isMobile?: boolean
 }
 
 // Audit F-22: this file used to hold its own snake_case role list — farm_manager,
@@ -64,7 +59,7 @@ function formatSalaryLabel(value: number): string {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <span className="font-body text-[13px] font-semibold" style={{ color: 'var(--color-text)' }}>
+    <span className="font-body text-text text-[13px] font-bold">
       {title}
     </span>
   )
@@ -74,9 +69,6 @@ export function FilterSidebar({
   searchParams,
   onFilterChange,
   onClearAll,
-  resultCount,
-  onClose,
-  isMobile = false,
 }: FilterSidebarProps) {
   const [showAllRegions, setShowAllRegions] = useState(false)
 
@@ -131,31 +123,16 @@ export function FilterSidebar({
   const visibleRegions = showAllRegions ? NZ_REGIONS : NZ_REGIONS.slice(0, 6)
 
   return (
-    <div
-      // The rail clears the sticky ShellNav, then keeps the 1rem gap it always had.
-      // --header-h is the one source; JobSearch's mobile Filters row reads the same.
-      className={cn(
-        'bg-surface flex flex-col',
-        isMobile ? 'h-full' : 'sticky top-[calc(var(--header-h)+1rem)] h-fit pl-6',
-      )}
-    >
-      {/* Mobile header */}
-      {isMobile && (
-        <div className="border-border flex items-center justify-between border-b px-4 py-3">
-          <span className="font-body text-text text-[15px] font-semibold">Filters</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="hover:bg-surface-2 rounded-full p-1.5 transition-colors"
-            aria-label="Close filters"
-          >
-            <X className="text-text-muted h-4 w-4" />
-          </button>
-        </div>
-      )}
-
+    // One layout everywhere: the desktop rail and, on phones, inside ui/Sheet, which owns
+    // the drawer's header, close and "Show results" footer. The left inset matches the
+    // Sheet header (16px, 24px from sm), so the filter labels line up under "Filters";
+    // at md+ it is the rail's 24px, as before.
+    // Sticky at md+ only: inside the Sheet's scroller a sticky offset just nudged the
+    // list down. The rail clears the sticky ShellNav, then keeps the 1rem gap it always had.
+    // --header-h is the one source; JobSearch's mobile Filters row reads the same.
+    <div className="bg-surface flex flex-col pl-4 sm:pl-6 md:sticky md:top-[calc(var(--header-h)+1rem)] md:h-fit">
       {/* Scrollable filter sections */}
-      <div className={cn('flex-1 overflow-y-auto', isMobile ? 'px-4' : '')}>
+      <div className="flex-1 overflow-y-auto">
         {/* 1. Role Type */}
         <details open className="border-border border-t py-4 first:border-t-0">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
@@ -351,7 +328,7 @@ export function FilterSidebar({
                 access. But nothing on this list shows a seeker WHICH claims were confirmed, so
                 saying "verified" here would be the overclaim the old sentence existed to avoid.
                 This copy changes again, once, in the commit that ships the badge. */}
-            <p className="font-body text-text-subtle mt-1 text-[11px]">
+            <p className="font-body text-text-subtle mt-1 text-[12px]">
               Employer-declared. We check these against the INZ register by hand — the results
               are not shown here yet.
             </p>
@@ -379,15 +356,6 @@ export function FilterSidebar({
           </div>
         )}
       </div>
-
-      {/* Mobile footer — sticky "Show results" button */}
-      {isMobile && onClose && (
-        <div className="border-border bg-surface border-t px-4 py-3">
-          <Button variant="primary" size="md" onClick={onClose} className="w-full">
-            {resultCount !== undefined ? `Show ${resultCount} results` : 'Show results'}
-          </Button>
-        </div>
-      )}
     </div>
   )
 }

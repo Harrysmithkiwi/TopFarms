@@ -25,6 +25,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { SavedTabs } from '@/components/ui/SavedTabs'
 import { Tag } from '@/components/ui/Tag'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
@@ -43,12 +44,31 @@ interface SavedJobRow {
   } | null
 }
 
+/** Mirrors a live saved-job row's line boxes (title 24, farm · region 16 at
+ *  mt-0.5, saved date 16 at mt-2; actions 44 tall) so nothing shifts when the
+ *  rows land. Shapes are aria-hidden; the page announces the wait once. */
 function SkeletonCard() {
   return (
-    <div className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4">
-      <div className="space-y-2">
-        <div className="bg-surface-2 h-4 w-1/2 rounded" />
-        <div className="bg-surface-2 h-3 w-3/4 rounded" />
+    <div
+      aria-hidden="true"
+      className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4 motion-reduce:animate-none"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex h-6 items-center">
+            <div className="bg-surface-2 h-4 w-1/2 rounded-8" />
+          </div>
+          <div className="mt-0.5 flex h-4 items-center">
+            <div className="bg-surface-2 h-3 w-1/3 rounded-8" />
+          </div>
+          <div className="mt-2 flex h-4 items-center">
+            <div className="bg-surface-2 h-3 w-20 rounded-8" />
+          </div>
+        </div>
+        <div className="flex flex-shrink-0 items-center gap-1">
+          <div className="bg-surface-2 h-11 w-24 rounded-full md:h-9" />
+          <div className="bg-surface-2 h-11 w-11 rounded-full" />
+        </div>
       </div>
     </div>
   )
@@ -69,7 +89,6 @@ export function SavedJobs() {
   useEffect(() => {
     const userId = session?.user?.id
     async function load() {
-      setLoadError(false)
       if (!userId) {
         setLoading(false)
         return
@@ -123,7 +142,7 @@ export function SavedJobs() {
         return
       }
 
-      toast.success(`"${row.jobs?.title ?? 'Saved job'}" removed`, {
+      toast.success(`\u201c${row.jobs?.title ?? 'Saved job'}\u201d removed`, {
         duration: 5000,
         action: {
           label: 'Undo',
@@ -144,14 +163,14 @@ export function SavedJobs() {
   )
 
   return (
-    <DashboardLayout hideSidebar>
+    <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <h1 className="font-display text-brand-900 text-[36px] leading-[44px] font-medium">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-brand-900 text-display-m font-black">
             Saved jobs
           </h1>
           {!loadError && !loading && rows.length > 0 && (
-            <span className="font-body bg-surface-2 text-text-muted rounded-full px-2.5 py-1 text-xs font-semibold">
+            <span className="font-body bg-surface-2 text-text-muted rounded-full px-2.5 py-1 text-xs font-medium">
               {rows.length}
             </span>
           )}
@@ -159,18 +178,24 @@ export function SavedJobs() {
 
         <SavedTabs />
 
-        {loadError && (
+        {/* Retry re-enters loading before it clears the error, so the refetch
+            shows the skeleton, never the empty copy (W4-saved-01). */}
+        {!loading && loadError && (
           <ErrorState
             message="We could not load your saved jobs"
             onRetry={() => {
+              setLoading(true)
               setLoadError(false)
               setReloadNonce((n) => n + 1)
             }}
           />
         )}
 
-        {!loadError && loading && (
+        {loading && (
           <div className="space-y-3">
+            <span role="status" aria-live="polite" className="sr-only">
+              Loading your saved jobs
+            </span>
             <SkeletonCard />
             <SkeletonCard />
           </div>
@@ -178,16 +203,13 @@ export function SavedJobs() {
 
         {!loadError && !loading && rows.length === 0 && (
           <div className="bg-surface-2 rounded-12 p-12 text-center">
-            <p className="font-body text-text mb-2 text-base font-semibold">
+            <p className="font-body text-text mb-2 text-base font-bold">
               You haven't saved any jobs yet.
             </p>
-            <p className="text-text-muted mb-4 text-sm">
+            <p className="text-text-muted mb-5 text-sm">
               Tap the bookmark on any job to keep it here and come back to it later.
             </p>
-            <Link
-              to="/jobs"
-              className="font-body text-brand-hover text-sm font-semibold hover:underline"
-            >
+            <Link to="/jobs" className={buttonClasses({ size: 'md' })}>
               Find work
             </Link>
           </div>
@@ -208,12 +230,12 @@ export function SavedJobs() {
                       {job ? (
                         <Link
                           to={`/jobs/${job.id}`}
-                          className="font-body text-text hover:text-brand-hover text-base font-semibold"
+                          className="font-body text-text hover:text-brand-hover focus-visible:outline-brand rounded-8 text-base font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                           {job.title}
                         </Link>
                       ) : (
-                        <p className="font-body text-text-muted text-base font-semibold">
+                        <p className="font-body text-text-muted text-base font-bold">
                           This listing has been removed
                         </p>
                       )}
@@ -231,19 +253,16 @@ export function SavedJobs() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex flex-shrink-0 items-center gap-1.5">
+                    <div className="flex flex-shrink-0 items-center gap-1">
                       {job && !gone && (
-                        <Link
-                          to={`/jobs/${job.id}`}
-                          className="font-body bg-brand-hover hover:bg-brand-900 text-text-on-brand inline-flex min-h-9 items-center justify-center rounded-8 px-3 text-[13px] font-semibold transition-colors"
-                        >
+                        <Link to={`/jobs/${job.id}`} className={buttonClasses({ size: 'sm' })}>
                           View job
                         </Link>
                       )}
                       <button
                         type="button"
                         onClick={() => handleRemove(row)}
-                        className="text-text-muted hover:bg-surface-2 hover:text-danger-text-on-bg inline-flex h-9 w-9 items-center justify-center rounded-8 transition-colors"
+                        className="text-text-muted hover:bg-surface-2 hover:text-danger-text-on-bg focus-visible:outline-brand inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
                         aria-label={`Remove ${job?.title ?? 'saved job'} from saved jobs`}
                       >
                         <Trash2 size={16} aria-hidden="true" />

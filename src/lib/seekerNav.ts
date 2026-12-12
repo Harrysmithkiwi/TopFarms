@@ -25,15 +25,29 @@ export interface SeekerNavItem {
   label: string
   icon: LucideIcon
   primary: boolean
+  /** Other route prefixes this item owns, e.g. Saved also owns saved searches. */
+  also?: string[]
 }
 
 export const SEEKER_NAV: SeekerNavItem[] = [
   { to: '/dashboard/seeker', label: 'Home', icon: LayoutDashboard, primary: true },
   { to: '/jobs', label: 'Find work', icon: Search, primary: true },
   { to: '/dashboard/seeker/applications', label: 'Applications', icon: FileText, primary: true },
-  { to: '/dashboard/seeker/saved', label: 'Saved', icon: Bookmark, primary: true },
+  { to: '/dashboard/seeker/saved', label: 'Saved', icon: Bookmark, primary: true, also: ['/dashboard/seeker/saved-searches'] },
   { to: '/dashboard/seeker/profile', label: 'Profile', icon: User, primary: true },
   { to: '/dashboard/seeker/documents', label: 'Documents', icon: FolderOpen, primary: false },
 ]
 
 export const SEEKER_NAV_PRIMARY = SEEKER_NAV.filter((i) => i.primary)
+
+/**
+ * Is this nav item the current section? A dashboard root matches exactly (else Home
+ * would light up everywhere); every other item matches its own path and anything
+ * below it, plus its `also` prefixes. `/dashboard/seeker/saved-searches` is not under
+ * `/dashboard/seeker/saved`, which is why Saved needs `also`, and why this compares
+ * whole path segments rather than string prefixes.
+ */
+export function isNavItemActive(item: { to: string; also?: string[] }, pathname: string): boolean {
+  if (/^\/dashboard\/(seeker|employer)$/.test(item.to)) return pathname === item.to
+  return [item.to, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(p + '/'))
+}

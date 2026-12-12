@@ -249,6 +249,10 @@
   --text-micro--line-height: 14px;
   --text-label: 13px;
   --text-label--line-height: 16px;
+  /* Display M, 28px: portal page titles (canon v3.0; the display floor). Satoshi 900. */
+  --text-display-m: 28px;
+  --text-display-m--line-height: 31px;
+  --text-display-m--letter-spacing: -0.03em;
 
   /* Typography — Satoshi only (Brand_and_Design.md v3.0, DECISIONS D2). Newsreader and
      Inter retired 2026-12-09. Display and body are the same family; display is weight 900,

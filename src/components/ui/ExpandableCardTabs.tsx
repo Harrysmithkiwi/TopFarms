@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button'
 import type { MatchScore, JobListing, ApplicationStatus } from '@/types/domain'
 import { ACTIVE_STATUSES } from '@/types/domain'
 import { Textarea } from '@/components/ui/Textarea'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { DIMENSIONS, dimensionWord } from '@/components/ui/MatchBreakdown'
 
 type TabId = 'details' | 'match' | 'apply'
 
@@ -64,38 +66,16 @@ export function ExpandableCardTabs({
     }
   }
 
-  // Top 3 strongest dimensions for simplified My Match view.
-  //
-  // Only the numeric entries are dimensions. `breakdown` also carries the
-  // `gates` and `_meta` objects, and because the column is jsonb
-  // (001_initial_schema.sql:179) Postgres returns keys shortest-first, so those
-  // two arrive second and third — not last, where a hand-written fixture puts
-  // them. They survived the sort, because `b - a` on an object is NaN and
-  // SortCompare reads NaN as "equal": the worker got rows labelled `_meta` and
-  // `gates`, and the employer render threw on an object child.
+  // Top 3 strongest dimensions for the simplified My Match view, ranked by share of weight.
+  // Driven by MatchBreakdown's v3 DIMENSIONS, so only real numeric dimensions are read: the
+  // jsonb `gates` and `_meta` objects (which Postgres returns 2nd and 3rd, shortest key first)
+  // never become rows, and the maxima are v3's, not the stale v2 table this used to copy.
   const dimensionEntries = matchBreakdown
-    ? Object.entries(matchBreakdown)
-        .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
-        .sort(([, a], [, b]) => b - a)
+    ? DIMENSIONS.flatMap((d) => {
+        const points = matchBreakdown[d.key]
+        return typeof points === 'number' ? [{ ...d, points }] : []
+      }).sort((a, b) => b.points / b.max - a.points / a.max)
     : []
-  const maxScores: Record<string, number> = {
-    shed_type: 25,
-    location: 20,
-    accommodation: 20,
-    skills: 20,
-    salary: 10,
-    visa: 5,
-    couples: 5,
-  }
-  const DIMENSION_LABELS: Record<string, string> = {
-    shed_type: 'Shed Type',
-    location: 'Location',
-    accommodation: 'Accommodation',
-    skills: 'Skills',
-    salary: 'Salary',
-    visa: 'Visa',
-    couples: 'Couples',
-  }
 
   return (
     <div className="border-border border-t" onClick={(e) => e.stopPropagation()}>
@@ -107,7 +87,7 @@ export function ExpandableCardTabs({
             type="button"
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              'font-body px-4 py-2.5 text-[13px] font-semibold transition-colors',
+              'font-body outline-brand min-h-11 px-4 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
               activeTab === tab.id
                 ? 'text-brand-hover border-brand border-b-2'
                 : 'text-text-muted hover:text-text',
@@ -134,10 +114,10 @@ export function ExpandableCardTabs({
             )}
             <Link
               to={`/jobs/${job.id}`}
-              className="font-body text-brand-hover hover:text-brand-900 mt-3 inline-block text-[13px] font-semibold transition-colors"
+              className="font-body text-brand-hover hover:text-brand-900 mt-3 inline-block text-[13px] font-medium transition-colors"
               onClick={(e) => e.stopPropagation()}
             >
-              View Full Listing &rarr;
+              View full listing &rarr;
             </Link>
           </div>
         )}
@@ -147,32 +127,18 @@ export function ExpandableCardTabs({
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <MatchBand score={totalScore} />
-              <span className="font-body text-text text-[14px] font-semibold">Overall Match</span>
+              <span className="font-body text-text text-[14px] font-medium">Overall match</span>
             </div>
-            {dimensionEntries.slice(0, 3).map(([dim, score]) => (
-              <div key={dim} className="flex items-center gap-3">
+            {dimensionEntries.slice(0, 3).map((d) => (
+              <div key={d.key} className="flex items-center gap-3">
                 <span className="font-body text-text-muted w-28 flex-shrink-0 text-[13px]">
-                  {DIMENSION_LABELS[dim] ?? dim}
+                  {d.label}
                 </span>
-                <div className="bg-border h-2 flex-1 overflow-hidden rounded-full">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${(score / (maxScores[dim] ?? 25)) * 100}%`,
-                      backgroundColor:
-                        score / (maxScores[dim] ?? 25) >= 0.7
-                          ? 'var(--color-brand)'
-                          : score / (maxScores[dim] ?? 25) >= 0.4
-                            ? 'var(--color-warn)'
-                            : 'var(--color-danger)',
-                    }}
-                  />
-                </div>
-                {showNumbers && (
-                  <span className="font-body text-text-subtle w-10 text-right text-[12px]">
-                    {score}/{maxScores[dim] ?? 25}
-                  </span>
-                )}
+                {/* Green-only bar (W4-match-02): no amber or red grade of the worker. */}
+                <ProgressBar progress={(d.points / d.max) * 100} className="h-2 flex-1" />
+                <span className="font-body text-text-subtle w-14 text-right text-[12px] tabular-nums">
+                  {showNumbers ? `${d.points}/${d.max}` : dimensionWord(d.points, d.max)}
+                </span>
               </div>
             ))}
             <Link
@@ -180,7 +146,7 @@ export function ExpandableCardTabs({
               className="font-body text-brand-hover inline-block text-[12px] hover:underline"
               onClick={(e) => e.stopPropagation()}
             >
-              See full 7-dimension breakdown &rarr;
+              See the full breakdown &rarr;
             </Link>
           </div>
         )}
@@ -198,8 +164,8 @@ export function ExpandableCardTabs({
               showCount
             />
             <div className="flex items-center justify-end">
-              <Button variant="primary" size="sm" onClick={handleApply} disabled={applying}>
-                {applying ? 'Submitting...' : 'Apply Now'}
+              <Button variant="primary" size="sm" onClick={handleApply} pending={applying}>
+                Apply
               </Button>
             </div>
           </div>

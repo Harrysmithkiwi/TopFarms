@@ -134,36 +134,36 @@ describe('ChipSelector', () => {
 describe('StatusBanner', () => {
   it('variant="shortlisted" renders correct title text', () => {
     render(<StatusBanner variant="shortlisted" />)
-    expect(screen.getByText(/Great news/)).toBeTruthy()
-    expect(screen.getByText(/you've been shortlisted!/)).toBeTruthy()
+    expect(screen.getByText(/^You've been shortlisted$/)).toBeTruthy()
   })
 
   it('variant="interview" renders correct title text', () => {
     render(<StatusBanner variant="interview" />)
-    expect(screen.getByText(/You've got an interview invitation!/)).toBeTruthy()
+    expect(screen.getByText(/^You've been invited to interview$/)).toBeTruthy()
   })
 
   it('variant="offer" renders correct title text', () => {
     render(<StatusBanner variant="offer" />)
-    expect(screen.getByText(/Congratulations/)).toBeTruthy()
-    expect(screen.getByText(/you've received an offer!/)).toBeTruthy()
+    expect(screen.getByText(/^You've received an offer$/)).toBeTruthy()
   })
 
   it('variant="declined" renders correct title text', () => {
     render(<StatusBanner variant="declined" />)
-    expect(screen.getByText(/Unfortunately, this application wasn't successful\./)).toBeTruthy()
+    expect(screen.getByText(/^This application wasn't successful$/)).toBeTruthy()
   })
 
-  it('variant="shortlisted" container has bg-warn-bg class', () => {
+  it('variant="shortlisted" is straw (seeker-side good news), not amber', () => {
     const { container } = render(<StatusBanner variant="shortlisted" />)
     const wrapper = container.firstElementChild
-    expect(wrapper?.className).toMatch(/bg-warn-bg/)
+    expect(wrapper?.className).toMatch(/bg-straw-2/)
+    expect(wrapper?.className).not.toMatch(/bg-warn-bg/)
   })
 
-  it('variant="declined" container has bg-danger-bg/60 class (not opacity-60)', () => {
+  it('variant="declined" is neutral, not red, and not faded with opacity', () => {
     const { container } = render(<StatusBanner variant="declined" />)
     const wrapper = container.firstElementChild
-    expect(wrapper?.className).toMatch(/bg-danger-bg\/60/)
+    expect(wrapper?.className).toMatch(/bg-surface-2/)
+    expect(wrapper?.className).not.toMatch(/danger/)
     expect(wrapper?.className).not.toMatch(/opacity-60/)
   })
 

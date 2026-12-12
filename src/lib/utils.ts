@@ -25,7 +25,10 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      'font-size': [{ text: ['micro', 'label'] }],
+      'font-size': [{ text: ['micro', 'label', 'display-m'] }],
+      // The radius scale is numeric (8/12/16) plus door; without this cn('rounded-8','rounded-12')
+      // keeps both and CSS order decides.
+      rounded: [{ rounded: ['8', '12', '16', 'door'] }],
     },
   },
 })

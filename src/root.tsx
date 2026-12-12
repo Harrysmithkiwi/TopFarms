@@ -103,7 +103,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         {/* A meta tag cannot read a CSS variable, so this is a literal by necessity — it
             mirrors --color-brand-900 and has to be updated with it. It held the retired
             v1 deep green until 2026-08-25; the design gate caught it the moment the token

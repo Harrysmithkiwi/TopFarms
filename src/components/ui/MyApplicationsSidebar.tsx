@@ -14,7 +14,9 @@ interface MyApplicationsSidebarProps {
   activeFilter: string
   onFilterChange: (filter: string) => void
   savedJobs: SavedJob[]
-  profileStrength: number // 0-100
+  /** 0-100. Never shown to the worker as a number or bar (v11 §1.4, W4-apps-04):
+   *  it only decides whether the "finish your profile" nudge renders. */
+  profileStrength: number
   onRemoveSavedJob: (jobId: string) => void
   // Phase 4.2: rendered twice — desktop rail (hidden md:block) and inside the
   // mobile bottom sheet (w-full), same as FilterSidebar in JobSearch.
@@ -42,7 +44,7 @@ export function MyApplicationsSidebar({
     <aside className={cn('w-[260px] flex-shrink-0 space-y-4', className)}>
       {/* Status Summary */}
       <div className="bg-surface border-border rounded-12 border p-4">
-        <h3 className="font-body text-text mb-3 text-[13px] font-semibold">Application Status</h3>
+        <h3 className="font-body text-text mb-3 text-[13px] font-medium">Application status</h3>
         <div className="space-y-2">
           {[
             // Was Tailwind's raw numbered ramp — blue-500, purple-500, orange-500,
@@ -70,28 +72,33 @@ export function MyApplicationsSidebar({
                 <span className={cn('h-2 w-2 rounded-full', item.color)} />
                 <span className="text-text-muted">{item.label}</span>
               </div>
-              <span className="text-text font-semibold">{statusCounts[item.key] ?? 0}</span>
+              <span className="text-text font-medium tabular-nums">
+                {statusCounts[item.key] ?? 0}
+              </span>
             </div>
           ))}
         </div>
         <div className="border-border font-body mt-3 flex justify-between border-t pt-3 text-[13px]">
           <span className="text-text-muted">Total</span>
-          <span className="text-text font-semibold">{totalCount}</span>
+          <span className="text-text font-medium tabular-nums">{totalCount}</span>
         </div>
       </div>
 
       {/* Filter tabs */}
       <div className="bg-surface border-border rounded-12 border p-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter applications">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.value}
               type="button"
+              aria-pressed={activeFilter === tab.value}
               onClick={() => onFilterChange(tab.value)}
+              // 44px target, selected state announced (W4-apps-05). Same selected
+              // treatment as SavedTabs.
               className={cn(
-                'font-body rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors',
+                'font-body focus-visible:outline-brand text-label inline-flex min-h-11 items-center rounded-full border px-4 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2',
                 activeFilter === tab.value
-                  ? 'bg-brand/10 border-brand text-success-text-on-bg'
+                  ? 'bg-brand-50 border-brand-hover text-brand-900'
                   : 'bg-surface border-border text-text-muted hover:border-border-strong',
               )}
             >
@@ -104,13 +111,13 @@ export function MyApplicationsSidebar({
       {/* Saved Jobs */}
       <div className="bg-surface border-border rounded-12 border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-body text-text flex items-center gap-1.5 text-[13px] font-semibold">
-            <Bookmark className="text-warn h-3.5 w-3.5" />
-            Saved Jobs
+          <h3 className="font-body text-text flex items-center gap-1.5 text-[13px] font-medium">
+            <Bookmark className="text-brand-accent h-3.5 w-3.5" aria-hidden="true" />
+            Saved jobs
           </h3>
           <Link
             to="/dashboard/seeker/saved"
-            className="font-body text-brand-hover text-xs font-semibold"
+            className="font-body text-brand-hover focus-visible:outline-brand rounded-8 -my-3 inline-flex min-h-11 items-center text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             View all
           </Link>
@@ -129,7 +136,7 @@ export function MyApplicationsSidebar({
                 <div className="min-w-0">
                   <Link
                     to={`/jobs/${sj.job_id}`}
-                    className="font-body text-text hover:text-brand-hover block truncate text-[13px] font-semibold transition-colors"
+                    className="font-body text-text hover:text-brand-hover focus-visible:outline-brand rounded-8 block truncate text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {sj.title}
                   </Link>
@@ -138,11 +145,12 @@ export function MyApplicationsSidebar({
                 <button
                   type="button"
                   onClick={() => onRemoveSavedJob(sj.job_id)}
-                  // contrast-exempt-non-text: icon-only button.
-                  className="text-warn hover:text-danger -m-3 flex h-11 w-11 flex-shrink-0 items-center justify-center"
-                  aria-label="Remove saved job"
+                  // Saved = filled brand-hover bookmark (5.0:1 on white, clears 1.4.11),
+                  // not the old amber warn at 2.1:1 (W4-apps-06). Label names the job.
+                  className="text-brand-hover hover:bg-surface-2 focus-visible:outline-brand -m-3 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  aria-label={`Remove ${sj.title} from saved jobs`}
                 >
-                  <Bookmark className="fill-warn h-3.5 w-3.5" />
+                  <Bookmark className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -150,31 +158,23 @@ export function MyApplicationsSidebar({
         )}
       </div>
 
-      {/* Profile Strength Nudge */}
-      <div className="bg-surface border-border rounded-12 border p-4">
-        <h3 className="font-body text-text mb-2 text-[13px] font-semibold">Profile Strength</h3>
-        <div className="bg-border mb-2 h-2 w-full overflow-hidden rounded-full">
-          <div
-            className="h-full rounded-full transition-all"
-            style={{
-              width: `${profileStrength}%`,
-              background:
-                profileStrength >= 80
-                  ? 'var(--color-brand)'
-                  : profileStrength >= 50
-                    ? 'var(--color-warn)'
-                    : 'var(--color-danger)',
-            }}
-          />
+      {/* Profile nudge. Next-step guidance only: no bar, no %, no red. The old
+          meter graded the worker in alarm colour and spoke of "match scores"
+          (W4-apps-03/04, v11 §1.4). Renders only while there is a next step. */}
+      {profileStrength < 100 && (
+        <div className="bg-surface border-border rounded-12 border p-4">
+          <h3 className="font-body text-text mb-1 text-[13px] font-medium">Your profile</h3>
+          <p className="font-body text-text-muted text-[13px]">
+            Add your experience, skills and visa details so employers see the full picture.
+          </p>
+          <Link
+            to="/dashboard/seeker/profile"
+            className="font-body text-brand-hover focus-visible:outline-brand rounded-8 mt-1 -mb-3 inline-flex min-h-11 items-center text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Finish your profile
+          </Link>
         </div>
-        <p className="font-body text-text-muted text-[12px]">
-          {profileStrength >= 80
-            ? 'Your profile is looking great!'
-            : profileStrength >= 50
-              ? 'Add more details to improve your match scores.'
-              : 'Complete your profile to get better matches.'}
-        </p>
-      </div>
+      )}
     </aside>
   )
 }

@@ -616,12 +616,11 @@ export function JobSearch() {
               </Button>
             }
           >
-            <div className="pr-4 pb-4">
+            <div className="pr-4 pb-4 sm:pr-6">
               <FilterSidebar
                 searchParams={searchParams}
                 onFilterChange={handleFilterChange}
                 onClearAll={handleClearAll}
-                resultCount={jobs.length}
               />
             </div>
           </Sheet>
@@ -635,7 +634,6 @@ export function JobSearch() {
               searchParams={searchParams}
               onFilterChange={handleFilterChange}
               onClearAll={handleClearAll}
-              resultCount={jobs.length}
             />
           </aside>
 

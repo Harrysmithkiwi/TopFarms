@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { SlidersHorizontal } from 'lucide-react'
-import { Sheet } from '@/components/ui/Dialog'
+import { Dialog, DialogClose, Sheet } from '@/components/ui/Dialog'
+import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ApplicationCard } from '@/components/ui/ApplicationCard'
 import { MyApplicationsSidebar } from '@/components/ui/MyApplicationsSidebar'
@@ -25,16 +27,38 @@ type ApplicationWithJob = Application & {
   jobs: JobListing & { employer_profiles: { farm_name: string; region: string } }
 } & { viewed_at?: string | null }
 
+/** Mirrors ApplicationCard's body line boxes (title row 24 with its status
+ *  tag, farm 20 at mt-0.5, applied date 16 at mt-1, response line 18 at mt-1,
+ *  Withdraw 20 at mt-2; match word top right) so nothing shifts when the cards
+ *  land. A status banner, when a card has one, still adds height; that is the
+ *  card's, not a list placeholder's. Shapes are aria-hidden; the page
+ *  announces the wait once. */
 function SkeletonCard() {
   return (
-    <div className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4">
+    <div
+      aria-hidden="true"
+      className="bg-surface border-border animate-pulse rounded-12 border-[1.5px] p-4 motion-reduce:animate-none"
+    >
       <div className="flex gap-3">
-        <div className="flex-1 space-y-2">
-          <div className="bg-surface-2 h-4 w-3/4 rounded" />
-          <div className="bg-surface-2 h-3 w-1/2 rounded" />
-          <div className="bg-surface-2 h-3 w-1/3 rounded" />
+        <div className="min-w-0 flex-1">
+          <div className="flex h-6 items-center justify-between gap-2">
+            <div className="bg-surface-2 h-4 w-1/2 rounded-8" />
+            <div className="bg-surface-2 h-6 w-20 rounded-full" />
+          </div>
+          <div className="mt-0.5 flex h-5 items-center">
+            <div className="bg-surface-2 h-3 w-1/3 rounded-8" />
+          </div>
+          <div className="mt-1 flex h-4 items-center">
+            <div className="bg-surface-2 h-3 w-24 rounded-8" />
+          </div>
+          <div className="mt-1 flex h-[18px] items-center">
+            <div className="bg-surface-2 h-3 w-28 rounded-8" />
+          </div>
+          <div className="mt-2 flex h-5 items-center">
+            <div className="bg-surface-2 h-3 w-16 rounded-8" />
+          </div>
         </div>
-        <div className="bg-surface-2 h-9 w-9 flex-shrink-0 rounded-full" />
+        <div className="bg-surface-2 h-6 w-16 flex-shrink-0 self-start rounded-full" />
       </div>
     </div>
   )
@@ -57,10 +81,11 @@ export function MyApplications() {
     { job_id: string; title: string; farm_name: string }[]
   >([])
   const [profileStrength, setProfileStrength] = useState(0)
+  const [declineId, setDeclineId] = useState<string | null>(null)
+  const [declining, setDeclining] = useState(false)
 
   useEffect(() => {
     async function loadData() {
-      setLoadError(false)
       if (!session?.user) {
         setLoading(false)
         return
@@ -155,7 +180,9 @@ export function MyApplications() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (savedData ?? []).map((s: any) => ({
           job_id: s.job_id,
-          title: s.jobs?.title ?? 'Unknown',
+          // A saved job whose listing is gone comes back with jobs: null; say
+          // so, as SavedJobs does, rather than "Unknown" (W4-apps-10).
+          title: s.jobs?.title ?? 'This listing has been removed',
           farm_name: s.jobs?.employer_profiles?.farm_name ?? '',
         })),
       )
@@ -231,30 +258,30 @@ export function MyApplications() {
     }
   }
 
-  async function handleDeclineInterview(applicationId: string) {
+  // Declining asks first, in the shared Dialog (it was window.confirm).
+  function handleDeclineInterview(applicationId: string) {
+    setDeclineId(applicationId)
+  }
+
+  async function confirmDecline(applicationId: string) {
     // Declining an interview is the CANDIDATE stepping away, so it maps to the
     // seeker's own edge in the state machine: -> withdrawn. The old handler
     // wrote status='declined' — an employer-only transition that migration
     // 097's trigger has been rejecting since it shipped, so this button
     // errored for every seeker who pressed it.
-    const app = applications.find((a) => a.id === applicationId)
-    if (
-      !window.confirm(
-        `Decline this interview? This withdraws your application for ${app?.jobs?.title ?? 'this job'}. You can re-apply later if you change your mind.`,
-      )
-    ) {
-      return
-    }
+    setDeclining(true)
     const { error } = await supabase
       .from('applications')
       .update({ status: 'withdrawn' })
       .eq('id', applicationId)
+    setDeclining(false)
 
     if (error) {
       toast.error('Failed to decline interview')
       return
     }
 
+    setDeclineId(null)
     toast.success('Interview declined — application withdrawn')
     setApplications((prev) =>
       prev.map((a) =>
@@ -262,6 +289,16 @@ export function MyApplications() {
       ),
     )
   }
+
+  // Retry re-enters loading before it clears the error, so the refetch shows
+  // the skeleton, never the empty copy (W4-apps-01).
+  function handleRetry() {
+    setLoading(true)
+    setLoadError(false)
+    setReloadNonce((n) => n + 1)
+  }
+
+  const declineTitle = applications.find((a) => a.id === declineId)?.jobs?.title
 
   // Compute status counts
   const statusCounts: Record<string, number> = {}
@@ -279,28 +316,26 @@ export function MyApplications() {
   })
 
   return (
-    <DashboardLayout hideSidebar>
+    <DashboardLayout>
       <div className="flex gap-6">
         {/* Main content */}
         <div className="min-w-0 flex-1 space-y-6">
-          {/* Header */}
-          <div className="flex items-center gap-3">
-            <h1
-              className="font-display text-[36px] leading-[44px] font-medium text-brand-900"
-            >
-              My Applications
+          {/* Header: wraps at 390px rather than squeezing the title (W4-apps-07) */}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-brand-900 text-display-m font-black">
+              My applications
             </h1>
-            {!loading && applications.length > 0 && (
-              <span
-                className="font-body bg-border text-text-muted rounded-full px-2.5 py-1 text-xs font-semibold"
-              >
+            {!loading && !loadError && applications.length > 0 && (
+              <span className="font-body bg-surface-2 text-text-muted rounded-full px-2.5 py-1 text-xs font-medium">
                 {applications.length}
               </span>
             )}
 
-            {/* Mobile: status filters + saved jobs live in a side sheet
-                (Phase 4.2, same pattern as JobSearch's filter drawer) */}
-            <div className="ml-auto md:hidden">
+            {/* Below xl: status filters + saved jobs live in a side sheet
+                (Phase 4.2, same pattern as JobSearch's filter drawer). The
+                breakpoint is xl, not md, now that the seeker nav sidebar shows:
+                nav 240 + rail 260 leave the list ~450px at 1024, ~700 at 1280. */}
+            <div className="ml-auto xl:hidden">
               <Sheet
                 open={sidebarSheetOpen}
                 onOpenChange={setSidebarSheetOpen}
@@ -308,9 +343,9 @@ export function MyApplications() {
                 trigger={
                   <button
                     type="button"
-                    className="border-border bg-surface font-body text-text-muted hover:border-border-strong flex min-h-11 items-center gap-2 rounded-8 border px-3 py-2 text-label transition-colors"
+                    className={buttonClasses({ variant: 'outline', size: 'sm', className: 'gap-2' })}
                   >
-                    <SlidersHorizontal className="h-4 w-4" />
+                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                     Filters &amp; saved
                   </button>
                 }
@@ -340,43 +375,38 @@ export function MyApplications() {
           {/* Loading state */}
           {loading && (
             <div className="space-y-3">
+              <span role="status" aria-live="polite" className="sr-only">
+                Loading your applications
+              </span>
               <SkeletonCard />
               <SkeletonCard />
               <SkeletonCard />
             </div>
           )}
 
-          {/* Empty state */}
+          {/* Error state */}
           {!loading && loadError && (
-            <ErrorState
-              message="We could not load your applications"
-              onRetry={() => setReloadNonce((n) => n + 1)}
-            />
+            <ErrorState message="We could not load your applications" onRetry={handleRetry} />
           )}
 
+          {/* Empty state */}
+
           {!loading && !loadError && applications.length === 0 && (
-            <div
-              className="rounded-12 p-12 text-center bg-surface-2"
-            >
-              <p
-                className="font-body mb-2 text-base font-semibold text-text"
-              >
+            <div className="bg-surface-2 rounded-12 p-12 text-center">
+              <p className="font-body text-text mb-2 text-base font-bold">
                 You haven't applied to any jobs yet.
               </p>
-              <p className="mb-4 text-sm text-text-muted">
-                Browse open roles to find your next farm position.
+              <p className="text-text-muted mb-5 text-sm">
+                When you apply for a job, you can follow it from here.
               </p>
-              <Link
-                to="/jobs"
-                className="font-body text-brand-hover text-sm font-semibold hover:underline"
-              >
-                Browse jobs
+              <Link to="/jobs" className={buttonClasses({ size: 'md' })}>
+                Find work
               </Link>
             </div>
           )}
 
           {/* Application list */}
-          {!loading && filteredApplications.length > 0 && (
+          {!loading && !loadError && filteredApplications.length > 0 && (
             <div className="space-y-3">
               {filteredApplications.map((app) => (
                 <ApplicationCard
@@ -394,9 +424,7 @@ export function MyApplications() {
 
           {/* Filtered empty state (when filter active but no matches) */}
           {!loading && !loadError && applications.length > 0 && filteredApplications.length === 0 && (
-            <div
-              className="rounded-12 p-8 text-center bg-surface-2"
-            >
+            <div className="bg-surface-2 rounded-12 p-8 text-center">
               <p className="font-body text-text-muted text-sm">
                 No applications match this filter.
               </p>
@@ -404,9 +432,9 @@ export function MyApplications() {
           )}
         </div>
 
-        {/* Sidebar — desktop only; mobile uses the bottom sheet (Phase 4.2) */}
+        {/* Rail: xl and up; below that it lives in the sheet (Phase 4.2) */}
         <MyApplicationsSidebar
-          className="hidden md:block"
+          className="hidden xl:block"
           statusCounts={statusCounts}
           totalCount={applications.length}
           activeFilter={sidebarFilter}
@@ -419,6 +447,31 @@ export function MyApplications() {
           }}
         />
       </div>
+
+      <Dialog
+        open={declineId !== null}
+        onOpenChange={(o) => !o && !declining && setDeclineId(null)}
+        size="sm"
+        title="Decline this interview?"
+        description={`This withdraws your application for ${declineTitle ?? 'this job'}. You can apply again later if you change your mind.`}
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="outline" size="md" disabled={declining}>
+                Keep it
+              </Button>
+            </DialogClose>
+            <Button
+              variant="primary"
+              size="md"
+              pending={declining}
+              onClick={() => declineId && confirmDecline(declineId)}
+            >
+              Decline interview
+            </Button>
+          </>
+        }
+      />
     </DashboardLayout>
   )
 }

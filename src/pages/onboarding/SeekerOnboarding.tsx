@@ -260,7 +260,7 @@ export function SeekerOnboarding() {
         {/* Header. The save indicator sits beside the title, not above the step, so it
             appearing never pushes the form down (W3-seeker-onboarding-02). */}
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-display text-brand-900 text-[28px] leading-[31px] font-black tracking-[-0.03em]">
+          <h1 className="font-display text-brand-900 text-display-m font-black">
             {title}
           </h1>
           <Pending variant="inline" active={saving} label="Saving…" showLabel />

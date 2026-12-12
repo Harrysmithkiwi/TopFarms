@@ -64,6 +64,10 @@
   --text-micro--line-height: 14px;
   --text-label: 13px;
   --text-label--line-height: 16px;
+  /* Display M, 28px: portal page titles (canon v3.0; the display floor). Satoshi 900. */
+  --text-display-m: 28px;
+  --text-display-m--line-height: 31px;
+  --text-display-m--letter-spacing: -0.03em;
   --font-display: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

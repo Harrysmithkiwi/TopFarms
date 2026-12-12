@@ -3,11 +3,11 @@
 // routes use ShellNav via PublicShell. Delete this file when its last consumer
 // ports; do not add new consumers. See docs/design/v11-DIRECTIVE.md 1.17.
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Menu, X, Leaf } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { dashboardPathFor } from '@/lib/routing'
-import { SEEKER_NAV } from '@/lib/seekerNav'
+import { SEEKER_NAV, isNavItemActive } from '@/lib/seekerNav'
 
 const employerLinks = [
   { to: '/dashboard/employer', label: 'Dashboard' },
@@ -19,7 +19,9 @@ const employerLinks = [
 // Shared source (src/lib/seekerNav.ts) — this copy said "Find Work" while the
 // Sidebar said "Find Jobs" and ShellNav said "Find work". One list now, and the
 // mobile slide-out stops hiding Home/Saved/Profile from phone users.
-const seekerLinks = SEEKER_NAV.map(({ to, label }) => ({ to, label }))
+const seekerLinks: { to: string; label: string; also?: string[] }[] = SEEKER_NAV.map(
+  ({ to, label, also }) => ({ to, label, also }),
+)
 
 const publicLinks = [
   { to: '/jobs', label: 'Find work' },
@@ -27,8 +29,11 @@ const publicLinks = [
   { to: '/pricing', label: 'Pricing' },
 ]
 
-export function Nav() {
+// `links={false}`: the page shows the Sidebar, which is the desktop nav. Two identical
+// link rows side by side was W4 finding (shell duplication), so the header drops its row.
+export function Nav({ links = true }: { links?: boolean } = {}) {
   const { session, role, signOut } = useAuth()
+  const { pathname } = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
@@ -70,16 +75,18 @@ export function Nav() {
         </Link>
 
         {/* Desktop nav links */}
-        <div className="hidden flex-1 items-center gap-1 md:flex">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              {link.label}
-            </NavLink>
-          ))}
+        <div className={links ? 'hidden flex-1 items-center gap-1 md:flex' : 'flex-1'}>
+          {links &&
+            navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                aria-current={isNavItemActive(link, pathname) ? 'page' : undefined}
+                className={navLinkClass(isNavItemActive(link, pathname))}
+              >
+                {link.label}
+              </Link>
+            ))}
         </div>
 
         {/* Desktop right section */}
@@ -182,19 +189,20 @@ export function Nav() {
         >
           <div className="space-y-1 px-4 py-3">
             {navLinks.map((link) => (
-              <NavLink
+              <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  [
-                    'block rounded-8 px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive ? 'bg-surface/8 text-white' : 'text-white/60 hover:text-white/90',
-                  ].join(' ')
-                }
+                aria-current={isNavItemActive(link, pathname) ? 'page' : undefined}
+                className={[
+                  'block rounded-8 px-3 py-2.5 text-sm font-medium transition-colors',
+                  isNavItemActive(link, pathname)
+                    ? 'bg-surface/8 text-white'
+                    : 'text-white/60 hover:text-white/90',
+                ].join(' ')}
               >
                 {link.label}
-              </NavLink>
+              </Link>
             ))}
           </div>
 
