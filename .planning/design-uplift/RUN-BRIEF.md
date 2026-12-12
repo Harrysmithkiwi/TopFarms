@@ -1,3 +1,5 @@
+> **Superseded where it conflicts by DECISIONS P4-0; see GOAL.md.**
+
 # Autonomous run brief — Phases 3 and 4 (operator, 2026-12-09)
 
 Every wave session starts from this file plus the previous wave's `waves/wave-N/handoff.md`

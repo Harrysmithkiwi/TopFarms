@@ -190,3 +190,15 @@ Harry, in chat (relayed by the landing-page session): "We have the licenses for 
 
 1. **Door photos:** the concept C door photographs are licensed. Ticket 08 ports them as web crops under `public/photos/doors/`, with a `PROVENANCE` file naming each file's source as far as `design-lab/` shows it. This supersedes P1-5's "photographs of unknown licence" for these frames only. Nothing else from `design-lab/` is committed. Owed by whoever holds the licences: the photographer, source and licence reference for each frame.
 2. **Example content:** settled by the run brief's "no invented stats, testimonials or logos" rule, as read by the orchestrating session. Concept C's example board, its invented match example, and the live Home's preview counts ("12 applicants", "3 shortlisted, 2 interviewing") are dropped. The board shows real listings where the page can fetch them, or an honest empty state.
+
+## P4-0 · One-run mandate (Harry, 2026-12-12)
+
+Harry, in chat: "Claude has complete free rein and ownership but must ensure it does a brilliant job", and "admin things like licences for photos and GST are irrelevant at this stage… the priority is to execute all the design uplift." The brief is `GOAL.md`. This supersedes, where they conflict:
+
+- **RUN-BRIEF "Stop and ask only when…" and HANDOVER "ask me one decision at a time":** superseded. Claude decides, writes the ruling here with its reasoning, and keeps going. The only stops are GOAL.md §3's hard stops (push or deploy, schema/RLS/prod data write, history rewrite, new dependency, a gate still red after systematic debugging).
+- **CLAUDE.md §3 "show diffs before writing":** diffs are shown by writing them into the step's `waves/<step>/handoff.md`. No wait for approval.
+- **"Smallest change that passes; nothing outside the wave":** replaced by "the best design that passes". Shared components, tokens and canon may change when a screen needs it, canon first (GOAL.md §2).
+- **"One fresh session per wave":** one session runs every step, strictly in order. Handoff files are still written so the run survives a context reset.
+- **"Commit only when Harry says so":** one local commit at the end of each step, explicit paths. **Never push.**
+
+Admin items (photo licences, legal dates, redeploys, test-account deletion) are deferred to `BEFORE-FIRST-PUSH.md`.

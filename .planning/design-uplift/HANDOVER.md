@@ -1,3 +1,5 @@
+> **Superseded where it conflicts by DECISIONS P4-0; see GOAL.md.**
+
 # Design uplift — session handover
 
 Paste the block under **Kickoff prompt** into a fresh session. Everything after it is the
