@@ -153,7 +153,7 @@ export const SHED_TYPES: { value: ShedType; label: string }[] = [
   { value: 'rotary', label: 'Rotary' },
   { value: 'herringbone', label: 'Herringbone' },
   { value: 'ams', label: 'AMS' },
-  { value: 'swing_over', label: 'Swing-Over' },
+  { value: 'swing_over', label: 'Swing-over' },
   { value: 'tiestall', label: 'Tiestall' },
   { value: 'other', label: 'Other' },
 ]

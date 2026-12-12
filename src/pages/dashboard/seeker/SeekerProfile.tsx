@@ -32,7 +32,7 @@ import {
   NOTICE_PERIOD_OPTIONS,
 } from '@/types/domain'
 import type { SeekerProfileData } from '@/types/domain'
-import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { CONTRACT_TYPE_PREFS, roleLabel } from '@/lib/constants'
 
 /**
  * Seeker profile editor.
@@ -91,7 +91,7 @@ const SECTIONS: Section[] = [
     rows: (p) => [
       { label: 'Farm types', value: list(FARM_TYPE_OPTIONS, p.sector_pref) },
       { label: 'Region', value: text(p.region) },
-      { label: 'Roles', value: p.role_type_pref?.join(', ') || SUMMARY_EMPTY },
+      { label: 'Roles', value: p.role_type_pref?.map(roleLabel).join(', ') || SUMMARY_EMPTY },
       { label: 'Type of work', value: list(CONTRACT_TYPE_PREFS, p.contract_type_pref) },
     ],
   },

@@ -70,7 +70,7 @@ describe('Step 7 preview (W3-emp-step7-03)', () => {
     )
     const text = container.textContent ?? ''
     expect(text).toContain('Sheep & Beef, Cropping')
-    expect(text).toContain('Rotary, Swing-Over')
+    expect(text).toContain('Rotary, Swing-over')
     expect(text).toContain('Cottage')
     expect(text).toContain('Farm vehicle, ATV or quad bike')
     expect(text).not.toMatch(

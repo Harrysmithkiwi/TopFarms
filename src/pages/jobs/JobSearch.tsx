@@ -102,7 +102,7 @@ function SkeletonCard() {
           </div>
           <div className="bg-surface-2 mt-2 h-3 w-1/4 rounded-8" />
         </div>
-        <div className="bg-surface-2 h-[50px] w-[50px] flex-shrink-0 rounded-full" />
+        <div className="bg-surface-2 h-6 w-24 flex-shrink-0 rounded-full" />
       </div>
     </div>
   )

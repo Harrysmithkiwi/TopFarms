@@ -36,7 +36,8 @@ export type NZRegion = (typeof NZ_REGIONS)[number]
 /** Sentence-case display label for a stored role value: "Farm Manager" → "Farm manager",
  *  "Swing-Over" → "Swing-over", "2IC" stays. Stored values never change (final audit F-12). */
 export const roleLabel = (role: string) =>
-  role.replace(/(?<=[\s-])[A-Z](?=[a-z])/g, (c) => c.toLowerCase())
+  // No lookbehind: Safari before 16.4 rejects it at parse time.
+  role.replace(/([\s-])([A-Z])(?=[a-z])/g, (_, sep: string, c: string) => sep + c.toLowerCase())
 
 export const ROLE_TYPES = [
   'Farm Manager',

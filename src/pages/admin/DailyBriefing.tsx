@@ -162,7 +162,8 @@ function AllClear({ children }: { children: React.ReactNode }) {
 
 /**
  * ResendIndicator — Resend delivery-rate stat from admin_metrics_cache.
- * Branches: unavailable → honest copy; stale/fresh → rate + last-checked.
+ * Branches: unavailable → honest copy; no sends → "No sends yet"; else delivered of total,
+ * rate, last-checked.
  * Tag: >=95% healthy, 80-94% watch, <80% low. A word, since the number sits beside it.
  */
 function ResendIndicator({ resend }: { resend: DailyBriefingPayload['resend_stats'] }) {
