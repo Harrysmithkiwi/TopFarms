@@ -49,7 +49,7 @@ because that log governs the design system.
 | Q1 | What is the pilot | 100–200 seekers, 10–20 employers with live listings, 6 weeks. Passes on one confirmed hire |
 | Q2 | Where | Canterbury dairy first; the board stays open nationally |
 | Q3–Q8 | Design | See DECISIONS P5 |
-| Q9 | Public repo | Make it private; replace the seeker test account so the published login is dead |
+| Q9 | Public repo | Make it private; replace the seeker test account. *Correction after the grilling:* the pre-push redaction worked, so no pushed commit holds the screenshots or the test account details. What is public is the licensed stock door photos in `public/photos/doors/`, which still justifies going private |
 | Q10 | Manager fee | Copy follows code: "manager roles move up one band" |
 | Q11 | Employer outreach doctrine (cold-start T-01) | "Free to list, you only pay if you hire through TopFarms"; they post the job themselves; one link, signed Harry, a reply welcome |
 | Q12 | DMs and UEMA (cold-start T-02) | DMs are covered. Every DM carries who is sending and "reply STOP and I won't message again" |
@@ -87,7 +87,7 @@ Open, in phase order. Phases 1–4 can run in parallel; phase 5 needs phase 1 gr
   landing container to 1280; taste rules into canon with ratchets for rules 1, 2 and 4; re-measure
   14/16px under v3.0 then add them to the ramp; delete `PaymentForm.tsx`.
   *Done when:* `npm run design-gate` and `npx vitest run` pass with the new ratchets watched red first.
-- **L-02 · Refresh NOW.md and BEFORE-FIRST-PUSH** [C]. Mark GST, document URLs, sectors, F-07,
+- **L-02 · Refresh NOW.md and BEFORE-FIRST-PUSH** [C] (**done 2026-12-12**). Mark GST, document URLs, sectors, F-07,
   Day 7 and the CI fix done. *Done when:* no open item in either file is already shipped.
 
 ### Phase 1 · Prove the whole loop on prod

@@ -1,5 +1,18 @@
 # Before the first push — Harry's list
 
+> **CLOSED 2026-12-12. This file is history.** The uplift was pushed as `9e74b8d`, and PRs #94
+> and #95 followed (`5fa53e0`). Every item below is either done or moved to
+> `.planning/launch-pilot/map.md`:
+>
+> - **Done:** private data redacted before the push (verified: no pushed commit holds the test
+>   account id/email or the admin screenshots); legal dates; Wave 7 function redeploys; P0
+>   commits pushed; GST on invoices, legacy document URLs, the three sectors (migration 108),
+>   F-07 grey chips and the Day 7 "Hi there," greeting (PR #95).
+> - **Decided:** every item under "Decisions only Harry can make" (DECISIONS § P5).
+> - **Moved to the pilot map:** test account replacement (L-17), `design-lab/` (L-20), placeholder
+>   photos (out of scope until after the pilot), the remaining backend gaps (L-09..L-11, and Q15's
+>   after-the-pilot list), the manager fee copy (L-08).
+
 Nothing below blocks the design work, and none of it is code Claude may do alone (DECISIONS P4-0:
 push, deploy, schema/RLS, history and credentials stay Harry's). Settle each one before `git push`,
 because after a push the public repo's history is permanent.
