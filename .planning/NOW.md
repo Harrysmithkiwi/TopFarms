@@ -9,14 +9,25 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 
 ---
 
+## 🧭 PILOT LAUNCH PLAN — 2026-12-12. Charted, nothing started.
+
+**Read `.planning/launch-pilot/map.md`.** Destination: a six-week Canterbury pilot from about
+19 January 2027 that produces one confirmed hire. Harry ruled on 36 open questions (map § G-1);
+the design ones are also in `design-uplift/DECISIONS.md` § P5. Phases 1–4 (prove the loop,
+money path, backend changes, settings and privacy) run in parallel; tickets L-01 to L-23.
+**Waiting on Harry:** the 3–5 farm names (L-21) and the Facebook group names (L-22).
+
+PRs #94 (CI on Ubuntu 26.04, react-router patch) and #95 (GST on invoices, legacy document
+URLs, three new sectors, F-07, Day 7) are merged and deployed; CI green on `5fa53e0`.
+
 ## 🎨 DESIGN UPLIFT v3.0 — 2026-12-12. LIVE IN PROD (pushed `9e74b8d`).
 
 The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`a080537` → `0300c5e`); Wave 7 landed after Phase 4 because it waited on a question, and Phase 4 has a close-out commit. **Pushed 2026-12-12 as `9e74b8d`; Vercel production deploy succeeded and `/terms` reads 12 December 2026 live. Supabase Deploy redeployed every edge function on the same push, so the Wave 7 email templates are live.**
 
-- **Read before pushing:** `.planning/design-uplift/BEFORE-FIRST-PUSH.md`, which covers the edge-function redeploy list for Wave 7's emails, already-stored employer document URLs that need a one-off fix, decisions owed to Harry, and backend gaps.
+- **`BEFORE-FIRST-PUSH.md` is closed** (2026-12-12): every item is done or moved to `.planning/launch-pilot/map.md`.
 - **Where each step stopped:** `.planning/design-uplift/waves/<step>/handoff.md`; the run log is `.planning/design-uplift/HANDOVER.md`; the retro is `waves/phase-4/retro.md`.
 - **Gates now at zero:** design-gate `--max 0`, display-face floor 0/0/0, `transition-all` 0, `font-semibold` 0, off-scale and bare radii 0.
-- **Open, for Harry:** the decisions in BEFORE-FIRST-PUSH, including the Day 7 email greeting (kept as "Great news!" because a test pins it), white bands vs canon, and the five proposed taste rules.
+- **Harry's open decisions are all made** (DECISIONS § P5); the follow-on work is pilot-map tickets L-01 and L-08.
 
 ## 🟢 SESSION CLOSE — 2026-08-29. Seeker product shipped; launch gate is GREEN.
 
@@ -737,7 +748,8 @@ a numeral. Mutation-checked. The fabricated blurred `78` teaser is gone.
 | Stream | Authority | State |
 |---|---|---|
 | GSD roadmap | `.planning/ROADMAP.md` | v2.2 current; Phase 28 closed; 24–26 sales-gated |
-| **Go-live (launch 2026-08-14)** | `.planning/_archive/go-live/map.md` (wayfinder) | **THE current map** — M1 ✅ done; M3 inventory is the long pole |
+| **Pilot launch (from ~2027-01-19)** | `.planning/launch-pilot/map.md` (wayfinder) | **THE current map** — G-1 rulings closed, L-01..L-23 open |
+| **Go-live (launch 2026-08-14)** | `.planning/_archive/go-live/map.md` (wayfinder) | Archived; superseded by the pilot map |
 | Design gate — decisions | `.planning/_archive/design-gate/map.md` (wayfinder) | 11 tickets, all closed — feeds go-live M5 |
 | Design gate — admin **execution** | `.planning/_archive/admin-design-gate/STATE.md` + `docs/_superseded/2026-08-25/prompts/ADMIN-DESIGN-PROMPT.md` | Gate A + B met for `AdminTable`; C–D open |
 | Gated-portal design canon | `docs/DESIGN.md` (+ `docs/PRODUCT.md`) | `src/index.css` wins on any hex. **`impeccable` is THE frontend design skill** (CLAUDE.md §10) |

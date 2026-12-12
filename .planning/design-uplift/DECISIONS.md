@@ -225,3 +225,17 @@ The P3-3 shared components, built wider than first ruled because the Wave 3 audi
 - **Dialogs return focus to their opener** (`ui/Dialog` `useReturnFocus`), because Radix only returns focus to its own Trigger.
 - **Gates at zero:** design-gate `--max 0`, display-face floor 0/0/0, `font-semibold` 0, bare and off-scale radii 0, `transition-all` 0.
 
+
+## P5 · Harry's rulings on the open uplift questions (Harry, 2026-12-12)
+
+Answered in the launch-pilot grilling (`.planning/launch-pilot/map.md` § G-1). These close the
+"Decisions only Harry can make" list in BEFORE-FIRST-PUSH.
+
+- **White bands stay.** The canon gains one exception: full-width marketing bands may be white. Everything else stays cream.
+- **Landing container is 1280px**, matching the canon. The 1120px value in `V12Kit.tsx` is the one that moves.
+- **All five taste rules approved** (`waves/phase-4/taste-rules-proposed.md`). Rules 1, 2 and 4 become grep ratchets in `tests/craft-ratchet.test.ts`.
+- **14px and 16px join the type ramp**, with no visual change, after a re-measure under v3.0 confirms the counts.
+- **"Fully verified" stays on the green success pair. The fee-modal button keeps "Shortlist and see contact details". `PaymentForm.tsx` is deleted.**
+- **Placeholder photographs ship for the pilot.** Owned photography replaces them after it.
+- **Manager-role fee: the copy follows the code.** Pricing, onboarding Step 6 and the Terms say "manager roles move up one band", because a flat $800 overcharges a manager on an entry salary.
+- **F-07 required-skill chips are grey meta chips** and **the Day 7 greeting is "Hi there,"**: both shipped in PR #95 (`5fa53e0`). This supersedes the P4-2 bullet that kept "Great news!".

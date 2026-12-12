@@ -1,6 +1,6 @@
 # Map: Break the cold start
 
-Label: `wayfinder:map` · Charted 2026-08-17
+Label: `wayfinder:map` · Charted 2026-08-17 · **Superseded as the launch plan by `.planning/launch-pilot/map.md` (2026-12-12)**; still owns T-08 and the outreach fog
 
 ## Goal
 
@@ -67,14 +67,14 @@ human not a brand — so this is a reconciliation, not a rewrite.
 
 One open decision each. Answer goes on the ticket when it closes.
 
-### T-01 · Which outreach doctrine governs the first batch? — **FRONTIER**
+### ~~T-01 · Which outreach doctrine governs the first batch?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 The three-way conflict above. Until this is answered nothing can be sent, because "free /
 not free" and "I post it / you post it" are different products, not different wordings.
 **How to close: prototype.** Three real drafts against three real staged farms, one per
 doctrine, decided by reading them. Three rough drafts beat a long abstract debate.
 *Blocks: T-03, T-04, T-05, and all of fog.*
 
-### T-02 · Does a Facebook DM need the UEMA sender + unsubscribe lines? — **FRONTIER**
+### ~~T-02 · Does a Facebook DM need the UEMA sender + unsubscribe lines?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 `OUTREACH-EMAIL.md` states there is no B2B and no low-volume exemption, and puts penalties
 at $200k. The DM config's worked examples carry neither a contact address nor an opt-out.
 UEMA 2007 covers instant messaging, not just email — so on the face of it the DM path is
@@ -82,19 +82,19 @@ non-compliant, and 43 of 113 leads are DM-only. **How to close: research**, and 
 is a lawyer, so this is cheap to settle properly rather than guess.
 *Independent — nothing blocks it. Blocks T-04 if the answer is yes.*
 
-### T-03 · What makes a farm batch-one material? — **FRONTIER**
+### ~~T-03 · What makes a farm batch-one material?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 113 staged, 111 pending, and the guidance is batches of ~5 so replies can be handled like a
 human. Criteria can be set now even though the final five wait on channel. Candidate axes:
 has an email, region density, role seniority, how recently they advertised, corporate vs
 family. **How to close: grilling.**
 *Final list blocked by T-04. Criteria are not.*
 
-### T-04 · Email first, or DM first?
+### ~~T-04 · Email first, or DM first?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 70 leads are emailable, 43 are not. Different compliance surface (T-02), different voice
 (T-01), different reply behaviour. **How to close: grilling**, once T-01 and T-02 land.
 *Blocked by: T-01, T-02.*
 
-### T-05 · Does Harry post the job for them, or do they post it?
+### ~~T-05 · Does Harry post the job for them, or do they post it?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 **Now has a real subject** (round 2): walk the **Fairlie, Canterbury** post through `/jobs/new`
 rather than inventing a farm — full time, *short* term over calving, immediate start until
 end Oct/early Nov, 890 cows, 54-point rotary, 2-off-8 roster, double bedroom in a shared house,
@@ -121,17 +121,17 @@ of six real posts and the resulting product gaps: [seeker-lane.md](seeker-lane.m
 
 Replaced by T-06a…d below.
 
-### T-06a · What is the DM → signup step, exactly? — **FRONTIER**
+### ~~T-06a · What is the DM → signup step, exactly?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 Saved post → DM → landing → signed-up seeker. What the DM says, what link they land on, what
 proves it worked. T-01's doctrine conflict applies here but probably resolves *differently*:
 a seeker DM has no "mention free" problem and no "who posts it" question, so this is not
 blocked on T-01. **How to close: prototype** — three DMs against three of the saved posts.
 
-### T-06b · Which groups, and at what saving cadence? — **FRONTIER**
+### ~~T-06b · Which groups, and at what saving cadence?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 Six posts saved by three contributors is a proof of concept, not a pipeline aimed at 100–200
 in a week. **How to close: grilling.**
 
-### T-06c · Fix any of G-1…G-11 before the first 100 sign up, or after?
+### ~~T-06c · Fix any of G-1…G-11 before the first 100 sign up, or after?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 The gap register in [seeker-lane.md](seeker-lane.md). The sharp end: **4 of 6 posts want relief
 or part-time work and the seeker profile has no hours or employment-type field at all**, and
 the role list has no Shepherd. A seeker who cannot describe themselves may fill it in wrong and
@@ -173,7 +173,7 @@ Not just tidiness — **an opt-out recorded against one handle leaves the other 
 which is the failure F-21 exists to prevent. The signal that would catch it is the post body.
 **How to close: grilling**, then likely a body-hash pass in `_lead_intake`.
 
-### T-06d · Does the seeker 100–200 land before, with, or after the employer batch?
+### ~~T-06d · Does the seeker 100–200 land before, with, or after the employer batch?~~ — **CLOSED 2026-12-12, see launch-pilot G-1**
 Both sides are cold. Whichever goes first is waiting on the other, and inviting either to an
 empty board burns the introduction. Supersedes T-07. **How to close: grilling.**
 *Blocked by: T-05.*
@@ -235,7 +235,20 @@ sitting is how a map starts lying.
 
 <!-- one line per closed ticket; this list becomes the campaign brief -->
 
-*(none yet — T-01 first)*
+Decided 2026-12-12 in the launch-pilot grilling. The answers live in
+`.planning/launch-pilot/map.md` § G-1; these lines only point there.
+
+- **T-01** doctrine: "free to list, you only pay if you hire"; they post it; one link, signed Harry, reply welcome (G-1 Q11)
+- **T-02** DMs and UEMA: covered; every DM carries sender and a STOP line (G-1 Q12)
+- **T-03** batch one: Canterbury, direct farm, has email, advertised in 30 days, owner-operator first, batches of 5 (G-1 Q21)
+- **T-04** channel: employers by email, seekers by DM (G-1 Q22)
+- **T-06a** seeker DM: three lines, `/signup?role=seeker&ref=fb` (G-1 Q25)
+- **T-06b** groups: 3–5 Canterbury / South Island groups, 20 posts a day (G-1 Q24)
+- **T-06c** schema: hours, pay unit and Shepherd before the pilot (G-1 Q13)
+- **T-05** who posts: they do (G-1 Q11)
+- **T-06d** order: 3–5 friendly farms post, then seekers, then cold employers 48h later (G-1 Q19)
+
+Still open here: **T-08**.
 
 ## Already settled, do not re-litigate
 
