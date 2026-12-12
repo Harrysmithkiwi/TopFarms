@@ -23,7 +23,7 @@ describe('Step1FarmType selection is exposed to assistive tech', () => {
   it('offers every farm type as a radio, all initially unchecked', () => {
     setup()
     const radios = screen.getAllByRole('radio')
-    expect(radios).toHaveLength(6)
+    expect(radios).toHaveLength(9)
     expect(radios.every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
   })
 

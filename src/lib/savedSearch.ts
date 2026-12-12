@@ -35,8 +35,8 @@ export const FILTER_KEYS = [
  * The board's sector vocabulary: every value `jobs.sector` can hold (CHECK in migration 013,
  * the same six the job wizard offers), with the labels a seeker reads. Audit M3: Home sent
  * `?sector=` and no registry knew it. Home calls `cropping` "Arable", so the board does too:
- * the pill must say what was clicked. Orchard, vineyard and forestry jobs have no value of
- * their own, so the wizard files them under `other` (audit M2).
+ * the pill must say what was clicked. Orchard, vineyard and forestry jobs have their own
+ * values since migration 108.
  */
 export const SECTOR_OPTIONS = [
   { value: 'dairy', label: 'Dairy' },
@@ -44,6 +44,9 @@ export const SECTOR_OPTIONS = [
   { value: 'cropping', label: 'Arable' },
   { value: 'deer', label: 'Deer' },
   { value: 'mixed', label: 'Mixed' },
+  { value: 'horticulture', label: 'Horticulture' },
+  { value: 'viticulture', label: 'Viticulture' },
+  { value: 'forestry', label: 'Forestry' },
   { value: 'other', label: 'Other' },
 ] as const
 

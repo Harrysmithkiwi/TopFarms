@@ -157,9 +157,12 @@ Deno.serve(async (req) => {
         if (!vRow?.document_url) {
           return jsonResponse({ error: 'Verification document not found' }, 404)
         }
-        // document_url is stored as '<bucket>/<path>' by DocumentUploader; strip
-        // a leading bucket segment if present so signing works either way.
-        storagePath = vRow.document_url.replace(/^employer-documents\//, '')
+        // New uploads store '<bucket>/<path>'; rows saved before W6 hold a full public
+        // URL (…/storage/v1/object/public/employer-documents/<path>, percent-encoded).
+        // Strip everything up to the bucket segment so both sign.
+        const raw: string = vRow.document_url
+        storagePath = raw.replace(/^.*?employer-documents\//, '')
+        if (/^https?:/i.test(raw)) storagePath = decodeURIComponent(storagePath.split('?')[0])
         bucket = VERIFICATION_BUCKET_NAME
         auditTable = 'employer_verifications'
         auditId = vRow.id

@@ -56,7 +56,7 @@ export const seekerDay7: SeekerFollowup = (farmName, jobTitle) =>
     body:
       // Kept as the pinned greeting (tests/email-template-safety.test.ts). "Hi there," reads
       // better a week on; that test change waits on Harry (BEFORE-FIRST-PUSH, W7).
-      para('Great news!') +
+      para('Hi there,') +
       para(`A week ago <strong>${esc(farmName ?? 'a farm')}</strong> shortlisted you for their ${role(jobTitle)}, which shared your contact details with them.`) +
       note("If you haven't heard from them yet, it's fine to give it a few more days. Your dashboard shows where each application stands."),
     cta: applications(),
