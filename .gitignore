@@ -81,6 +81,11 @@ docs/design/design-reference/*
 # (MARKETING-DESIGN.md), concept 3 is v12's decision record — both travel with the docs.
 !docs/design/design-reference/Landing pages /
 docs/design/design-reference/Landing pages /*
+# 2026-12-12 (DECISIONS P4-0, GOAL §0b): the Machina workflow snapshot the design-sources
+# report cites. Markdown only; the five reference JPEGs stay local.
+!docs/design/design-reference/machinas-design-engineering-workflow/
+docs/design/design-reference/machinas-design-engineering-workflow/*
+!docs/design/design-reference/machinas-design-engineering-workflow/*.md
 !docs/design/design-reference/Landing pages /TopFarms landing page final draft.png
 !docs/design/design-reference/Landing pages /topfarming landing concept 3.png
 # v14 marketing canon, cited by CLAUDE.md section 10. Tracked, not scratch.
