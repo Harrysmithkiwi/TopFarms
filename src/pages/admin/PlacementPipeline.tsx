@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AdminTable } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { KpiCard } from '@/components/admin/KpiCard'
 import { Tag } from '@/components/ui/Tag'
 import { supabase } from '@/lib/supabase'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Shimmer } from '@/components/ui/Skeleton'
 
 interface PlacementsSummary {
   count: number
@@ -27,6 +28,8 @@ const nzd = new Intl.NumberFormat('en-NZ', {
 
 /** Always divide before formatting — see the unit note on PlacementsSummary.value_nzd. */
 const fromCents = (cents: number) => nzd.format(cents / 100)
+
+const days = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 
 // type (not interface): AdminTable<TRow extends Record<string, unknown>> needs
 // the implicit index signature that only type-alias object literals get.
@@ -86,43 +89,76 @@ function stripeUrl(row: PlacementRow): string | null {
  * pipeline.
  */
 export function PlacementPipeline() {
-  // Summary KPIs load independently of the table — a failure here just hides the
-  // strip; the AdminTable below owns its own load/error state.
-  const [summary, setSummary] = useState<PlacementsSummary | null>(null)
-  const [summaryError, setSummaryError] = useState(false)
+  // Summary KPIs load independently of the table, which owns its own states. Four states
+  // here too (W6-placements-01/02): the old retry only cleared the flag and never refetched,
+  // and nothing held the KPI row's space while it loaded, so the table jumped.
+  const [summary, setSummary] = useState<
+    | { state: 'loading' }
+    | { state: 'error' | 'unauthorised' }
+    | { state: 'ready'; data: PlacementsSummary }
+  >({ state: 'loading' })
+
+  // Starts in 'loading'; a retry re-enters it before calling this (retrySummary).
+  const loadSummary = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_get_placements_summary' as never)
+    if (error) {
+      console.error('placements summary load failed', error)
+      // Same refusal test as AdminTable's isAuthFailure (not exported): 42501 anonymous,
+      // P0001 "Forbidden: admin role required" from _admin_gate().
+      const refused =
+        error.code === '42501' ||
+        (error.code === 'P0001' && /forbidden|not authenticated/i.test(error.message ?? ''))
+      setSummary({ state: refused ? 'unauthorised' : 'error' })
+      return
+    }
+    setSummary({ state: 'ready', data: data as PlacementsSummary })
+  }, [])
 
   useEffect(() => {
-    void supabase.rpc('admin_get_placements_summary' as never).then(({ data, error }) => {
-      if (error) {
-        console.error('placements summary load failed', error)
-        setSummaryError(true)
-        return
-      }
-      setSummary(data as PlacementsSummary)
-    })
-  }, [])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; every setState inside loadSummary() follows an await
+    void loadSummary()
+  }, [loadSummary])
+
+  const retrySummary = () => {
+    setSummary({ state: 'loading' })
+    void loadSummary()
+  }
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Jobs & Revenue"
-        title="Placement Pipeline"
-        description="Overdue (>14 days) is flagged. Click through to Stripe to bill."
+        title="Placement pipeline"
+        description="Placements acknowledged more than 14 days ago are flagged overdue. Open the invoice in Stripe to bill."
       />
 
-      {summaryError && (
+      {summary.state === 'loading' && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" role="status">
+          <span className="sr-only">Loading the placements summary</span>
+          {[0, 1, 2].map((i) => (
+            <Shimmer key={i} className="rounded-12 h-26" />
+          ))}
+        </div>
+      )}
+      {summary.state === 'error' && (
         <ErrorState
           message="Could not load the placements summary"
-          onRetry={() => setSummaryError(false)}
+          onRetry={retrySummary}
           compact
-          className="mb-4"
         />
       )}
-      {summary && (
+      {summary.state === 'unauthorised' && (
+        <ErrorState
+          message="Your account no longer has admin access to this summary. Sign in again if your session changed."
+          onRetry={retrySummary}
+          compact
+        />
+      )}
+      {summary.state === 'ready' && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <KpiCard label="In-flight placements" value={summary.count} />
-          <KpiCard label="Overdue (>14 days)" value={summary.overdue} />
-          <KpiCard label="Pipeline value" value={fromCents(summary.value_nzd)} />
+          <KpiCard label="In-flight placements" value={summary.data.count} />
+          <KpiCard label="Overdue (over 14 days)" value={summary.data.overdue} />
+          <KpiCard label="Pipeline value" value={fromCents(summary.data.value_nzd)} />
         </div>
       )}
 
@@ -143,29 +179,21 @@ export function PlacementPipeline() {
           const link = stripeUrl(row)
           return (
             <>
-              <td className="px-4 py-3 text-[15px]" style={{ color: 'var(--color-text)' }}>
-                {row.employer_name ?? '—'}
-              </td>
-              <td className="px-4 py-3 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+              <td className="text-text px-4 py-3 text-sm">{row.employer_name ?? '—'}</td>
+              <td className="text-text-muted text-label px-4 py-3">
                 {new Date(row.acknowledged_at).toLocaleDateString('en-NZ', {
                   day: '2-digit',
                   month: 'short',
                   year: 'numeric',
                 })}
               </td>
-              <td className="px-4 py-3">
+              {/* One form for both cases (W6-placements-04): the count reads the same way, the
+                  overdue one is a pill that also says so in words. */}
+              <td className="text-text px-4 py-3 text-sm">
                 {row.is_overdue ? (
-                  <Tag variant="warn">{`Overdue · ${row.days_since_ack}d`}</Tag>
+                  <Tag variant="warn">{`Overdue · ${days(row.days_since_ack)}`}</Tag>
                 ) : (
-                  <span
-                    className="text-[15px]"
-                    style={{
-                      color: 'var(--color-text)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {row.days_since_ack}
-                  </span>
+                  days(row.days_since_ack)
                 )}
               </td>
               <td className="px-4 py-3">
@@ -174,16 +202,14 @@ export function PlacementPipeline() {
                     href={link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[13px] underline"
-                    style={{ color: 'var(--color-brand)' }}
+                    className="text-brand text-label focus-visible:outline-brand rounded-8 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2"
                     onClick={(e) => e.stopPropagation()}
                   >
                     View in Stripe
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
-                  <span className="text-[13px]" style={{ color: 'var(--color-text-subtle)' }}>
-                    —
-                  </span>
+                  <span className="text-text-subtle text-label">—</span>
                 )}
               </td>
             </>

@@ -36,7 +36,7 @@ const navGroups: NavGroup[] = [
   {
     label: null, // Overview — no eyebrow, sits directly under "Admin"
     items: [
-      { to: '/admin', label: 'Daily Briefing', icon: LayoutDashboard },
+      { to: '/admin', label: 'Daily briefing', icon: LayoutDashboard },
       { to: '/admin/analytics', label: 'Analytics', icon: TrendingUp },
       { to: '/admin/skills', label: 'Skills', icon: BarChart2 },
     ],
@@ -50,10 +50,10 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'Jobs & Revenue',
+    label: 'Jobs and revenue',
     items: [
       { to: '/admin/jobs', label: 'Jobs', icon: Briefcase },
-      { to: '/admin/placements', label: 'Placement Pipeline', icon: DollarSign },
+      { to: '/admin/placements', label: 'Placement pipeline', icon: DollarSign },
       { to: '/admin/revenue', label: 'Revenue', icon: Receipt },
     ],
   },
@@ -62,8 +62,8 @@ const navGroups: NavGroup[] = [
     items: [
       // "Lead Staging" was unambiguous while employers were the only lane. Renamed
       // the moment a seeker queue existed beside it.
-      { to: '/admin/leads/staging', label: 'Employer Staging', icon: Inbox },
-      { to: '/admin/leads/seekers', label: 'Seeker Staging', icon: UserSearch },
+      { to: '/admin/leads/staging', label: 'Employer staging', icon: Inbox },
+      { to: '/admin/leads/seekers', label: 'Seeker staging', icon: UserSearch },
       { to: '/admin/leads/outreach', label: 'Outreach', icon: Send },
       { to: '/admin/leads', label: 'Leads', icon: Target },
     ],
@@ -98,8 +98,8 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
     <>
       {/* Section eyebrow */}
       <div
-        className="px-4 pt-5 pb-3 text-xs font-semibold tracking-wider uppercase"
-        style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em' }}
+        className="text-micro text-text-subtle px-4 pt-5 pb-3 font-medium uppercase"
+        style={{ letterSpacing: '0.04em' }}
       >
         Admin
       </div>
@@ -109,8 +109,7 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
         <NavLink
           to="/"
           onClick={onNavigate}
-          className="hover:bg-surface rounded-8 mx-2 flex items-center gap-3 px-3 py-2.5 text-[15px] transition-all"
-          style={{ color: 'var(--color-text-muted)' }}
+          className="hover:bg-surface text-text-muted rounded-8 mx-2 flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm transition-colors"
         >
           <ArrowLeft size={18} />
           <span>Back to app</span>
@@ -120,12 +119,12 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
       {/* 8px divider per UI-SPEC */}
       <div className="my-2" />
 
-      <nav className="flex flex-col gap-0.5 px-3 pb-3">
+      <nav aria-label="Admin" className="flex flex-col gap-0.5 px-3 pb-3">
         {navGroups.map((group, gi) => (
           <div key={group.label ?? `group-${gi}`} className={gi > 0 ? 'mt-4' : ''}>
             {group.label && (
               <div
-                className="text-text-subtle px-3 pb-1 text-[11px] font-semibold uppercase"
+                className="text-micro text-text-subtle px-3 pb-1 font-medium uppercase"
                 style={{ letterSpacing: '0.04em' }}
               >
                 {group.label}
@@ -141,10 +140,10 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
                 end
                 className={({ isActive }) =>
                   [
-                    'rounded-8 flex items-center gap-3 px-3 py-2.5 text-sm transition-all',
+                    'rounded-8 flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm transition-colors',
                     // Filled brand active state (tokenised); white icon + label.
                     isActive
-                      ? 'bg-brand-hover text-text-on-brand font-semibold'
+                      ? 'bg-brand-hover text-text-on-brand font-bold'
                       : 'text-text-muted hover:bg-surface',
                   ].join(' ')
                 }
@@ -164,8 +163,7 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={() => signOut()}
-          className="hover:bg-surface rounded-8 flex w-full items-center gap-3 px-3 py-2.5 text-sm transition-all"
-          style={{ color: 'var(--color-text-muted)' }}
+          className="hover:bg-surface text-text-muted rounded-8 flex min-h-11 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors"
         >
           <LogOut size={18} />
           <span>Sign out</span>
@@ -175,11 +173,15 @@ function AdminNavContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-/** Desktop rail — fixed 240px, hidden below md (the mobile drawer takes over). */
+/**
+ * Desktop rail — fixed 240px, hidden below md (the mobile drawer takes over). Sticky at
+ * viewport height so the nav and Sign out stay put on long pages (W6-shell-14); the rail
+ * scrolls on its own if the nav outgrows a short window.
+ */
 export function AdminSidebar() {
   return (
     <aside
-      className="hidden min-h-screen w-60 flex-shrink-0 flex-col border-r md:flex"
+      className="sticky top-0 hidden h-screen w-60 flex-shrink-0 flex-col overflow-y-auto overscroll-contain border-r md:flex"
       style={{
         // Second neutral layer. Cards are --color-surface (#ffffff) and the page
         // is --color-bg (#fafbf9): a 2% delta was carrying three structural
@@ -206,8 +208,8 @@ export function AdminMobileNav() {
   // Close whenever the route changes (link tap or browser back/forward). Setting
   // open=false when it's already false is a React no-op (Object.is bail-out), so
   // this can't cascade — the lint rule is a false positive for ephemeral overlays.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile nav on route change
     setOpen(false)
   }, [pathname])
 
@@ -227,14 +229,13 @@ export function AdminMobileNav() {
           onClick={() => setOpen(true)}
           aria-label="Open menu"
           aria-expanded={open}
-          className="hover:bg-surface-hover rounded-12 flex h-10 w-10 items-center justify-center"
-          style={{ color: 'var(--color-text-muted)' }}
+          className="hover:bg-surface-hover text-text-muted rounded-12 flex h-11 w-11 cursor-pointer items-center justify-center transition-colors"
         >
           <Menu size={20} />
         </button>
         <span
-          className="text-xs font-semibold uppercase"
-          style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em' }}
+          className="text-micro text-text-subtle font-medium uppercase"
+          style={{ letterSpacing: '0.04em' }}
         >
           Admin
         </span>

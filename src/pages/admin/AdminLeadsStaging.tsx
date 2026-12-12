@@ -7,13 +7,15 @@ import {
   ExternalLink,
   AlertTriangle,
 } from 'lucide-react'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { LeadsWorklist } from '@/components/admin/LeadsWorklist'
 import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
 import { PasteCapture, inputCls } from '@/components/admin/PasteCapture'
 import { ContactGlyphs, LeadContactCard, type LeadContact } from '@/components/admin/LeadContact'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Dialog, DialogClose } from '@/components/ui/Dialog'
 import { Tag } from '@/components/ui/Tag'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { supabase } from '@/lib/supabase'
@@ -133,12 +135,17 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
 
   return (
     <DrawerSection label="Manual capture">
-      <p className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+      <p className="text-label text-text-muted">
         You read it, you file it. Captures land in the queue — not the live pipeline — until you
         approve them.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <select className={inputCls} value={source} onChange={(e) => setSource(e.target.value)}>
+        <select
+          aria-label="Source"
+          className={inputCls}
+          value={source}
+          onChange={(e) => setSource(e.target.value)}
+        >
           {Object.entries(SOURCE_LABELS).map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -146,6 +153,7 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
           ))}
         </select>
         <select
+          aria-label="Lead type"
           className={inputCls}
           value={type}
           onChange={(e) => setType(e.target.value as 'employer' | 'seeker')}
@@ -154,12 +162,19 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
           <option value="seeker">Seeker</option>
         </select>
         <input
+          aria-label="Name or business (required)"
+          aria-required="true"
           className={inputCls}
           placeholder="Name / business *"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <select className={inputCls} value={region} onChange={(e) => setRegion(e.target.value)}>
+        <select
+          aria-label="Region"
+          className={inputCls}
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+        >
           <option value="">Region…</option>
           {NZ_REGIONS.map((r) => (
             <option key={r} value={r}>
@@ -168,18 +183,21 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
           ))}
         </select>
         <input
+          aria-label="Role or category"
           className={inputCls}
           placeholder="Role / category"
           value={role}
           onChange={(e) => setRole(e.target.value)}
         />
         <input
+          aria-label="Public contact or profile URL"
           className={inputCls}
           placeholder="Public contact / profile URL"
           value={contact}
           onChange={(e) => setContact(e.target.value)}
         />
         <input
+          aria-label="Post or listing permalink"
           className={`${inputCls} sm:col-span-2`}
           placeholder="Post / listing permalink"
           value={sourceRef}
@@ -193,8 +211,8 @@ function ManualCapture({ onCaptured }: { onCaptured: () => void }) {
         value={rawText}
         onChange={(e) => setRawText(e.target.value)}
       />
-      <Button variant="outline" size="sm" disabled={submitting} onClick={submit}>
-        {submitting ? 'Capturing…' : 'Capture lead'}
+      <Button variant="outline" size="sm" pending={submitting} onClick={submit}>
+        Capture lead
       </Button>
     </DrawerSection>
   )
@@ -218,21 +236,18 @@ function LaneTag({ lane }: { lane?: 'a' | 'b' }) {
         B
       </Tag>
     )
-  // Unknown lane → blank, not a dash (a dash reads as a failed load).
-  return null
+  // Unknown lane said in words (W6-leads-staging-06): harvested rows carry no lane, and
+  // a blank on every row left a sortable column of whitespace. Not a dash, which
+  // reads as a failed load.
+  return <span className="text-label text-text-muted whitespace-nowrap">Not set</span>
 }
 
 /** Detail rows: small uppercase label + value (replaces emoji-prefixed fields). */
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-2 text-[13px]">
-      <span
-        className="shrink-0 text-xs font-semibold uppercase"
-        style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em', lineHeight: '1.4rem' }}
-      >
-        {label}
-      </span>
-      <span style={{ color: 'var(--color-text)' }}>{children}</span>
+    <div className="text-label flex gap-2">
+      <span className="text-text-muted w-14 shrink-0 font-medium">{label}</span>
+      <span className="text-text">{children}</span>
     </div>
   )
 }
@@ -269,31 +284,24 @@ function StagingDrawer({
           <Button variant="outline" size="sm" disabled={acting} onClick={() => onAct('reject')}>
             Reject
           </Button>
-          <Button variant="primary" size="sm" disabled={acting} onClick={() => onAct('approve')}>
-            {acting ? 'Working…' : 'Approve'}
+          <Button variant="primary" size="sm" pending={acting} onClick={() => onAct('approve')}>
+            Approve
           </Button>
         </div>
       }
     >
       {/* Header */}
       <div className="space-y-2">
-        <h2
-          className="text-[20px] leading-7 font-semibold"
-          style={{ color: 'var(--color-text)', letterSpacing: '-0.01em' }}
-          title={s.display_name ?? ''}
-        >
+        <h2 className="text-text text-[20px] leading-7 font-bold" title={s.display_name ?? ''}>
           {formatLeadName(s.display_name)}
         </h2>
-        <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-          {s.type ?? 'lead'} · {sourceLabel(row.source)} · confidence{' '}
+        <div className="text-label text-text-muted">
+          {s.type === 'seeker' ? 'Seeker' : 'Employer'} · {sourceLabel(row.source)} · confidence{' '}
           {Math.round(row.confidence * 100)}%
         </div>
         {(s.region || locality) && (
-          <div
-            className="flex items-center gap-1.5 text-[13px]"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            <MapPin size={14} />
+          <div className="text-label text-text-muted flex items-center gap-1.5">
+            <MapPin size={14} aria-hidden="true" />
             {regionLocalityLabel(s)}
           </div>
         )}
@@ -332,16 +340,13 @@ function StagingDrawer({
       {(s.role_or_category || s.salary_text) && (
         <DrawerSection label="Role">
           {s.role_or_category && (
-            <div className="text-[14px] font-medium" style={{ color: 'var(--color-text)' }}>
+            <div className="text-text text-[14px] font-medium">
               {s.role_or_category}
             </div>
           )}
           {s.salary_text && (
-            <div
-              className="flex items-center gap-1.5 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-            >
-              <DollarSign size={14} />
+            <div className="text-label text-text-muted flex items-center gap-1.5">
+              <DollarSign size={14} aria-hidden="true" />
               {s.salary_text}
             </div>
           )}
@@ -363,12 +368,12 @@ function StagingDrawer({
         <LeadContactCard contact={s.contact} />
         {s.company_profile_url && (
           <a
-            className="text-brand-hover inline-flex items-center gap-1 text-[13px] underline"
+            className="text-brand-hover text-label focus-visible:outline-brand inline-flex min-h-11 items-center gap-1 underline focus-visible:outline-2 focus-visible:outline-offset-2"
             href={s.company_profile_url}
             target="_blank"
             rel="noreferrer"
           >
-            Employer profile <ExternalLink size={13} />
+            Employer profile <ExternalLink size={13} aria-hidden="true" />
           </a>
         )}
       </DrawerSection>
@@ -379,19 +384,19 @@ function StagingDrawer({
         row.dedupe_status === 'suspect_duplicate') && (
         <DrawerSection label="Notes">
           {s.summary && (
-            <p className="text-[13px] leading-5" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="text-label text-text-muted leading-5">
               {s.summary}
             </p>
           )}
           {row.dedupe_status === 'suspect_duplicate' && (
-            <p className="text-warn-text-on-bg flex items-start gap-1.5 text-[12px]">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+            <p className="text-warn-text-on-bg text-label flex items-start gap-1.5">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
               Possible duplicate of another captured lead — approve only if genuinely distinct.
             </p>
           )}
           {row.missing_fields.length > 0 && (
-            <p className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-              Missing: {row.missing_fields.join(', ')}
+            <p className="text-label text-text-muted">
+              Missing: {row.missing_fields.join(', ').replace(/_/g, ' ')}
             </p>
           )}
         </DrawerSection>
@@ -401,8 +406,7 @@ function StagingDrawer({
       {row.raw_excerpt && (
         <DrawerSection label="Original post">
           <p
-            className="bg-surface-2 max-h-40 overflow-y-auto rounded-8 p-3 text-[12px] leading-5 whitespace-pre-wrap"
-            style={{ color: 'var(--color-text-muted)' }}
+            className="bg-surface-2 text-label text-text-muted max-h-40 overflow-y-auto rounded-8 p-3 leading-5 whitespace-pre-wrap"
           >
             {row.raw_excerpt}
           </p>
@@ -413,6 +417,18 @@ function StagingDrawer({
 }
 
 type SourceFilter = 'mine' | 'harvested' | 'all'
+type BulkKind = 'approve' | 'reject' | 'reject_suppress'
+
+// The operator can switch the single-key shortcuts off (WCAG 2.1.4). Kept in the
+// browser, not the account: it is a per-device preference, like a font size.
+const SHORTCUTS_KEY = 'tf-admin-staging-shortcuts'
+function readShortcutsOn(): boolean {
+  try {
+    return localStorage.getItem(SHORTCUTS_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
 // Leads v2: NZ + unknown are the actionable queue; intl is parked for future
 // expansion. 'nz_unknown' is the default so overseas listings don't clutter it.
 type GeoFilter = 'nz_unknown' | 'intl' | 'all'
@@ -432,8 +448,13 @@ export function AdminLeadsStaging() {
   // Bulk selection (by staging id) for one-click approve/reject of a batch.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkActing, setBulkActing] = useState(false)
-  // Keyboard triage: a cursor over the loaded rows (j/k move, e open, x select,
-  // a/r act in an open lead) so a backlog clears without the mouse.
+  // A bulk action waits on this confirm (W6-leads-staging-02): a batch approve or
+  // reject used to run on one click with no way back.
+  const [confirmBulk, setConfirmBulk] = useState<BulkKind | null>(null)
+  const [shortcutsOn, setShortcutsOn] = useState(readShortcutsOn)
+  // Keyboard triage: a cursor over the loaded rows (j/k move, e open, x select) so a
+  // backlog is navigable without the mouse. Approve and reject are deliberately NOT
+  // keys (W6-leads-staging-01): they cannot be undone, so they take a button press.
   const [rows, setRows] = useState<StagingRow[]>([])
   const [cursor, setCursor] = useState(-1)
   const highlightedId = cursor >= 0 ? rows[cursor]?.id : undefined
@@ -464,7 +485,7 @@ export function AdminLeadsStaging() {
     })
   }
 
-  async function bulkAct(kind: 'approve' | 'reject' | 'reject_suppress') {
+  async function bulkAct(kind: BulkKind) {
     const ids = [...selectedIds]
     if (ids.length === 0) return
     setBulkActing(true)
@@ -476,6 +497,7 @@ export function AdminLeadsStaging() {
             p_suppress: kind === 'reject_suppress',
           })
     setBulkActing(false)
+    setConfirmBulk(null)
     if (error) {
       toast.error(`Bulk action failed: ${error.message}`)
       return
@@ -500,7 +522,7 @@ export function AdminLeadsStaging() {
   const emptyCopy = {
     mine: {
       heading: 'No hand-captured leads waiting',
-      body: 'Your captures land here for approval. Switch to Harvested or All to see collected leads — or use Capture / Paste post to add one.',
+      body: 'Your captures land here for approval. Switch to Harvested or All to see collected leads, or use Capture / Paste post to add one.',
     },
     harvested: {
       heading: 'No harvested leads waiting',
@@ -547,43 +569,27 @@ export function AdminLeadsStaging() {
     setCursor((c) => (c >= rows.length ? rows.length - 1 : c))
   }, [rows])
 
-  // Keyboard triage. Ignored while typing or with the capture drawer open. With a
-  // lead drawer open: a/r/s approve/reject/suppress. Otherwise: j/k move, e open,
-  // x select the cursor row.
+  // Keyboard triage: j/k move, e open, x select the cursor row. Live only while
+  // focus is on the page itself or inside the table, never on a control (a key
+  // typed into the search, a segmented control's arrows, a focused button), and
+  // never with a drawer or confirm open. Arrow keys and Enter are not taken: the
+  // page has to scroll and buttons have to press (W6-leads-staging-03).
   useEffect(() => {
+    if (!shortcutsOn) return
     function onKey(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      const t = e.target as HTMLElement | null
-      if (
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.tagName === 'SELECT' ||
-          t.isContentEditable)
-      )
-        return
-      if (capturing) return
-      if (selected) {
-        if (e.key === 'a') {
-          e.preventDefault()
-          void act('approve')
-        } else if (e.key === 'r') {
-          e.preventDefault()
-          void act('reject')
-        } else if (e.key === 's') {
-          e.preventDefault()
-          void act('reject_suppress')
-        }
-        return
-      }
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (capturing || selected || confirmBulk) return
+      const t = e.target instanceof HTMLElement ? e.target : null
+      const inTable = !!t?.closest('tbody') && !t.closest('[role="checkbox"], a')
+      if (t && t !== document.body && !inTable) return
       if (rows.length === 0) return
-      if (e.key === 'j' || e.key === 'ArrowDown') {
+      if (e.key === 'j') {
         e.preventDefault()
         setCursor((c) => Math.min(rows.length - 1, c + 1))
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
+      } else if (e.key === 'k') {
         e.preventDefault()
         setCursor((c) => Math.max(0, c <= 0 ? 0 : c - 1))
-      } else if ((e.key === 'e' || e.key === 'Enter') && cursor >= 0) {
+      } else if (e.key === 'e' && cursor >= 0) {
         e.preventDefault()
         setSelected(rows[cursor])
       } else if (e.key === 'x' && cursor >= 0) {
@@ -593,14 +599,41 @@ export function AdminLeadsStaging() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, capturing, rows, cursor])
+  }, [selected, capturing, confirmBulk, rows, cursor, shortcutsOn])
+
+  function toggleShortcuts() {
+    const next = !shortcutsOn
+    setShortcutsOn(next)
+    try {
+      localStorage.setItem(SHORTCUTS_KEY, next ? 'on' : 'off')
+    } catch {
+      // Private mode: the switch still holds for this visit.
+    }
+  }
+
+  const bulkCopy: Record<BulkKind, { title: string; body: string; cta: string }> = {
+    approve: {
+      title: `Approve ${selectedIds.size} into the pipeline?`,
+      body: 'They become live leads. To take one back out later, mark it dead on Leads.',
+      cta: `Approve ${selectedIds.size}`,
+    },
+    reject: {
+      title: `Reject ${selectedIds.size}?`,
+      body: 'They leave the queue. This cannot be undone from the admin screens.',
+      cta: `Reject ${selectedIds.size}`,
+    },
+    reject_suppress: {
+      title: `Reject and suppress ${selectedIds.size}?`,
+      body: 'They leave the queue and can never be captured again. This cannot be undone from the admin screens.',
+      cta: `Reject and suppress ${selectedIds.size}`,
+    },
+  }
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Leads"
-        title="Lead Staging"
+        title="Employer staging"
         description="Nothing goes live until you approve it here."
         action={
           <Button
@@ -617,9 +650,21 @@ export function AdminLeadsStaging() {
 
       <LeadsWorklist key={`worklist-${refreshKey}`} />
 
-      <p className="hidden text-[12px] md:block" style={{ color: 'var(--color-text-subtle)' }}>
-        Keyboard: j / k move · e open · x select · a approve, r reject (with a lead open)
-      </p>
+      <div className="text-label text-text-muted hidden items-center gap-2 md:flex">
+        <span>
+          {shortcutsOn
+            ? 'Keyboard: j / k move · e open · x select. Approve and reject stay on the buttons.'
+            : 'Keyboard shortcuts are off.'}
+        </span>
+        <button
+          type="button"
+          onClick={toggleShortcuts}
+          aria-pressed={!shortcutsOn}
+          className="text-brand-hover focus-visible:outline-brand inline-flex min-h-11 items-center rounded-8 px-1 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          {shortcutsOn ? 'Turn off' : 'Turn on'}
+        </button>
+      </div>
 
       <AdminTable<StagingRow>
         key={refreshKey}
@@ -669,25 +714,20 @@ export function AdminLeadsStaging() {
                 { value: 'all', label: 'All' },
               ]}
             />
-            <label
-              className="flex cursor-pointer items-center gap-1.5 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-            >
-              <input
-                type="checkbox"
-                checked={hideExpired}
-                onChange={(e) => {
-                  setHideExpired(e.target.checked)
-                  clearSelection()
-                }}
-              />
-              Hide expired
-            </label>
+            <Checkbox
+              id="staging-hide-expired"
+              label="Hide expired"
+              checked={hideExpired}
+              onCheckedChange={(v) => {
+                setHideExpired(v)
+                clearSelection()
+              }}
+            />
           </div>
         }
         emptyHeading={emptyCopy.heading}
         emptyBody={emptyCopy.body}
-        errorCopy="Failed to load the staging queue. Refresh the page."
+        errorCopy="We could not load the staging queue."
         onRowClick={(row) => setSelected(row)}
         // T-1: triage the queue at a glance. Lane (was drawer-only) + Captured +
         // Confidence join the row, and the four triage dimensions are sortable
@@ -704,7 +744,7 @@ export function AdminLeadsStaging() {
           { key: 'confidence', label: 'Confidence', sortKey: 'confidence' },
           { key: 'source', label: 'Source' },
         ]}
-        renderRow={(row, _onClick, search) => {
+        renderRow={(row, onClick, search) => {
           // P-10 — when the search matched hidden raw-post text (e.g. a locality
           // not shown in any column), surface why the row matched.
           const visible = `${row.structured.display_name ?? ''} ${row.structured.region ?? ''} ${regionLocalityLabel(row.structured)}`
@@ -716,19 +756,22 @@ export function AdminLeadsStaging() {
           return (
             <>
               <td className="px-4 font-medium">
-                <div className="flex max-w-[260px] items-center gap-2">
-                  <span className="truncate" title={row.structured.display_name ?? ''}>
-                    {formatLeadName(row.structured.display_name)}
-                  </span>
+                <div className="flex max-w-[340px] items-center gap-2">
+                  {/* The Tab path to the drawer (W6-shell-01); j/k/e is the fast path. */}
+                  <RowOpenButton onClick={onClick}>
+                    <span className="block truncate" title={row.structured.display_name ?? ''}>
+                      {formatLeadName(row.structured.display_name)}
+                    </span>
+                  </RowOpenButton>
                   {/* Only actionable dedupe signal stays glanceable; the rest is in the drawer. */}
                   {row.dedupe_status === 'suspect_duplicate' && (
                     <Tag variant="warn" className="shrink-0">
-                      possible duplicate
+                      Possible duplicate
                     </Tag>
                   )}
                   {isLikelyExpired(row.structured.applications_close) && (
                     <Tag variant="warn" className="shrink-0">
-                      expired
+                      Expired
                     </Tag>
                   )}
                   {isStaleCapture(row) && (
@@ -737,25 +780,24 @@ export function AdminLeadsStaging() {
                       className="shrink-0"
                       title={`Captured ${captureAgeLabel(captureAgeDays(row.created_at))} ago; the ad stated no closing date`}
                     >
-                      stale
+                      Stale
                     </Tag>
                   )}
                   {row.structured.geo_scope === 'intl' && (
                     <Tag variant="grey" className="shrink-0">
-                      intl
+                      Intl
                     </Tag>
                   )}
                 </div>
                 {snippet && (
                   <div
-                    className="max-w-[260px] truncate text-[12px]"
-                    style={{ color: 'var(--color-text-subtle)' }}
+                    className="text-label text-text-muted max-w-[340px] truncate font-normal"
                     title={row.raw_excerpt ?? ''}
                   >
                     matched:{' '}
                     {highlightParts(snippet, search).map((p, i) =>
                       p.match ? (
-                        <strong key={i} style={{ color: 'var(--color-text)', fontWeight: 600 }}>
+                        <strong key={i} className="text-text font-bold">
                           {p.text}
                         </strong>
                       ) : (
@@ -771,26 +813,20 @@ export function AdminLeadsStaging() {
               <td className="px-4">
                 <ContactGlyphs contact={row.structured.contact} />
               </td>
-              <td className="px-4 text-[13px] whitespace-nowrap">
+              <td className="text-label px-4 whitespace-nowrap">
                 {regionLocalityLabel(row.structured)}
               </td>
-              <td
-                className="px-4 text-[13px] whitespace-nowrap"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
+              <td className="text-label text-text-muted px-4 whitespace-nowrap">
                 {new Date(row.created_at).toLocaleDateString('en-NZ', {
                   day: '2-digit',
                   month: 'short',
                   year: 'numeric',
                 })}
               </td>
-              <td
-                className="px-4 text-[13px] whitespace-nowrap"
-                style={{ color: 'var(--color-text-muted)' }}
-              >
+              <td className="text-label text-text-muted px-4 whitespace-nowrap">
                 {Math.round(row.confidence * 100)}%
               </td>
-              <td className="px-4 text-[13px] whitespace-nowrap">{sourceLabel(row.source)}</td>
+              <td className="text-label px-4 whitespace-nowrap">{sourceLabel(row.source)}</td>
             </>
           )
         }}
@@ -798,15 +834,8 @@ export function AdminLeadsStaging() {
 
       {/* Bulk action bar — sticky, appears once rows are selected. Clears on action. */}
       {selectedIds.size > 0 && (
-        <div
-          className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-t-12 border-t px-4 py-3"
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            borderColor: 'var(--color-border)',
-            boxShadow: '0 -8px 24px rgba(11, 31, 16, 0.06)',
-          }}
-        >
-          <span className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+        <div className="border-border bg-surface sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-t-12 border-t px-4 py-3 shadow-lg">
+          <span className="text-label text-text-muted" role="status">
             {selectedIds.size} selected
           </span>
           <Button variant="ghost" size="sm" onClick={clearSelection} disabled={bulkActing}>
@@ -817,18 +846,59 @@ export function AdminLeadsStaging() {
             variant="ghost"
             size="sm"
             disabled={bulkActing}
-            onClick={() => bulkAct('reject_suppress')}
+            onClick={() => setConfirmBulk('reject_suppress')}
           >
             Reject + suppress
           </Button>
-          <Button variant="outline" size="sm" disabled={bulkActing} onClick={() => bulkAct('reject')}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={bulkActing}
+            onClick={() => setConfirmBulk('reject')}
+          >
             Reject
           </Button>
-          <Button variant="primary" size="sm" disabled={bulkActing} onClick={() => bulkAct('approve')}>
-            {bulkActing ? 'Working…' : `Approve ${selectedIds.size}`}
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={bulkActing}
+            onClick={() => setConfirmBulk('approve')}
+          >
+            Approve {selectedIds.size}
           </Button>
         </div>
       )}
+
+      <Dialog
+        open={confirmBulk !== null}
+        onOpenChange={(o) => !o && !bulkActing && setConfirmBulk(null)}
+        tone={confirmBulk === 'approve' ? 'default' : 'destructive'}
+        size="sm"
+        title={confirmBulk ? bulkCopy[confirmBulk].title : ''}
+        description={confirmBulk ? bulkCopy[confirmBulk].body : undefined}
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="outline" size="md" disabled={bulkActing}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              variant="primary"
+              size="md"
+              pending={bulkActing}
+              onClick={() => confirmBulk && void bulkAct(confirmBulk)}
+              className={
+                confirmBulk && confirmBulk !== 'approve'
+                  ? 'bg-danger hover:bg-danger-text-on-bg'
+                  : undefined
+              }
+            >
+              {confirmBulk ? bulkCopy[confirmBulk].cta : ''}
+            </Button>
+          </>
+        }
+      />
 
       {capturing && (
         <DrawerShell label="Capture lead" onClose={() => setCapturing(false)}>

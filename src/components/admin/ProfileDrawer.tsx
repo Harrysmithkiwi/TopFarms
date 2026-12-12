@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Tag } from '@/components/ui/Tag'
 import { Toggle } from '@/components/ui/Toggle'
 import { Timeline } from '@/components/ui/Timeline'
@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button'
 import { AdminNotesField } from './AdminNotesField'
 import { DetailSkeleton } from '@/components/ui/Skeleton'
 import { DrawerShell } from './DrawerShell'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { isAuthFailure } from './AdminTable'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
 
@@ -103,6 +105,9 @@ export function ProfileDrawer({
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [notes, setNotes] = useState<AdminNote[]>([])
   const [loading, setLoading] = useState(false)
+  /** Load failure: the server refused (unauthorised) or the call broke (error). */
+  const [loadFailure, setLoadFailure] = useState<'error' | 'unauthorised' | null>(null)
+  /** Suspend/reactivate failure, shown beside the confirm row. */
   const [error, setError] = useState<string | null>(null)
 
   // Suspend/reactivate state
@@ -110,17 +115,10 @@ export function ProfileDrawer({
   const [pendingActive, setPendingActive] = useState<boolean | null>(null) // null = no pending change
   const [committing, setCommitting] = useState(false)
 
-  useEffect(() => {
-    if (!userId) {
-      setProfile(null)
-      setAudit([])
-      setNotes([])
-      return
-    }
-    setActive(initialActive)
-    setPendingActive(null)
+  const load = useCallback(() => {
+    if (!userId) return
     setLoading(true)
-    setError(null)
+    setLoadFailure(null)
     void Promise.all([
       supabase.rpc('admin_get_user_profile' as never, { p_user_id: userId } as never),
       supabase.rpc('admin_get_user_audit' as never, { p_user_id: userId } as never),
@@ -135,10 +133,23 @@ export function ProfileDrawer({
       })
       .catch((e) => {
         console.error('ProfileDrawer load failed', e)
-        setError('Failed to load profile. Refresh the page.')
+        setLoadFailure(isAuthFailure(e) ? 'unauthorised' : 'error')
       })
       .finally(() => setLoading(false))
-  }, [userId, initialActive])
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId) {
+      setProfile(null)
+      setAudit([])
+      setNotes([])
+      return
+    }
+    setActive(initialActive)
+    setPendingActive(null)
+    setError(null)
+    load()
+  }, [userId, initialActive, load])
 
   async function commitActiveChange(next: boolean) {
     if (!userId) return
@@ -154,7 +165,11 @@ export function ProfileDrawer({
       )
       if (rpcErr) {
         console.error('admin_set_user_active failed', rpcErr)
-        setError('Failed to update account status. Try again.')
+        setError(
+          isAuthFailure(rpcErr)
+            ? 'Your account no longer has admin access, so the status was not changed.'
+            : 'The account status was not changed. Try again.',
+        )
         return
       }
       setActive(next)
@@ -181,52 +196,51 @@ export function ProfileDrawer({
   if (!userId) return null
 
   return (
-    <DrawerShell label="Profile" onClose={onClose}>
-      {error && (
-        <div
-          role="alert"
-          className="rounded-12 p-3 text-[14px]"
-          style={{
-            backgroundColor: 'var(--color-danger-bg)',
-            color: 'var(--color-danger)',
-            border: '1px solid var(--color-danger)',
-          }}
-        >
-          {error}
+    <DrawerShell label={displayName || 'Profile'} onClose={onClose}>
+      {loading && (
+        <>
+          {/* DetailSkeleton is aria-hidden; announce the wait once. */}
+          <span role="status" className="sr-only">
+            Loading profile
+          </span>
+          <DetailSkeleton />
+        </>
+      )}
+
+      {!loading && loadFailure === 'unauthorised' && (
+        <div role="alert" className="space-y-1">
+          <p className="text-text text-base font-bold">Access denied</p>
+          <p className="text-text-muted text-sm">
+            Your account no longer has admin access to this profile. Sign in again as an admin.
+          </p>
         </div>
       )}
 
-      {loading && <DetailSkeleton />}
+      {!loading && loadFailure === 'error' && (
+        <ErrorState message="We couldn’t load this profile" onRetry={load} />
+      )}
 
       {!loading && profile && profile.role === 'employer' && (
         <div className="space-y-2">
           <h2
-            className="text-[20px] leading-7 font-semibold"
-            style={{ color: 'var(--color-text)', letterSpacing: '-0.01em' }}
+            className="text-text text-xl leading-7 font-bold"
+            style={{ letterSpacing: '-0.01em' }}
           >
             {profile.name ?? profile.email}
           </h2>
-          <div className="text-[15px]" style={{ color: 'var(--color-text-muted)' }}>
-            {profile.email}
-          </div>
+          <div className="text-text-muted text-sm">{profile.email}</div>
           <div className="flex items-center gap-2 pt-1">
             <Tag variant={TIER_LABEL[profile.verification_tier].variant}>
               {TIER_LABEL[profile.verification_tier].label}
             </Tag>
           </div>
-          <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="text-label text-text-muted">
             Joined {formatJoinDate(profile.join_date)}
           </div>
-          {profile.region && (
-            <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-              {profile.region}
-            </div>
-          )}
-          <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-            {profile.total_jobs_posted} jobs posted
-          </div>
+          {profile.region && <div className="text-label text-text-muted">{profile.region}</div>}
+          <div className="text-label text-text-muted">{profile.total_jobs_posted} jobs posted</div>
           {profile.last_sign_in && (
-            <div className="text-[13px]" style={{ color: 'var(--color-text-subtle)' }}>
+            <div className="text-label text-text-subtle">
               Last sign-in {new Date(profile.last_sign_in).toLocaleDateString()}
             </div>
           )}
@@ -236,19 +250,13 @@ export function ProfileDrawer({
       {!loading && profile && profile.role === 'seeker' && (
         <div className="space-y-2">
           <h2
-            className="text-[20px] leading-7 font-semibold"
-            style={{ color: 'var(--color-text)', letterSpacing: '-0.01em' }}
+            className="text-text text-xl leading-7 font-bold"
+            style={{ letterSpacing: '-0.01em' }}
           >
             {profile.name}
           </h2>
-          <div className="text-[15px]" style={{ color: 'var(--color-text-muted)' }}>
-            {profile.email}
-          </div>
-          {profile.region && (
-            <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-              {profile.region}
-            </div>
-          )}
+          <div className="text-text-muted text-sm">{profile.email}</div>
+          {profile.region && <div className="text-label text-text-muted">{profile.region}</div>}
           <div className="flex items-center gap-2 pt-1">
             {profile.onboarding_complete ? (
               <Tag variant="green">Onboarding complete</Tag>
@@ -261,11 +269,11 @@ export function ProfileDrawer({
               <Tag variant="grey">Scores pending</Tag>
             )}
           </div>
-          <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="text-label text-text-muted">
             Joined {formatJoinDate(profile.join_date)}
           </div>
           {profile.last_sign_in && (
-            <div className="text-[13px]" style={{ color: 'var(--color-text-subtle)' }}>
+            <div className="text-label text-text-subtle">
               Last sign-in {new Date(profile.last_sign_in).toLocaleDateString()}
             </div>
           )}
@@ -274,7 +282,7 @@ export function ProfileDrawer({
 
       {/* Account state section */}
       {!loading && profile && (
-        <section className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
+        <section className="border-border space-y-3 border-t pt-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {active ? <Tag variant="green">Active</Tag> : <Tag variant="red">Suspended</Tag>}
@@ -292,27 +300,23 @@ export function ProfileDrawer({
 
           {/* Inline confirm row per UI-SPEC §"Suspend / reactivate UX" */}
           {pendingActive !== null && (
-            <div
-              className="mt-3 rounded-8 p-4"
-              style={{
-                backgroundColor: 'var(--color-surface-2)',
-                border: '1px solid var(--color-border)',
-              }}
-            >
-              <div className="text-[15px] font-semibold" style={{ color: 'var(--color-text)' }}>
+            <div className="bg-surface-2 border-border rounded-8 mt-3 border p-4">
+              <div className="text-text text-sm font-bold">
                 {pendingActive ? 'Reactivate this account?' : 'Suspend this account?'}
               </div>
-              <div
-                className="mt-1 text-[13px]"
-                style={{
-                  color: 'var(--color-text-muted)',
-                  maxWidth: '60ch',
-                }}
-              >
+              <div className="text-label text-text-muted mt-1 max-w-[60ch]">
                 {pendingActive
                   ? `${displayName} will regain full access immediately. This action is logged.`
                   : `${displayName} will not be able to log in or use TopFarms until reactivated. This action is logged.`}
               </div>
+              {error && (
+                <p
+                  role="alert"
+                  className="text-label text-danger-text-on-bg bg-danger-bg rounded-8 mt-3 px-3 py-2"
+                >
+                  {error}
+                </p>
+              )}
               <div className="mt-3 flex items-center justify-end gap-2">
                 <Button
                   variant="ghost"
@@ -327,19 +331,19 @@ export function ProfileDrawer({
                     variant="primary"
                     size="sm"
                     onClick={() => commitActiveChange(true)}
-                    disabled={committing}
+                    pending={committing}
                   >
-                    {committing ? 'Reactivating…' : 'Reactivate account'}
+                    Reactivate account
                   </Button>
                 ) : (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="border-danger text-danger"
+                    className="border-danger text-danger-text-on-bg hover:bg-danger-bg"
                     onClick={() => commitActiveChange(false)}
-                    disabled={committing}
+                    pending={committing}
                   >
-                    {committing ? 'Suspending…' : 'Suspend account'}
+                    Suspend account
                   </Button>
                 )}
               </div>
@@ -350,13 +354,10 @@ export function ProfileDrawer({
 
       {/* Admin notes */}
       {!loading && profile && (
-        <section className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
+        <section className="border-border space-y-3 border-t pt-4">
           <h3
-            className="text-xs font-semibold uppercase"
-            style={{
-              color: 'var(--color-text-subtle)',
-              letterSpacing: '0.04em',
-            }}
+            className="text-micro text-text-subtle font-medium uppercase"
+            style={{ letterSpacing: '0.04em' }}
           >
             Notes
           </h3>
@@ -366,20 +367,15 @@ export function ProfileDrawer({
 
       {/* Audit log */}
       {!loading && profile && (
-        <section className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
+        <section className="border-border space-y-3 border-t pt-4">
           <h3
-            className="text-xs font-semibold uppercase"
-            style={{
-              color: 'var(--color-text-subtle)',
-              letterSpacing: '0.04em',
-            }}
+            className="text-micro text-text-subtle font-medium uppercase"
+            style={{ letterSpacing: '0.04em' }}
           >
             Activity
           </h3>
           {audit.length === 0 ? (
-            <div className="text-[13px]" style={{ color: 'var(--color-text-subtle)' }}>
-              No activity recorded yet.
-            </div>
+            <div className="text-label text-text-subtle">No activity recorded yet.</div>
           ) : (
             <Timeline
               entries={audit.map((a) => ({

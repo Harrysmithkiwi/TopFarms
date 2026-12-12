@@ -6,6 +6,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Card } from '@/components/tremor/Card'
 import { TableSkeleton } from '@/components/ui/Skeleton'
+import { ErrorState } from '@/components/ui/ErrorState'
 import { supabase } from '@/lib/supabase'
 
 type AdminListRpc =
@@ -37,7 +38,8 @@ type Failure = 'error' | 'unauthorised' | null
  * P0001 is plpgsql's generic RAISE, so the message is checked too — a future
  * business-rule RAISE in one of these RPCs must not read as an auth failure.
  */
-function isAuthFailure(error: { code?: string; message?: string } | null): boolean {
+// eslint-disable-next-line react-refresh/only-export-components -- shared with ProfileDrawer; HMR full-reload is fine
+export function isAuthFailure(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false
   if (error.code === '42501') return true
   return error.code === 'P0001' && /forbidden|not authenticated/i.test(error.message ?? '')
@@ -156,7 +158,7 @@ export function RowOpenButton({
         e.stopPropagation()
         onClick()
       }}
-      className="focus-visible:outline-brand cursor-pointer rounded-8 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="focus-visible:outline-brand rounded-8 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       {children}
     </button>
@@ -349,14 +351,14 @@ export function AdminTable<TRow extends Record<string, unknown>>({
               <th
                 key={c.key}
                 aria-sort={ariaSort}
-                className="px-4 py-3 text-left text-xs font-semibold uppercase"
-                style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em' }}
+                className="text-micro text-text-subtle px-4 py-3 text-left font-medium uppercase"
+                style={{ letterSpacing: '0.04em' }}
               >
                 {c.sortKey ? (
                   <button
                     type="button"
                     onClick={() => toggleSort(c.sortKey!)}
-                    className="hover:text-text inline-flex items-center gap-1 uppercase transition-colors"
+                    className="hover:text-text focus-visible:outline-brand rounded-8 inline-flex min-h-6 cursor-pointer items-center gap-1 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{ color: active ? 'var(--color-text)' : 'inherit' }}
                   >
                     {c.label}
@@ -385,7 +387,11 @@ export function AdminTable<TRow extends Record<string, unknown>>({
           return (
             <tr
               key={rowKey}
-              className="hover:bg-surface-hover cursor-pointer transition-colors"
+              // Pointer and hover only on rows that do something (W6-shell-10): Skills,
+              // Placements and Documents rows are read-only and must not look clickable.
+              className={
+                onRowClick ? 'hover:bg-surface-hover cursor-pointer transition-colors' : undefined
+              }
               style={{
                 borderBottom: idx === rows.length - 1 ? 'none' : '1px solid var(--color-border)',
                 height: '52px',
@@ -435,7 +441,7 @@ export function AdminTable<TRow extends Record<string, unknown>>({
       </div>
     ) : (
       <div
-        className="overflow-x-auto rounded-8 border"
+        className="rounded-8 overflow-x-auto border"
         tabIndex={focusable ? 0 : undefined}
         style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
       >
@@ -461,10 +467,8 @@ export function AdminTable<TRow extends Record<string, unknown>>({
     // the server has already moved on. §5: the component may assume the server
     // refuses — it may never be the only thing refusing.
     <div role="alert" className="py-12 text-center">
-      <div className="text-[17px] font-semibold" style={{ color: 'var(--color-text)' }}>
-        Access denied
-      </div>
-      <div className="mx-auto mt-2 max-w-sm text-sm" style={{ color: 'var(--color-text-muted)' }}>
+      <div className="text-text text-base font-bold">Access denied</div>
+      <div className="text-text-muted mx-auto mt-2 max-w-sm text-sm">
         Your account no longer has admin access to this data. If you were just signed in as an
         admin, your session may have changed — try again, or sign in again.
       </div>
@@ -473,27 +477,17 @@ export function AdminTable<TRow extends Record<string, unknown>>({
       </Button>
     </div>
   ) : failure === 'error' ? (
-    // §5 Error: say what failed AND what to do. errorCopy was the whole state —
-    // a dead-end sentence with no way forward but a browser reload.
-    <div role="alert" className="py-12 text-center">
-      <div className="text-[17px] font-semibold" style={{ color: 'var(--color-danger)' }}>
-        {errorCopy}
-      </div>
-      <div className="mt-2 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-        The data didn’t load. This is usually temporary.
-      </div>
-      <Button variant="outline" className="mt-4" onClick={() => void load()}>
-        Try again
-      </Button>
-    </div>
+    // §5 Error: say what failed AND what to do, through the one error idiom. The
+    // heading was painted in the base danger hue, which the canon keeps for fills
+    // (W6-shell-09); ErrorState uses the text-on-bg partner. Retry re-enters loading.
+    <ErrorState message={errorCopy} onRetry={() => void load()} />
   ) : rows.length === 0 ? (
-    <div className="py-12 text-center">
-      <div className="text-[20px] font-semibold" style={{ color: 'var(--color-text)' }}>
-        {heading}
-      </div>
-      <div className="mt-2 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-        {bodyCopy}
-      </div>
+    // role=status: a screen reader hears the result of the search or the load, not
+    // silence after "Loading". break-words: a pasted URL in the search box is echoed
+    // here and would otherwise push past the card (W6-shell-18).
+    <div role="status" className="py-12 text-center">
+      <div className="text-text text-lg font-bold break-words">{heading}</div>
+      <div className="text-text-muted mt-2 text-sm">{bodyCopy}</div>
       {searching && (
         <Button variant="outline" className="mt-4" onClick={() => setSearch('')}>
           Clear search

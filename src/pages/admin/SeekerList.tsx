@@ -26,22 +26,28 @@ type SeekerRow = {
  *
  * Onboarding state Tag mapping (UI-SPEC §"Per-view primary actions and states"):
  *   onboarding_complete=true  → Tag variant="green" "Complete"
- *   onboarding_complete=false → Tag variant="warn" "Step N of 7"
+ *   onboarding_complete=false → Tag variant="warn" "Step N of 7" (N clamped), "Not started" at 0
  *
  * Match-scores Tag mapping:
  *   match_scores_computed=true  → Tag variant="green" "Ready"
  *   match_scores_computed=false → Tag variant="grey" "Pending"
  */
+// ponytail: mirrors TOTAL_STEPS in SeekerOnboarding.tsx (not exported; ProfileDrawer
+// hard-codes it too). Export it from there when the wizard changes length.
+const SEEKER_ONBOARDING_STEPS = 7
+
+function onboardingLabel(step: number): string {
+  if (!step || step < 1) return 'Not started'
+  return `Step ${Math.min(step, SEEKER_ONBOARDING_STEPS)} of ${SEEKER_ONBOARDING_STEPS}`
+}
+
 export function SeekerList() {
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null)
   const [drawerActive, setDrawerActive] = useState(true)
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        eyebrow="People"
-        title="Seekers"
-      />
+      <AdminPageHeader eyebrow="People" title="Seekers" />
 
       <AdminTable<SeekerRow>
         rpc="admin_list_seekers"
@@ -61,49 +67,38 @@ export function SeekerList() {
         ]}
         renderRow={(row, onClick) => (
           <>
-            <td
-              className="px-4 py-3 text-[15px]"
-              style={{ color: 'var(--color-text)' }}
-              onClick={onClick}
-            >
-              <RowOpenButton onClick={onClick}>{row.name || row.email}</RowOpenButton>
-              <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                {row.email}
-              </div>
+            <td className="text-text px-4 py-3 text-sm">
+              {/* With no name the email is the label, so it is not repeated (W6-seekers-03). */}
+              <RowOpenButton onClick={onClick}>
+                <span className="break-all">{row.name || row.email}</span>
+              </RowOpenButton>
+              {row.name && <div className="text-text-muted text-label break-all">{row.email}</div>}
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
+            <td className="px-4 py-3">
               {row.onboarding_complete ? (
                 <Tag variant="green">Complete</Tag>
               ) : (
-                <Tag variant="warn">{`Step ${row.onboarding_step} of 7`}</Tag>
+                <Tag variant="warn">{onboardingLabel(row.onboarding_step)}</Tag>
               )}
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
+            <td className="px-4 py-3">
               {row.match_scores_computed ? (
                 <Tag variant="green">Ready</Tag>
               ) : (
                 <Tag variant="grey">Pending</Tag>
               )}
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {row.region ?? '—'}
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {new Date(row.joined).toLocaleDateString('en-NZ', {
                 day: '2-digit',
                 month: 'short',
                 year: 'numeric',
               })}
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
+            <td className="px-4 py-3">
               {row.is_active ? (
                 <Tag variant="green">Active</Tag>
               ) : (

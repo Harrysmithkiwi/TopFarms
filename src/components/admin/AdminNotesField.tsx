@@ -66,18 +66,11 @@ export function AdminNotesField({ targetUserId, initialNotes }: AdminNotesFieldP
       {notes.length > 0 && (
         <ul className="space-y-2">
           {notes.map((n) => (
-            <li
-              key={n.id}
-              className="rounded-12 p-3"
-              style={{
-                backgroundColor: 'var(--color-surface-2)',
-                border: '1px solid var(--color-border)',
-              }}
-            >
-              <div className="text-[13px]" style={{ color: 'var(--color-text-subtle)' }}>
-                {new Date(n.created_at).toLocaleString()}
+            <li key={n.id} className="border-border bg-surface-2 rounded-8 border p-3">
+              <div className="text-label text-text-muted">
+                {new Date(n.created_at).toLocaleString('en-NZ')}
               </div>
-              <div className="mt-1 text-[15px]" style={{ color: 'var(--color-text)' }}>
+              <div className="text-text mt-1 text-[15px] break-words whitespace-pre-wrap">
                 {n.content}
               </div>
             </li>
@@ -85,7 +78,6 @@ export function AdminNotesField({ targetUserId, initialNotes }: AdminNotesFieldP
         </ul>
       )}
 
-      {/* Textarea — exact Tailwind classes per UI-SPEC §"Admin notes UX" */}
       <Textarea
         aria-label="Admin note"
         value={draft}
@@ -98,8 +90,8 @@ export function AdminNotesField({ targetUserId, initialNotes }: AdminNotesFieldP
       {/* Save button only when dirty */}
       {draft.trim() !== '' && (
         <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save note'}
+          <Button variant="outline" size="sm" onClick={handleSave} pending={saving}>
+            Save note
           </Button>
         </div>
       )}

@@ -19,36 +19,32 @@ function hasContact(c?: LeadContact | null): c is LeadContact {
   return !!c && Object.keys(c).length > 0
 }
 
+const RING = 'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+
 const telHref = (phone: string) => `tel:${phone.replace(/\s/g, '')}`
 
 /** Prominent contact block for a detail panel — the "work the lead" target. */
 export function LeadContactCard({ contact }: { contact?: LeadContact | null }) {
   if (!hasContact(contact)) {
     return (
-      <p className="mt-2 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-        No contact printed in the ad
-      </p>
+      <p className="text-label text-text-muted">No contact printed in the ad</p>
     )
   }
   return (
-    <div className="border-brand/40 bg-surface-2 mt-2 rounded-8 border p-3">
-      <p
-        className="text-xs font-semibold uppercase"
-        style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em' }}
-      >
-        Contact
-      </p>
-      {contact.name && <div className="mt-0.5 text-[15px] font-semibold">{contact.name}</div>}
+    // No inner "Contact" eyebrow: every caller wraps this in a DrawerSection that
+    // already says Contact.
+    <div className="border-brand/40 bg-surface-2 rounded-8 border p-3">
+      {contact.name && <div className="text-[15px] font-bold">{contact.name}</div>}
       {contact.email && (
         <div className="mt-0.5">
-          <a className="text-brand-hover text-[14px] font-medium underline" href={`mailto:${contact.email}`}>
+          <a className={`text-brand-hover text-[14px] font-medium underline ${RING}`} href={`mailto:${contact.email}`}>
             {contact.email}
           </a>
         </div>
       )}
       {contact.phone && (
         <div className="mt-0.5">
-          <a className="text-brand-hover text-[14px] font-medium underline" href={telHref(contact.phone)}>
+          <a className={`text-brand-hover text-[14px] font-medium underline ${RING}`} href={telHref(contact.phone)}>
             {contact.phone}
           </a>
         </div>
@@ -56,7 +52,7 @@ export function LeadContactCard({ contact }: { contact?: LeadContact | null }) {
       {contact.url && (
         <div className="mt-0.5">
           <a
-            className="text-brand-hover text-[13px] underline"
+            className={`text-brand-hover text-label break-all underline ${RING}`}
             href={contact.url}
             target="_blank"
             rel="noreferrer"
@@ -66,7 +62,7 @@ export function LeadContactCard({ contact }: { contact?: LeadContact | null }) {
         </div>
       )}
       {contact.notes && (
-        <div className="mt-1 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
+        <div className="text-label text-text-muted mt-1">
           {contact.notes}
         </div>
       )}
@@ -86,30 +82,37 @@ export function ContactGlyphs({ contact }: { contact?: LeadContact | null }) {
     return null
   }
   const stop = (e: MouseEvent) => e.stopPropagation()
+  // The name lives on the link, the icon is decoration (W6-leads-03): an aria-label
+  // on a bare lucide <svg> with no role is not reliably announced.
+  const link = `hover:text-brand-hover inline-flex h-11 w-11 items-center justify-center rounded-8 transition-colors ${RING}`
   return (
-    <span className="flex items-center gap-2.5" style={{ color: 'var(--color-text-muted)' }}>
+    <span className="text-text-muted -mx-3 flex items-center">
       {contact.email && (
         <a
           href={`mailto:${contact.email}`}
           title={contact.email}
+          aria-label={`Email ${contact.email}`}
           onClick={stop}
-          className="hover:text-brand-hover"
+          className={link}
         >
-          <Mail size={15} aria-label="Email" />
+          <Mail size={15} aria-hidden="true" />
         </a>
       )}
       {contact.phone && (
         <a
           href={telHref(contact.phone)}
           title={contact.phone}
+          aria-label={`Call ${contact.phone}`}
           onClick={stop}
-          className="hover:text-brand-hover"
+          className={link}
         >
-          <Phone size={15} aria-label="Phone" />
+          <Phone size={15} aria-hidden="true" />
         </a>
       )}
       {!contact.email && !contact.phone && contact.url && (
-        <Link2 size={15} aria-label="Profile link only" />
+        <span role="img" aria-label="Profile link only" title="Profile link only" className="inline-flex h-11 w-11 items-center justify-center">
+          <Link2 size={15} aria-hidden="true" />
+        </span>
       )}
     </span>
   )

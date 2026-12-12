@@ -40,12 +40,13 @@ export function AdminSkillCoverage() {
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Overview"
-        title="Skill Coverage"
+        title="Skill coverage"
         description="Supply counts candidates holding each skill; demand counts active listings requiring it."
       />
 
       <AdminTable<SkillCoverageRow>
         rpc="admin_skill_coverage"
+        inCard
         searchable={false}
         paginated={false}
         pageSize={100}
@@ -60,18 +61,12 @@ export function AdminSkillCoverage() {
         ]}
         renderRow={(row) => (
           <>
-            <td className="px-4 py-3 text-[14px]" style={{ color: 'var(--color-text-muted)' }}>
+            <td className="text-text-muted text-label px-4 py-3">
               {CATEGORY_LABELS[row.category] ?? row.category}
             </td>
-            <td className="px-4 py-3 text-[15px]" style={{ color: 'var(--color-text)' }}>
-              {row.name}
-            </td>
-            <td className="px-4 py-3 text-[14px]" style={{ color: 'var(--color-text)' }}>
-              {row.seeker_count}
-            </td>
-            <td className="px-4 py-3 text-[14px]" style={{ color: 'var(--color-text)' }}>
-              {row.job_count}
-            </td>
+            <td className="text-text min-w-40 px-4 py-3 text-sm">{row.name}</td>
+            <td className="text-text px-4 py-3 text-sm">{row.seeker_count}</td>
+            <td className="text-text px-4 py-3 text-sm">{row.job_count}</td>
           </>
         )}
       />

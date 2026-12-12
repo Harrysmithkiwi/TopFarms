@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -46,6 +46,29 @@ interface DialogProps {
 
 const scrim = 'tf-scrim bg-text/40 fixed inset-0 z-40'
 
+
+/**
+ * Radix returns focus to its own Trigger on close. Almost every dialog here is opened by a
+ * button outside it (no Trigger), so focus fell to <body> and a keyboard user lost their
+ * place (W6 ticket A). Remember what had focus when `open` turned true, and go back to it.
+ */
+function useReturnFocus(open: boolean) {
+  const opener = useRef<HTMLElement | null>(null)
+  // Layout effect: runs before Radix moves focus into the content (its FocusScope uses a
+  // passive effect), so activeElement is still the opener.
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement as HTMLElement | null
+  }, [open])
+  return (e: Event) => {
+    const el = opener.current
+    opener.current = null
+    if (el && el !== document.body && el.isConnected) {
+      e.preventDefault()
+      el.focus()
+    }
+  }
+}
+
 export function Dialog({
   open,
   onOpenChange,
@@ -61,6 +84,7 @@ export function Dialog({
   initialFocus,
 }: DialogProps) {
   const destructive = tone === 'destructive'
+  const onCloseAutoFocus = useReturnFocus(open)
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -68,6 +92,7 @@ export function Dialog({
         <RadixDialog.Content
           role={destructive ? 'alertdialog' : 'dialog'}
           aria-modal="true"
+          onCloseAutoFocus={onCloseAutoFocus}
           onPointerDownOutside={destructive ? (e) => e.preventDefault() : undefined}
           onOpenAutoFocus={
             initialFocus
@@ -160,6 +185,7 @@ export function Sheet({
   trigger,
   className,
 }: SheetProps) {
+  const returnFocus = useReturnFocus(open)
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>}
@@ -169,6 +195,8 @@ export function Sheet({
           aria-modal="true"
           aria-describedby={undefined}
           data-side={side}
+          // With a Trigger, Radix already returns focus to it.
+          onCloseAutoFocus={trigger ? undefined : returnFocus}
           className={cn(
             'tf-sheet bg-surface shadow-overlay fixed top-0 bottom-0 z-50 flex w-full max-w-[420px] flex-col',
             side === 'right' ? 'right-0' : 'left-0',

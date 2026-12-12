@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { MapPin, ExternalLink, AlertTriangle } from 'lucide-react'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
 import { LeadContactCard, type LeadContact } from '@/components/admin/LeadContact'
@@ -64,11 +64,8 @@ const STATUS_TAG: Record<
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-2 text-[13px]">
-      <span
-        className="shrink-0 text-xs font-semibold uppercase"
-        style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em', lineHeight: '1.4rem' }}
-      >
+    <div className="text-label flex gap-2">
+      <span className="text-text-muted w-14 shrink-0 font-medium">
         {label}
       </span>
       <span style={{ color: 'var(--color-text)' }}>{children}</span>
@@ -135,8 +132,8 @@ function DraftPanel({ row, onDone }: { row: OutreachRow; onDone: () => void }) {
   return (
     <DrawerSection label="Drafted reply — you send this manually on Facebook">
       {isPlaceholder && (
-        <p className="text-warn-text-on-bg flex items-start gap-1.5 text-[12px]">
-          <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+        <p className="text-warn-text-on-bg text-label flex items-start gap-1.5">
+          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           Placeholder — reply drafting goes live once the outreach config (do-not rules + voice +
           template) is set.
         </p>
@@ -184,8 +181,8 @@ function DraftPanel({ row, onDone }: { row: OutreachRow; onDone: () => void }) {
           </Button>
         )}
         {status === 'responded' && (
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            Responded — add their contact in Lead Staging and approve to a contactable lead (Phase 2).
+          <p className="text-text-muted text-sm">
+            Responded. Add their contact in Employer staging and approve it as a contactable lead.
           </p>
         )}
       </div>
@@ -202,22 +199,13 @@ function OutreachDrawer({ row, onDone, onClose }: { row: OutreachRow; onDone: ()
     <DrawerShell label="Outreach" onClose={onClose}>
       {/* Header */}
       <div className="space-y-2">
-        <h2
-          className="text-[20px] leading-7 font-semibold"
-          style={{ color: 'var(--color-text)', letterSpacing: '-0.01em' }}
-          title={s.display_name ?? ''}
-        >
+        <h2 className="text-text text-[20px] leading-7 font-bold" title={s.display_name ?? ''}>
           {formatLeadName(s.display_name)}
         </h2>
-        <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-          {sourceLabel(row.source)}
-        </div>
+        <div className="text-label text-text-muted">{sourceLabel(row.source)}</div>
         {(s.region || s.locality) && (
-          <div
-            className="flex items-center gap-1.5 text-[13px]"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            <MapPin size={14} />
+          <div className="text-label text-text-muted flex items-center gap-1.5">
+            <MapPin size={14} aria-hidden="true" />
             {regionLocalityLabel(s)}
           </div>
         )}
@@ -228,9 +216,9 @@ function OutreachDrawer({ row, onDone, onClose }: { row: OutreachRow; onDone: ()
               href={row.source_ref}
               target="_blank"
               rel="noreferrer"
-              className="text-brand-hover inline-flex items-center gap-1 text-[13px] underline"
+              className="text-brand-hover text-label focus-visible:outline-brand inline-flex min-h-11 items-center gap-1 underline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              Open post <ExternalLink size={13} />
+              Open post <ExternalLink size={13} aria-hidden="true" />
             </a>
           )}
         </div>
@@ -238,7 +226,7 @@ function OutreachDrawer({ row, onDone, onClose }: { row: OutreachRow; onDone: ()
 
       {s.role_or_category && (
         <DrawerSection label="Role">
-          <div className="text-[14px] font-medium" style={{ color: 'var(--color-text)' }}>
+          <div className="text-text text-[14px] font-medium">
             {s.role_or_category}
           </div>
         </DrawerSection>
@@ -261,8 +249,7 @@ function OutreachDrawer({ row, onDone, onClose }: { row: OutreachRow; onDone: ()
       {row.raw_excerpt && (
         <DrawerSection label="Original post">
           <p
-            className="bg-surface-2 max-h-40 overflow-y-auto rounded-8 p-3 text-[12px] leading-5 whitespace-pre-wrap"
-            style={{ color: 'var(--color-text-muted)' }}
+            className="bg-surface-2 text-label text-text-muted max-h-40 overflow-y-auto rounded-8 p-3 leading-5 whitespace-pre-wrap"
           >
             {row.raw_excerpt}
           </p>
@@ -298,8 +285,8 @@ export function AdminLeadsOutreach() {
         searchable
         searchPlaceholder="Search by name or region…"
         emptyHeading="No outreach in flight"
-        emptyBody="Paste a no-contact FB post in Lead Staging — it lands here with a drafted reply."
-        errorCopy="Failed to load outreach. Refresh the page."
+        emptyBody="Paste a no-contact Facebook post in Employer staging. It lands here with a drafted reply."
+        errorCopy="We could not load outreach."
         onRowClick={(row) => setSelected(row)}
         defaultSort={{ key: 'captured', dir: 'desc' }}
         columns={[
@@ -309,21 +296,24 @@ export function AdminLeadsOutreach() {
           { key: 'outreach_status', label: 'Status', sortKey: 'status' },
           { key: 'created_at', label: 'Captured', sortKey: 'captured' },
         ]}
-        renderRow={(row) => {
+        renderRow={(row, onClick) => {
           const tag = STATUS_TAG[row.outreach_status]
           // Return cells only — AdminTable provides the <tr> (hover/click/height).
           return (
             <>
               <td className="px-4 font-medium">
-                <div className="max-w-[240px] truncate" title={row.structured.display_name ?? ''}>
-                  {formatLeadName(row.structured.display_name)}
-                </div>
+                {/* The keyboard path to the drawer (W6-shell-01). */}
+                <RowOpenButton onClick={onClick}>
+                  <span className="block max-w-[240px] truncate" title={row.structured.display_name ?? ''}>
+                    {formatLeadName(row.structured.display_name)}
+                  </span>
+                </RowOpenButton>
               </td>
-              <td className="px-4 text-[13px]">{regionLocalityLabel(row.structured)}</td>
+              <td className="text-label px-4">{regionLocalityLabel(row.structured)}</td>
               <td className="px-4">
                 <Tag variant={tag.variant}>{tag.label}</Tag>
               </td>
-              <td className="px-4 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
+              <td className="text-label text-text-muted px-4">
                 {new Date(row.created_at).toLocaleDateString('en-NZ', { day: '2-digit', month: 'short', year: 'numeric' })}
               </td>
             </>

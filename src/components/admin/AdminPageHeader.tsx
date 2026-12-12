@@ -18,20 +18,15 @@ export function AdminPageHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div>
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
         {eyebrow && (
-          <div
-            className="text-text-subtle text-[11px] font-semibold uppercase"
-            style={{ letterSpacing: '0.04em' }}
-          >
+          <div className="text-text-muted text-label font-medium">
             {eyebrow}
           </div>
         )}
-        <h1
-          className="text-text text-[20px] leading-7 font-semibold"
-          style={{ letterSpacing: '-0.01em' }}
-        >
+        {/* Display M, the one portal page title (seeker, employer and admin alike, v3.0). */}
+        <h1 className="font-display text-display-m text-brand-900 font-black break-words">
           {title}
         </h1>
         {description && <p className="text-text-muted mt-1 text-sm">{description}</p>}

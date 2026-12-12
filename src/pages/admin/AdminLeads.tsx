@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DollarSign } from 'lucide-react'
 import { toast } from 'sonner'
-import { AdminTable } from '@/components/admin/AdminTable'
+import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { LeadsFunnel } from '@/components/admin/LeadsFunnel'
 import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
@@ -9,6 +9,7 @@ import { ContactGlyphs, LeadContactCard, type LeadContact } from '@/components/a
 import { Tag } from '@/components/ui/Tag'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
+import { sourceLabel } from '@/lib/leadDisplay'
 import { Textarea } from '@/components/ui/Textarea'
 
 /**
@@ -49,7 +50,20 @@ interface LeadRow extends Record<string, unknown> {
 }
 
 const inputCls =
-  'border-border bg-surface rounded-8 border px-2 py-1 text-sm focus:border-brand'
+  'border-border bg-surface rounded-8 border px-2 min-h-11 text-sm focus:border-brand focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2'
+
+// Words, not slugs (W6-leads-01). Status is a pill here as on every other admin
+// screen; the variant follows the lifecycle, not alarm (dead is an ending, red).
+const STATUS_TAG: Record<LeadRow['status'], { label: string; variant: 'grey' | 'blue' | 'warn' | 'green' | 'red' }> = {
+  new: { label: 'New', variant: 'grey' },
+  contacted: { label: 'Contacted', variant: 'blue' },
+  follow_up: { label: 'Follow-up', variant: 'warn' },
+  onboarded: { label: 'Onboarded', variant: 'green' },
+  dead: { label: 'Dead', variant: 'red' },
+}
+const statusLabel = (s: LeadRow['status']) => STATUS_TAG[s]?.label ?? s
+const TYPE_LABEL: Record<LeadRow['type'], string> = { employer: 'Employer', seeker: 'Seeker' }
+const MATCH_LABEL: Record<Suggestion['match'], string> = { email: 'email match', farm_name: 'farm name match' }
 
 // Quick lifecycle buttons. follow_up is set via the categorise form (it needs a
 // date), so it's not a one-click button here.
@@ -99,7 +113,7 @@ function OptOutControl({ lead, onSuppressed }: { lead: LeadRow; onSuppressed: ()
     <DrawerSection label="Opt-out">
       {!confirming ? (
         <div className="space-y-2">
-          <p className="text-[13px] leading-5" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-label text-text-muted leading-5">
             Use this when they have asked not to be contacted. Records the opt-out against the
             name so a future harvest cannot re-surface them, and marks the lead dead.
           </p>
@@ -109,13 +123,13 @@ function OptOutControl({ lead, onSuppressed }: { lead: LeadRow; onSuppressed: ()
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-[13px] leading-5" style={{ color: 'var(--color-text-muted)' }}>
-            Suppress <span className="font-semibold">{lead.display_name}</span>? This cannot be
+          <p className="text-label text-text-muted leading-5">
+            Suppress <span className="font-bold">{lead.display_name}</span>? This cannot be
             undone from here.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={busy} onClick={suppress}>
-              {busy ? 'Recording…' : 'Confirm opt-out'}
+            <Button variant="outline" size="sm" pending={busy} onClick={suppress}>
+              Confirm opt-out
             </Button>
             <Button variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
               Cancel
@@ -169,8 +183,8 @@ function CategoriseForm({ lead, onSaved }: { lead: LeadRow; onSaved: () => void 
             value={category}
             onChange={(e) => setCategory(e.target.value as LeadRow['category'])}
           >
-            <option value="domestic">domestic</option>
-            <option value="overseas">overseas</option>
+            <option value="domestic">Domestic</option>
+            <option value="overseas">Overseas</option>
           </select>
         </label>
         <label className="flex items-center gap-1.5">
@@ -183,8 +197,8 @@ function CategoriseForm({ lead, onSaved }: { lead: LeadRow; onSaved: () => void 
           />
         </label>
         {followUp && (
-          <span className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-            → parks as <span className="font-semibold">follow_up</span>
+          <span className="text-label text-text-muted">
+            Saving parks it as <span className="font-bold">Follow-up</span>
           </span>
         )}
       </div>
@@ -195,8 +209,8 @@ function CategoriseForm({ lead, onSaved }: { lead: LeadRow; onSaved: () => void 
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
-      <Button size="sm" disabled={saving} onClick={save} className="mt-2">
-        {saving ? 'Saving…' : 'Save categorisation'}
+      <Button size="sm" pending={saving} onClick={save} className="mt-2">
+        Save categorisation
       </Button>
     </DrawerSection>
   )
@@ -214,6 +228,7 @@ function DraftOutreach({ lead, onContacted }: { lead: LeadRow; onContacted: () =
   )
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [marking, setMarking] = useState(false)
 
   if (!email) return null // Lane A only — no email means Lane B / the outreach queue.
 
@@ -247,16 +262,29 @@ function DraftOutreach({ lead, onContacted }: { lead: LeadRow; onContacted: () =
     toast.success('Draft saved')
   }
 
-  function copyOpen() {
+  // W6-leads-02: the body rides the clipboard, not the URL. A long draft in a
+  // mailto: gets cut off by the mail client, and window.open(mailto) could leave
+  // a blank tab behind. Only if the copy fails does the body go in the URL.
+  // This opens the operator's own mail client; nothing is sent from here.
+  async function copyOpen() {
     if (!draft) return
-    void navigator.clipboard?.writeText(draft.body).catch(() => {})
-    const mailto = `mailto:${email}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`
-    window.open(mailto, '_blank')
-    toast.success('Body copied + email opened')
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(draft.body)
+      copied = true
+    } catch {
+      copied = false
+    }
+    const body = copied ? '' : `&body=${encodeURIComponent(draft.body)}`
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(draft.subject)}${body}`
+    if (copied) toast.success('Body copied. Paste it into the email that just opened.')
+    else toast.warning('Could not copy the body, so it went into the email. Check it arrived whole.')
   }
 
   async function markContacted() {
+    setMarking(true)
     const { error } = await supabase.rpc('admin_lead_mark_contacted', { p_lead_id: lead.id })
+    setMarking(false)
     if (error) {
       toast.error(`Failed: ${error.message}`)
       return
@@ -273,8 +301,8 @@ function DraftOutreach({ lead, onContacted }: { lead: LeadRow; onContacted: () =
         </Tag>
       )}
       {!draft ? (
-        <Button variant="outline" size="sm" disabled={busy} onClick={generate}>
-          {busy ? 'Drafting…' : 'Draft email'}
+        <Button variant="outline" size="sm" pending={busy} onClick={generate}>
+          Draft email
         </Button>
       ) : (
         <div className="space-y-2">
@@ -292,16 +320,16 @@ function DraftOutreach({ lead, onContacted }: { lead: LeadRow; onContacted: () =
             onChange={(e) => setDraft({ ...draft, body: e.target.value })}
           />
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={copyOpen}>
+            <Button variant="primary" size="sm" onClick={() => void copyOpen()}>
               Copy &amp; open email
             </Button>
-            <Button variant="outline" size="sm" disabled={saving} onClick={save}>
-              {saving ? 'Saving…' : 'Save draft'}
+            <Button variant="outline" size="sm" pending={saving} onClick={save}>
+              Save draft
             </Button>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={generate}>
-              {busy ? 'Drafting…' : 'Redraft'}
+            <Button variant="ghost" size="sm" pending={busy} onClick={generate}>
+              Redraft
             </Button>
-            <Button variant="ghost" size="sm" onClick={markContacted}>
+            <Button variant="ghost" size="sm" pending={marking} onClick={markContacted}>
               Mark contacted
             </Button>
           </div>
@@ -332,16 +360,12 @@ function LeadDrawer({
     <DrawerShell label="Lead" onClose={onClose}>
       {/* Header */}
       <div className="space-y-2">
-        <h2
-          className="text-[20px] leading-7 font-semibold"
-          style={{ color: 'var(--color-text)', letterSpacing: '-0.01em' }}
-          title={lead.display_name}
-        >
+        <h2 className="text-text text-[20px] leading-7 font-bold break-words" title={lead.display_name}>
           {lead.display_name}
         </h2>
-        <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-          {lead.type} · {lead.region ?? 'no region'} · currently{' '}
-          <span className="font-semibold">{lead.status}</span>
+        <div className="text-label text-text-muted flex flex-wrap items-center gap-1.5">
+          {TYPE_LABEL[lead.type] ?? lead.type} · {lead.region ?? 'No region'} · {sourceLabel(lead.source)}
+          <Tag variant={STATUS_TAG[lead.status]?.variant ?? 'grey'}>{statusLabel(lead.status)}</Tag>
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {lead.category === 'overseas' && <Tag variant="grey">Overseas</Tag>}
@@ -360,16 +384,13 @@ function LeadDrawer({
       {(lead.role_or_category || lead.salary_text) && (
         <DrawerSection label="Role">
           {lead.role_or_category && (
-            <div className="text-[14px] font-medium" style={{ color: 'var(--color-text)' }}>
+            <div className="text-text text-[14px] font-medium">
               {lead.role_or_category}
             </div>
           )}
           {lead.salary_text && (
-            <div
-              className="flex items-center gap-1.5 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-            >
-              <DollarSign size={14} />
+            <div className="text-label text-text-muted flex items-center gap-1.5">
+              <DollarSign size={14} aria-hidden="true" />
               {lead.salary_text}
             </div>
           )}
@@ -382,13 +403,11 @@ function LeadDrawer({
       </DrawerSection>
 
       {/* Lane-A outreach loop — draft/send/track for contactable leads (v2 #1). */}
-      <DraftOutreach key={lead.id} lead={lead} onContacted={onSaved} />
+      <DraftOutreach key={`draft-${lead.id}`} lead={lead} onContacted={onSaved} />
 
       {lead.summary && (
         <DrawerSection label="Notes">
-          <p className="text-[13px] leading-5" style={{ color: 'var(--color-text-muted)' }}>
-            {lead.summary}
-          </p>
+          <p className="text-label text-text-muted leading-5">{lead.summary}</p>
         </DrawerSection>
       )}
 
@@ -397,7 +416,7 @@ function LeadDrawer({
         <div className="flex flex-wrap gap-2">
           {STATUSES.filter((s) => s !== lead.status).map((s) => (
             <Button key={s} variant="outline" size="sm" onClick={() => onSetStatus(s)}>
-              {s}
+              {statusLabel(s)}
             </Button>
           ))}
         </div>
@@ -407,15 +426,15 @@ function LeadDrawer({
           judgement about a lead, this records THEIR instruction, and conflating the two is
           what left the documented opt-out procedure unexecutable. Separate section, separate
           confirm, and it writes lead_suppression so the next harvest cannot re-surface them. */}
-      <OptOutControl key={lead.id} lead={lead} onSuppressed={onSaved} />
+      <OptOutControl key={`opt-out-${lead.id}`} lead={lead} onSuppressed={onSaved} />
 
       {/* Park / categorise — keyed by lead id so local state resets per selection. */}
-      <CategoriseForm key={lead.id} lead={lead} onSaved={onSaved} />
+      <CategoriseForm key={`park-${lead.id}`} lead={lead} onSaved={onSaved} />
 
       {/* Conversion linking (L4) */}
       <DrawerSection label="Account link">
         {lead.converted_user_id ? (
-          <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="text-text-muted text-sm break-all">
             Linked to account <span className="font-mono">{lead.converted_user_id}</span>.
           </p>
         ) : (
@@ -430,7 +449,7 @@ function LeadDrawer({
             </Button>
             {suggestions !== null &&
               (suggestions.length === 0 ? (
-                <p className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
+                <p className="text-label text-text-muted">
                   No matching accounts (exact contact email or similar farm name).
                 </p>
               ) : (
@@ -444,7 +463,7 @@ function LeadDrawer({
                       onClick={() => onLinkUser(sug.candidate_user_id)}
                     >
                       <span>{sug.candidate_email}</span>
-                      <span className="text-[11px] opacity-60">match: {sug.match}</span>
+                      <span className="text-micro text-text-muted font-medium">{MATCH_LABEL[sug.match] ?? sug.match}</span>
                     </Button>
                   ))}
                 </div>
@@ -499,7 +518,7 @@ export function AdminLeads() {
       toast.error(`Status change failed: ${error.message}`)
       return
     }
-    toast.success(`Marked ${status}`)
+    toast.success(`Marked ${statusLabel(status)}`)
     setSelected(null)
     setRefreshKey((k) => k + 1)
   }
@@ -508,8 +527,8 @@ export function AdminLeads() {
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Leads"
-        title="Leads Pipeline"
-        description="Approved leads only. Click a row to work it."
+        title="Leads pipeline"
+        description="Approved leads only. Open a lead to work it."
       />
 
       <LeadsFunnel refreshKey={refreshKey} />
@@ -540,7 +559,7 @@ export function AdminLeads() {
         searchPlaceholder="Search by name, region, status, source…"
         emptyHeading="No leads yet"
         emptyBody="Approve captures from the staging queue to build the pipeline."
-        errorCopy="Failed to load leads. Refresh the page."
+        errorCopy="We could not load the leads."
         onRowClick={(row) => {
           setSelected(row)
           setSuggestions(null)
@@ -554,31 +573,32 @@ export function AdminLeads() {
           { key: 'source', label: 'Source' },
           { key: 'status_changed_at', label: 'Updated' },
         ]}
-        renderRow={(row) => (
+        renderRow={(row, onClick) => (
           <>
             <td className="px-4 font-medium">
-              <div className="max-w-[220px] truncate" title={row.display_name}>
-                {row.display_name}
-              </div>
+              {/* The keyboard path to the drawer (W6-shell-01). */}
+              <RowOpenButton onClick={onClick}>
+                <span className="block max-w-[220px] truncate" title={row.display_name}>
+                  {row.display_name}
+                </span>
+              </RowOpenButton>
             </td>
             {/* A2: contact-at-a-glance so the pipeline is workable from the list. */}
             <td className="px-4">
               <ContactGlyphs contact={row.contact} />
             </td>
-            <td className="px-4">{row.type}</td>
+            <td className="px-4">{TYPE_LABEL[row.type] ?? row.type}</td>
             <td className="px-4">{row.region ?? '—'}</td>
             <td className="px-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold">{row.status}</span>
+                <Tag variant={STATUS_TAG[row.status]?.variant ?? 'grey'}>{statusLabel(row.status)}</Tag>
                 {row.category === 'overseas' && <Tag variant="grey">Overseas</Tag>}
                 {row.status === 'follow_up' && row.follow_up_date && (
-                  <span className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                    {row.follow_up_date}
-                  </span>
+                  <span className="text-label text-text-muted">{row.follow_up_date}</span>
                 )}
               </div>
             </td>
-            <td className="px-4">{row.source}</td>
+            <td className="px-4 whitespace-nowrap">{sourceLabel(row.source)}</td>
             <td className="px-4">
               {new Date(row.status_changed_at).toLocaleDateString('en-NZ', {
                 day: '2-digit',

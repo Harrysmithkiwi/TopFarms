@@ -10,6 +10,7 @@ import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
 import { PasteCapture } from '@/components/admin/PasteCapture'
 import { Button } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Tag'
+import { sourceLabel } from '@/lib/leadDisplay'
 
 /**
  * Seeker staging — the captured-job-seeker queue.
@@ -204,8 +205,8 @@ function OptOutControl({ row, onDone }: { row: SeekerStagingRow; onDone: () => v
         undone from the admin screens.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" size="sm" disabled={saving} onClick={() => void suppress()}>
-          {saving ? 'Recording…' : 'Record opt-out'}
+        <Button variant="primary" size="sm" pending={saving} onClick={() => void suppress()}>
+          Record opt-out
         </Button>
         <Button variant="outline" size="sm" disabled={saving} onClick={() => setConfirming(false)}>
           Cancel
@@ -248,11 +249,16 @@ export function AdminSeekerStaging() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <KpiCard label="To review" value={toReview} />
-        <KpiCard label="Messaged" value={messaged} />
-        <KpiCard label="Replied" value={rows.filter((r) => r.responded_at).length} />
-        <KpiCard label="Signed up" value={signedUp} />
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <KpiCard label="To review" value={toReview} />
+          <KpiCard label="Messaged" value={messaged} />
+          <KpiCard label="Replied" value={rows.filter((r) => r.responded_at).length} />
+          <KpiCard label="Signed up" value={signedUp} />
+        </div>
+        {/* The counts come from the loaded page, not the whole queue. Said on screen so
+            a number is never read as a total it isn't. */}
+        <p className="text-label text-text-muted">Counts cover the rows on this page.</p>
       </div>
 
       <AdminTable<SeekerStagingRow>
@@ -403,7 +409,7 @@ export function AdminSeekerStaging() {
           </DrawerSection>
 
           <DrawerSection label="Outreach">
-            <Field label="Source" value={selected.source} />
+            <Field label="Source" value={selected.source ? sourceLabel(selected.source) : null} />
             <Field label="Original post" value={selected.source_ref} />
             <Field label="Confidence" value={`${Math.round(selected.confidence * 100)}%`} />
             <div className="flex flex-col gap-2 pt-1">

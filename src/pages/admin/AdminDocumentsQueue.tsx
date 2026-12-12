@@ -1,10 +1,11 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useId, useRef, type KeyboardEvent } from 'react'
 import { CheckCircle2, XCircle, RotateCcw, Eye } from 'lucide-react'
 import { AdminTable } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { Tag } from '@/components/ui/Tag'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Textarea } from '@/components/ui/Textarea'
+import { Dialog, DialogClose } from '@/components/ui/Dialog'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
 import { DOCUMENT_TYPE_LABELS, type DocumentType, type SeekerDocumentStatus } from '@/types/domain'
@@ -56,11 +57,33 @@ const STATUS_DISPLAY: Record<
   pending: { label: 'Pending', variant: 'warn' },
   approved: { label: 'Approved', variant: 'green' },
   rejected: { label: 'Rejected', variant: 'red' },
-  needs_resubmission: { label: 'Needs Resubmission', variant: 'blue' },
+  needs_resubmission: { label: 'Needs resubmission', variant: 'blue' },
 }
 
 const formatNzDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-NZ', { day: '2-digit', month: 'short', year: 'numeric' })
+
+// employer_verifications.method CHECK (migration 005). Unknown values fall back to words.
+const METHOD_LABELS: Record<string, string> = {
+  email: 'Email',
+  phone: 'Phone',
+  nzbn: 'NZBN',
+  document: 'Document',
+  farm_photo: 'Farm photo',
+}
+const methodLabel = (m: string) => METHOD_LABELS[m] ?? m.replace(/_/g, ' ')
+
+const SOURCES = [
+  ['seeker', 'Seeker documents'],
+  ['employer', 'Employer verification'],
+] as const
+type Source = (typeof SOURCES)[number][0]
+
+/** What the reject dialog is rejecting. One dialog serves both queues. */
+type Rejecting =
+  | { kind: 'document'; row: DocumentRow }
+  | { kind: 'verification'; row: VerificationRow }
+  | null
 
 const VERIFICATION_STATUS_DISPLAY: Record<
   string,
@@ -94,9 +117,12 @@ const VERIFICATION_STATUS_DISPLAY: Record<
  * fine for ≤25 rows per page (no reordering across renders within a page).
  */
 export function AdminDocumentsQueue() {
-  // State for the row currently being rejected — holds doc_id + draft reason.
-  const [rejectingId, setRejectingId] = useState<string | null>(null)
+  // The row being rejected, its draft reason, and whether an empty submit was tried. The
+  // reason lives in a dialog, not a table cell (W6-documents-03/04): a destructive confirm
+  // gets the destructive surface, and a form in a cell forced the column to 280px.
+  const [rejecting, setRejecting] = useState<Rejecting>(null)
   const [rejectReason, setRejectReason] = useState('')
+  const [reasonError, setReasonError] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   // Forces AdminTable to refetch after a mutation. AdminTable doesn't expose a
@@ -108,8 +134,47 @@ export function AdminDocumentsQueue() {
 
   // Which queue is on screen. Seeker documents first — it is the higher-volume
   // one and the pre-existing behaviour of this route.
-  const [source, setSource] = useState<'seeker' | 'employer'>('seeker')
-  const [rejectingVerificationId, setRejectingVerificationId] = useState<string | null>(null)
+  const [source, setSource] = useState<Source>('seeker')
+  const tabsId = useId()
+  const tabRefs = useRef<Record<Source, HTMLButtonElement | null>>({ seeker: null, employer: null })
+
+  function selectSource(next: Source) {
+    setSource(next)
+    closeReject()
+  }
+
+  // W6-documents-02: the ARIA tabs pattern — arrows move and select, Home/End jump, and
+  // only the selected tab is in the tab order.
+  function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    const keys = SOURCES.map(([k]) => k)
+    const i = keys.indexOf(source)
+    const next =
+      e.key === 'ArrowRight'
+        ? keys[(i + 1) % keys.length]
+        : e.key === 'ArrowLeft'
+          ? keys[(i - 1 + keys.length) % keys.length]
+          : e.key === 'Home'
+            ? keys[0]
+            : e.key === 'End'
+              ? keys[keys.length - 1]
+              : null
+    if (!next) return
+    e.preventDefault()
+    selectSource(next)
+    tabRefs.current[next]?.focus()
+  }
+
+  function openReject(next: NonNullable<Rejecting>) {
+    setRejecting(next)
+    setRejectReason('')
+    setReasonError(false)
+  }
+
+  function closeReject() {
+    setRejecting(null)
+    setRejectReason('')
+    setReasonError(false)
+  }
 
   /**
    * Open a document via get-applicant-document-url. The Edge Function writes an
@@ -118,18 +183,29 @@ export function AdminDocumentsQueue() {
    * Accepts either a seeker document or an employer verification.
    */
   async function openDocument(target: { document_id: string } | { verification_id: string }) {
+    // W6-documents-01: open the tab inside the click, before any await, or Safari and popup
+    // blockers drop it silently. It is pointed at the signed URL once that is minted, and
+    // closed if minting fails. No 'noopener' here: with it window.open returns null and the
+    // tab cannot be steered; the opener is cut by hand instead.
+    const win = window.open('', '_blank')
+    if (win) win.opener = null
+    const fail = (message: string) => {
+      win?.close()
+      toast.error(message)
+    }
     try {
       const { data, error } = await supabase.functions.invoke('get-applicant-document-url', {
         body: target,
       })
       if (error || !data?.url) {
-        toast.error(error?.message || 'Could not open the document')
+        fail(error?.message || 'Could not open the document')
         return
       }
-      window.open(data.url as string, '_blank', 'noopener,noreferrer')
+      if (win) win.location.href = data.url as string
+      else window.open(data.url as string, '_blank', 'noopener,noreferrer')
     } catch (e) {
       console.error('[AdminDocumentsQueue] document open failed', e)
-      toast.error('Could not open the document')
+      fail('Could not open the document')
     }
   }
 
@@ -203,7 +279,7 @@ export function AdminDocumentsQueue() {
   async function handleRejectVerification(row: VerificationRow) {
     const reason = rejectReason.trim()
     if (!reason) {
-      toast.error('Please enter a rejection reason.')
+      setReasonError(true)
       return
     }
     setBusyId(row.verification_id)
@@ -217,8 +293,7 @@ export function AdminDocumentsQueue() {
         return
       }
       toast.success('Verification rejected')
-      setRejectingVerificationId(null)
-      setRejectReason('')
+      closeReject()
       bumpRefresh()
     } finally {
       setBusyId(null)
@@ -270,7 +345,7 @@ export function AdminDocumentsQueue() {
   async function handleConfirmReject(row: DocumentRow) {
     const reason = rejectReason.trim()
     if (!reason) {
-      toast.error('Please enter a rejection reason.')
+      setReasonError(true)
       return
     }
     setBusyId(row.document_id)
@@ -284,8 +359,7 @@ export function AdminDocumentsQueue() {
         return
       }
       toast.success('Document rejected')
-      setRejectingId(null)
-      setRejectReason('')
+      closeReject()
       bumpRefresh()
       await notifyEmail(row.document_id, 'rejected', reason)
     } finally {
@@ -312,208 +386,170 @@ export function AdminDocumentsQueue() {
     }
   }
 
+  const rejectBusy =
+    rejecting !== null &&
+    busyId ===
+      (rejecting.kind === 'document' ? rejecting.row.document_id : rejecting.row.verification_id)
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="People"
-        title="Document Queue"
+        title="Document queue"
         description="Approving grants a verification badge. Every document you open is recorded in the audit log."
       />
 
       {/* Source switch. Two queues, one shell — same shape of decision. */}
       <div className="border-border flex border-b" role="tablist" aria-label="Queue source">
-        {(
-          [
-            ['seeker', 'Seeker documents'],
-            ['employer', 'Employer verification'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={source === key}
-            onClick={() => {
-              setSource(key)
-              setRejectingId(null)
-              setRejectingVerificationId(null)
-              setRejectReason('')
-            }}
-            className={
-              source === key
-                ? 'text-brand-hover border-brand border-b-2 px-4 py-2 text-[13px] font-semibold'
-                : 'text-text-muted hover:text-text px-4 py-2 text-[13px] font-semibold'
-            }
-          >
-            {label}
-          </button>
-        ))}
+        {SOURCES.map(([key, label]) => {
+          const selected = source === key
+          return (
+            <button
+              key={key}
+              ref={(el) => {
+                tabRefs.current[key] = el
+              }}
+              id={`${tabsId}-tab-${key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`${tabsId}-panel`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => selectSource(key)}
+              onKeyDown={onTabKeyDown}
+              className={
+                'text-label focus-visible:outline-brand rounded-t-8 -mb-px min-h-11 border-b-2 px-4 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+                (selected
+                  ? 'text-brand border-brand'
+                  : 'text-text-muted hover:text-text border-transparent')
+              }
+            >
+              {label}
+            </button>
+          )
+        })}
       </div>
 
-      {source === 'employer' ? (
-        <AdminTable<VerificationRow>
-          key={`verifications-${refreshKey}`}
-          rpc="admin_list_verification_queue"
-          inCard
-          searchable={false}
-          emptyHeading="No verification submissions"
-          emptyBody="Employer verification submissions will appear here for review."
-          errorCopy="Failed to load the verification queue. Refresh the page or check your connection."
-          columns={[
-            { key: 'employer', label: 'Employer' },
-            { key: 'method', label: 'Method' },
-            { key: 'accreditation', label: 'INZ accreditation' },
-            { key: 'submitted', label: 'Submitted' },
-            { key: 'status', label: 'Status' },
-            { key: 'actions', label: 'Actions' },
-          ]}
-          renderRow={(row) => {
-            const status = VERIFICATION_STATUS_DISPLAY[row.status] ?? {
-              label: row.status,
-              variant: 'grey' as const,
-            }
-            const busy = busyId === row.verification_id
-            const rejecting = rejectingVerificationId === row.verification_id
-            return (
-              <>
-                <td className="px-4 py-3" style={{ color: 'var(--color-text)' }}>
-                  <div className="text-[15px]">{row.farm_name ?? '—'}</div>
-                  <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                    {row.region ?? '—'}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-[14px]" style={{ color: 'var(--color-text)' }}>
-                  {row.method}
-                  {row.nzbn_number && (
-                    <div className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                      NZBN {row.nzbn_number}
-                    </div>
-                  )}
-                </td>
-                {/* D4 Stage 1. The claim, the register, and the two buttons, all beside the
-                    NZBN that settles it — the whole point of the phase was that these three
-                    facts were on three different screens. */}
-                <td className="px-4 py-3 align-top">
-                  <div className="flex w-[260px] flex-col gap-1.5">
-                    {row.inz_accredited ? (
-                      <>
-                        <div className="text-[13px]" style={{ color: 'var(--color-text)' }}>
-                          Claims accredited
-                          {row.inz_accreditation_expires && (
-                            <span style={{ color: 'var(--color-text-muted)' }}>
-                              {' '}
-                              · expires {formatNzDate(row.inz_accreditation_expires)}
+      <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-tab-${source}`}>
+        {source === 'employer' ? (
+          <AdminTable<VerificationRow>
+            key={`verifications-${refreshKey}`}
+            rpc="admin_list_verification_queue"
+            inCard
+            searchable={false}
+            emptyHeading="No verification submissions"
+            emptyBody="Employer verification submissions will appear here for review."
+            errorCopy="Failed to load the verification queue. Refresh the page or check your connection."
+            columns={[
+              { key: 'employer', label: 'Employer' },
+              { key: 'method', label: 'Method' },
+              { key: 'accreditation', label: 'INZ accreditation' },
+              { key: 'submitted', label: 'Submitted' },
+              { key: 'status', label: 'Status' },
+              { key: 'actions', label: 'Actions' },
+            ]}
+            renderRow={(row) => {
+              const status = VERIFICATION_STATUS_DISPLAY[row.status] ?? {
+                label: row.status,
+                variant: 'grey' as const,
+              }
+              const busy = busyId === row.verification_id
+              return (
+                <>
+                  <td className="text-text px-4 py-3">
+                    <div className="text-sm">{row.farm_name ?? '—'}</div>
+                    <div className="text-text-muted text-label">{row.region ?? '—'}</div>
+                  </td>
+                  <td className="text-text px-4 py-3 text-sm">
+                    {methodLabel(row.method)}
+                    {row.nzbn_number && (
+                      <div className="text-text-muted text-xs">NZBN {row.nzbn_number}</div>
+                    )}
+                  </td>
+                  {/* D4 Stage 1. The claim, the register, and the two buttons, all beside the
+                      NZBN that settles it — the whole point of the phase was that these three
+                      facts were on three different screens. */}
+                  <td className="px-4 py-3 align-top">
+                    <div className="flex max-w-xs min-w-48 flex-col gap-1.5">
+                      {row.inz_accredited ? (
+                        <>
+                          <div className="text-text text-label">
+                            Claims accredited
+                            {row.inz_accreditation_expires && (
+                              <span className="text-text-muted">
+                                {' '}
+                                · expires {formatNzDate(row.inz_accreditation_expires)}
+                              </span>
+                            )}
+                          </div>
+                          {row.inz_accredited_verified_at ? (
+                            <Tag variant="green">
+                              Register confirmed {formatNzDate(row.inz_accredited_verified_at)}
+                            </Tag>
+                          ) : (
+                            <span className="text-text-subtle text-xs">
+                              Employer-declared — not checked yet
                             </span>
                           )}
-                        </div>
-                        {row.inz_accredited_verified_at ? (
-                          <Tag variant="green">
-                            Register confirmed {formatNzDate(row.inz_accredited_verified_at)}
-                          </Tag>
-                        ) : (
-                          <span
-                            className="text-[12px]"
-                            style={{ color: 'var(--color-text-subtle)' }}
+                          <a
+                            href={INZ_REGISTER_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-brand focus-visible:outline-brand rounded-8 text-xs font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
-                            Employer-declared — not checked yet
+                            Search the INZ register
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                          <div className="flex flex-wrap gap-2 pt-0.5">
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() => handleRegisterCheck(row, true)}
+                              disabled={busy}
+                            >
+                              Register confirms
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRegisterCheck(row, false)}
+                              disabled={busy}
+                            >
+                              Does not confirm
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-text-muted text-label">
+                            No accreditation claimed
                           </span>
-                        )}
-                        <a
-                          href={INZ_REGISTER_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-brand-hover text-[12px] font-semibold hover:underline"
-                        >
-                          Search the INZ register
-                          <span className="sr-only"> (opens in a new tab)</span>
-                        </a>
-                        <div className="flex flex-wrap gap-2 pt-0.5">
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            onClick={() => handleRegisterCheck(row, true)}
-                            disabled={busy}
-                          >
-                            Register confirms
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRegisterCheck(row, false)}
-                            disabled={busy}
-                          >
-                            Does not confirm
-                          </Button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                          No accreditation claimed
-                        </span>
-                        {/* A refusal has no home on the profile row — inz_accredited=false with
-                            no timestamp is identical to an employer who never claimed anything.
-                            This comes back out of the audit log so the follow-up is not lost. */}
-                        {row.inz_register_checked_at && row.inz_register_confirmed === false && (
-                          <span className="text-[12px]" style={{ color: 'var(--color-text-subtle)' }}>
-                            Cleared {formatNzDate(row.inz_register_checked_at)} — the register did
-                            not confirm it. Not necessarily wrong: some employers opt out of being
-                            published, and a mistyped NZBN looks the same.
-                          </span>
-                        )}
-                      </>
+                          {/* A refusal has no home on the profile row — inz_accredited=false with
+                              no timestamp is identical to an employer who never claimed anything.
+                              This comes back out of the audit log so the follow-up is not lost. */}
+                          {row.inz_register_checked_at && row.inz_register_confirmed === false && (
+                            <span className="text-text-subtle text-xs">
+                              Cleared {formatNzDate(row.inz_register_checked_at)} — the register did
+                              not confirm it. Not necessarily wrong: some employers opt out of being
+                              published, and a mistyped NZBN looks the same.
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </td>
+                  <td className="text-text-muted text-label px-4 py-3">
+                    {formatNzDate(row.created_at)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Tag variant={status.variant}>{status.label}</Tag>
+                    {row.status === 'rejected' && row.rejection_reason && (
+                      <div className="text-text-muted mt-1 text-xs">{row.rejection_reason}</div>
                     )}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {formatNzDate(row.created_at)}
-                </td>
-                <td className="px-4 py-3">
-                  <Tag variant={status.variant}>{status.label}</Tag>
-                  {row.status === 'rejected' && row.rejection_reason && (
-                    <div className="mt-1 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                      {row.rejection_reason}
-                    </div>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  {rejecting ? (
-                    <div className="flex w-[280px] flex-col gap-2">
-                      <Input
-                        placeholder="Reason (required, e.g. 'name does not match NZBN')"
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        maxLength={500}
-                        disabled={busy}
-                        aria-label="Rejection reason"
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => handleRejectVerification(row)}
-                          disabled={busy}
-                        >
-                          {busy ? 'Submitting…' : 'Confirm reject'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setRejectingVerificationId(null)
-                            setRejectReason('')
-                          }}
-                          disabled={busy}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
+                  </td>
+                  <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
                       {row.document_url && (
                         <Button
@@ -533,7 +569,8 @@ export function AdminDocumentsQueue() {
                         variant="primary"
                         size="sm"
                         onClick={() => handleApproveVerification(row)}
-                        disabled={busy || row.status === 'verified'}
+                        pending={busy}
+                        disabled={row.status === 'verified'}
                         aria-label="Approve verification"
                       >
                         <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -543,10 +580,7 @@ export function AdminDocumentsQueue() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          setRejectingVerificationId(row.verification_id)
-                          setRejectReason('')
-                        }}
+                        onClick={() => openReject({ kind: 'verification', row })}
                         disabled={busy}
                         aria-label="Reject verification"
                       >
@@ -554,152 +588,162 @@ export function AdminDocumentsQueue() {
                         Reject
                       </Button>
                     </div>
-                  )}
-                </td>
-              </>
-            )
-          }}
-        />
-      ) : (
-      <AdminTable<DocumentRow>
-        key={refreshKey}
-        rpc="admin_list_document_queue"
-        inCard
-        searchable={false}
-        emptyHeading="Queue is empty"
-        emptyBody="No documents waiting for review."
-        errorCopy="Failed to load the queue. Refresh the page or check your connection."
-        columns={[
-          { key: 'seeker', label: 'Seeker' },
-          { key: 'filename', label: 'File' },
-          { key: 'uploaded', label: 'Uploaded' },
-          { key: 'status', label: 'Status' },
-          { key: 'actions', label: 'Actions' },
-        ]}
-        renderRow={(row) => {
-          const status = STATUS_DISPLAY[row.status]
-          const busy = busyId === row.document_id
-          const rejecting = rejectingId === row.document_id
-          return (
-            <>
-              <td className="px-4 py-3" style={{ color: 'var(--color-text)' }}>
-                <div className="text-[15px]">{row.seeker_name}</div>
-                <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {DOCUMENT_TYPE_LABELS[row.document_type] ?? row.document_type}
-                </div>
-              </td>
-              <td className="px-4 py-3 text-[14px]" style={{ color: 'var(--color-text)' }}>
-                {row.filename}
-              </td>
-              <td className="px-4 py-3 text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                {new Date(row.uploaded_at).toLocaleDateString('en-NZ', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </td>
-              <td className="px-4 py-3">
-                <Tag variant={status.variant}>{status.label}</Tag>
-                {row.status === 'rejected' && row.rejection_reason && (
-                  <div className="mt-1 text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                    {row.rejection_reason}
-                  </div>
-                )}
-              </td>
-              <td className="px-4 py-3">
-                {rejecting ? (
-                  <div className="flex w-[280px] flex-col gap-2">
-                    <Input
-                      placeholder="Reason (required, e.g. 'illegible')"
-                      value={rejectReason}
-                      onChange={(e) => setRejectReason(e.target.value)}
-                      maxLength={500}
-                      disabled={busy}
-                      aria-label="Rejection reason"
-                    />
-                    <div className="flex gap-2">
+                  </td>
+                </>
+              )
+            }}
+          />
+        ) : (
+          <AdminTable<DocumentRow>
+            key={refreshKey}
+            rpc="admin_list_document_queue"
+            inCard
+            searchable={false}
+            emptyHeading="Queue is empty"
+            emptyBody="No documents waiting for review."
+            errorCopy="Failed to load the queue. Refresh the page or check your connection."
+            columns={[
+              { key: 'seeker', label: 'Seeker' },
+              { key: 'filename', label: 'File' },
+              { key: 'uploaded', label: 'Uploaded' },
+              { key: 'status', label: 'Status' },
+              { key: 'actions', label: 'Actions' },
+            ]}
+            renderRow={(row) => {
+              const status = STATUS_DISPLAY[row.status]
+              const busy = busyId === row.document_id
+              return (
+                <>
+                  <td className="text-text px-4 py-3">
+                    <div className="text-sm">{row.seeker_name}</div>
+                    <div className="text-text-muted text-label">
+                      {DOCUMENT_TYPE_LABELS[row.document_type] ?? row.document_type}
+                    </div>
+                  </td>
+                  <td className="text-text px-4 py-3 text-sm break-all">{row.filename}</td>
+                  <td className="text-text-muted text-label px-4 py-3">
+                    {formatNzDate(row.uploaded_at)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Tag variant={status.variant}>{status.label}</Tag>
+                    {row.status === 'rejected' && row.rejection_reason && (
+                      <div className="text-text-muted mt-1 text-xs">{row.rejection_reason}</div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-2">
+                      {/* The queue previously had no way to SEE the document it was
+                          approving. Minting is audited server-side (migration 073). */}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openDocument({ document_id: row.document_id })}
+                        disabled={busy}
+                        aria-label="View document"
+                      >
+                        <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
+                        View
+                      </Button>
                       <Button
                         type="button"
                         variant="primary"
                         size="sm"
-                        onClick={() => handleConfirmReject(row)}
-                        disabled={busy}
+                        onClick={() => handleApprove(row)}
+                        pending={busy}
+                        disabled={row.status === 'approved'}
+                        aria-label="Approve document"
                       >
-                        {busy ? 'Submitting…' : 'Confirm reject'}
+                        <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden="true" />
+                        Approve
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                          setRejectingId(null)
-                          setRejectReason('')
-                        }}
+                        onClick={() => openReject({ kind: 'document', row })}
                         disabled={busy}
+                        aria-label="Reject document"
                       >
-                        Cancel
+                        <XCircle className="mr-1 h-4 w-4" aria-hidden="true" />
+                        Reject
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRequestMoreInfo(row)}
+                        disabled={busy}
+                        aria-label="Request more info"
+                      >
+                        <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
+                        Request more info
                       </Button>
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {/* The queue previously had no way to SEE the document it was
-                        approving. Minting is audited server-side (migration 073). */}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openDocument({ document_id: row.document_id })}
-                      disabled={busy}
-                      aria-label="View document"
-                    >
-                      <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
-                      View
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => handleApprove(row)}
-                      disabled={busy || row.status === 'approved'}
-                      aria-label="Approve document"
-                    >
-                      <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Approve
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setRejectingId(row.document_id)
-                        setRejectReason('')
-                      }}
-                      disabled={busy}
-                      aria-label="Reject document"
-                    >
-                      <XCircle className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Reject
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRequestMoreInfo(row)}
-                      disabled={busy}
-                      aria-label="Request more info"
-                    >
-                      <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Request more info
-                    </Button>
-                  </div>
-                )}
-              </td>
-            </>
-          )
-        }}
-      />
-      )}
+                  </td>
+                </>
+              )
+            }}
+          />
+        )}
+      </div>
+
+      <Dialog
+        open={rejecting !== null}
+        onOpenChange={(open) => !open && !rejectBusy && closeReject()}
+        tone="destructive"
+        size="sm"
+        title={
+          rejecting?.kind === 'verification' ? 'Reject this verification?' : 'Reject this document?'
+        }
+        description={
+          rejecting?.kind === 'document'
+            ? `We email ${rejecting.row.seeker_name} your reason.`
+            : undefined
+        }
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" size="md" disabled={rejectBusy}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              pending={rejectBusy}
+              className="bg-danger hover:bg-danger-text-on-bg"
+              onClick={() => {
+                if (rejecting?.kind === 'document') void handleConfirmReject(rejecting.row)
+                else if (rejecting?.kind === 'verification')
+                  void handleRejectVerification(rejecting.row)
+              }}
+            >
+              Confirm reject
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          label="Reason"
+          placeholder={
+            rejecting?.kind === 'verification'
+              ? 'For example: name does not match the NZBN'
+              : 'For example: illegible'
+          }
+          value={rejectReason}
+          onChange={(e) => {
+            setRejectReason(e.target.value)
+            if (reasonError && e.target.value.trim()) setReasonError(false)
+          }}
+          maxLength={500}
+          rows={3}
+          disabled={rejectBusy}
+          required
+          error={reasonError ? 'Enter a reason before rejecting.' : undefined}
+        />
+      </Dialog>
     </div>
   )
 }

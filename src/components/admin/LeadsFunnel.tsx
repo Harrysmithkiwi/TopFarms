@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { Shimmer } from '@/components/ui/Skeleton'
 
 /**
  * LeadsFunnel — pipeline visibility on /admin/leads (Admin Portal v2 #4).
@@ -28,6 +29,9 @@ export function LeadsFunnel({ refreshKey }: { refreshKey?: number }) {
   const [data, setData] = useState<Analytics | null>(null)
   // Phase 5.6: without this the widget renders nothing and reads as "no leads".
   const [loadError, setLoadError] = useState(false)
+  // Retry used to clear the error and nothing else, so it left a blank space
+  // forever. Bumping this re-runs the fetch.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -43,67 +47,76 @@ export function LeadsFunnel({ refreshKey }: { refreshKey?: number }) {
     return () => {
       live = false
     }
-  }, [refreshKey])
+  }, [refreshKey, attempt])
 
   if (loadError)
-    return <ErrorState message="Could not load the leads funnel" onRetry={() => setLoadError(false)} compact />
-  if (!data) return null
+    return (
+      <ErrorState
+        message="We could not load the leads funnel"
+        onRetry={() => {
+          setLoadError(false)
+          setData(null)
+          setAttempt((n) => n + 1)
+        }}
+        compact
+      />
+    )
+  if (!data)
+    return (
+      <div>
+        <span role="status" aria-live="polite" className="sr-only">
+          Loading the leads funnel
+        </span>
+        <Shimmer className="h-[120px]" />
+      </div>
+    )
   // Bar width is relative to the largest stage so the funnel shape reads at a glance.
   const peak = Math.max(1, data.by_status.new, data.by_status.contacted, data.by_status.onboarded)
 
   return (
-    <div
-      className="rounded-8 border p-4"
-      style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface)' }}
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <span
-          className="text-xs font-semibold uppercase"
-          style={{ color: 'var(--color-text-subtle)', letterSpacing: '0.04em' }}
-        >
-          Pipeline
-        </span>
-        <span className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-          {data.total} leads · {data.converted} converted · {data.pending_review} in review · {data.by_status.dead} dead
-        </span>
+    <div className="border-border bg-surface rounded-8 border p-4">
+      {/* Wraps at 390: the summary used to run past the card edge (W6-leads-05). */}
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-label text-text-muted font-medium">Pipeline</h2>
+        <p className="text-label text-text-muted min-w-0">
+          {data.total} leads · {data.converted} converted
+        </p>
       </div>
       <div className="flex items-stretch gap-2">
         {STAGES.map((s, i) => {
           const n = data.by_status[s.key]
           return (
-            <div key={s.key} className="flex flex-1 items-center gap-2">
+            <div key={s.key} className="flex min-w-0 flex-1 items-center gap-2">
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                    {s.label}
-                  </span>
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-label text-text-muted truncate">{s.label}</span>
                   <span
-                    className="text-[18px] font-semibold"
-                    style={{ color: 'var(--color-text)', fontVariantNumeric: 'tabular-nums' }}
+                    className="text-text text-[20px] leading-6 font-bold"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {n}
                   </span>
                 </div>
-                <div
-                  className="mt-1 h-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--color-surface-2)' }}
-                >
+                <div className="bg-surface-2 mt-1 h-1.5 rounded-full" aria-hidden="true">
                   <div
-                    className="h-1.5 rounded-full"
-                    style={{
-                      width: `${Math.round((n / peak) * 100)}%`,
-                      backgroundColor: 'var(--color-brand)',
-                    }}
+                    className="bg-brand h-1.5 rounded-full"
+                    style={{ width: `${Math.round((n / peak) * 100)}%` }}
                   />
                 </div>
               </div>
               {i < STAGES.length - 1 && (
-                <ChevronRight size={16} style={{ color: 'var(--color-text-subtle)' }} />
+                <ChevronRight size={16} className="text-text-subtle shrink-0" aria-hidden="true" />
               )}
             </div>
           )
         })}
       </div>
+      {/* Off the bar on purpose, and said so (W6-leads-04): review is still in
+          staging and dead has left the funnel. */}
+      <p className="text-label text-text-muted mt-3">
+        Not in the funnel: {data.pending_review} awaiting review in staging · {data.by_status.dead}{' '}
+        dead
+      </p>
     </div>
   )
 }

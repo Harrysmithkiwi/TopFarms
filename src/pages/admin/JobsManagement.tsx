@@ -35,6 +35,12 @@ const STATUS_VARIANT: Record<string, 'green' | 'grey' | 'warn' | 'red'> = {
   archived: 'grey',
 }
 
+/** "active" → "Active", "on_hold" → "On hold": the pill never shows a raw slug (W6-jobs-03). */
+const statusLabel = (status: string) => {
+  const words = status.replace(/_/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 /**
  * JobsManagement — `/admin/jobs`.
  *
@@ -65,6 +71,7 @@ export function JobsManagement() {
 
       <AdminTable<JobRow>
         rpc="admin_list_jobs"
+        inCard
         searchable
         searchPlaceholder="Search by title or employer…"
         emptyHeading="No jobs posted"
@@ -80,28 +87,20 @@ export function JobsManagement() {
         ]}
         renderRow={(row, onClick) => (
           <>
-            <td
-              className="px-4 py-3 text-[15px]"
-              style={{ color: 'var(--color-text)' }}
-              onClick={onClick}
-            >
-              {row.title}
+            {/* A long title wraps to two lines and stops, rather than widening the table
+                (W6-jobs-04). The full title stays in the accessible name and tooltip. */}
+            <td className="text-text px-4 py-3 text-sm">
+              <span className="line-clamp-2 max-w-xs" title={row.title}>
+                {row.title}
+              </span>
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
-              <Tag variant={STATUS_VARIANT[row.status] ?? 'grey'}>{row.status}</Tag>
+            <td className="px-4 py-3">
+              <Tag variant={STATUS_VARIANT[row.status] ?? 'grey'}>{statusLabel(row.status)}</Tag>
             </td>
-            <td
-              className="px-4 py-3 text-[15px]"
-              style={{ color: 'var(--color-text)' }}
-              onClick={onClick}
-            >
+            <td className="text-text px-4 py-3 text-sm">
               {row.applicant_count}
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {/* Labelled only when there is no name to read: an aria-label would
                   replace the employer's name as the control's accessible name. */}
               <RowOpenButton
@@ -111,18 +110,10 @@ export function JobsManagement() {
                 {row.employer_name ?? '—'}
               </RowOpenButton>
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {row.days_live}
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {row.last_applicant_at
                 ? new Date(row.last_applicant_at).toLocaleDateString('en-NZ', {
                     day: '2-digit',

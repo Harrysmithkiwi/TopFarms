@@ -105,7 +105,7 @@ const LegendItem = ({
     <li
       className={cn(
         // base
-        "group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded py-1 pl-2 pr-1 transition",
+        "group inline-flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded-8 py-1 pl-2 pr-1 transition-colors",
         hasOnValueChange
           ? "cursor-pointer hover:bg-surface-2 dark:hover:bg-surface-2"
           : "cursor-default",
@@ -184,7 +184,7 @@ const ScrollButton = ({ icon, onClick, disabled }: ScrollButtonProps) => {
       type="button"
       className={cn(
         // base
-        "group inline-flex size-5 items-center truncate rounded transition",
+        "group inline-flex size-5 items-center truncate rounded-8 transition-colors",
         disabled
           ? "cursor-not-allowed text-text-subtle dark:text-text-muted"
           : "cursor-pointer text-text hover:bg-surface-2 hover:text-text dark:text-text-subtle dark:hover:bg-surface-2 dark:hover:text-text-on-brand",
@@ -708,11 +708,15 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 vertical={layout === "vertical"}
               />
             ) : null}
+            {/* Tick text takes its class from the tick object: Recharts 3 draws tick labels
+                in their own layer, so the axis className below never reached them and they
+                painted ink at the browser default size (W6-shell-19). */}
             <XAxis
               hide={!showXAxis}
               tick={{
                 transform:
                   layout !== "vertical" ? "translate(0, 6)" : undefined,
+                className: "text-xs fill-text-subtle",
               }}
               fill=""
               stroke=""
@@ -734,7 +738,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   },
                   dataKey: index,
                   interval: startEndOnly ? "preserveStartEnd" : intervalType,
-                  ticks: startEndOnly
+                  ticks: startEndOnly && data.length
                     ? [data[0][index], data[data.length - 1][index]]
                     : undefined,
                 }
@@ -774,6 +778,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                   layout !== "vertical"
                     ? "translate(-3, 0)"
                     : "translate(0, 0)",
+                className: "text-xs fill-text-subtle",
               }}
               {...(layout !== "vertical"
                 ? {
@@ -785,7 +790,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
                 }
                 : {
                   dataKey: index,
-                  ticks: startEndOnly
+                  ticks: startEndOnly && data.length
                     ? [data[0][index], data[data.length - 1][index]]
                     : undefined,
                   type: "category",
@@ -877,6 +882,29 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
             ))}
           </RechartsBarChart>
         </ResponsiveContainer>
+        {/* The plot is a picture; this is its text. A screen reader gets the same
+            numbers a sighted operator reads off the axes (Wave 6 ticket A). */}
+        <table className="sr-only">
+          <caption>{ariaLabel}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{index}</th>
+              {categories.map((c) => (
+                <th key={c} scope="col">{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, i) => (
+              <tr key={i}>
+                <th scope="row">{String(row[index])}</th>
+                {categories.map((c) => (
+                  <td key={c}>{typeof row[c] === "number" ? valueFormatter(row[c]) : String(row[c] ?? "")}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     )
   },

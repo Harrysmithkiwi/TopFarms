@@ -65,9 +65,14 @@ export function DocumentUpload() {
     // Audit F-11 (reopened 2026-08-17, migration 086): the upsert form was denied at plan time
     // (42501 on the first upload, with the file already in storage). The definer RPC
     // hard-codes status='pending', so the review step is intact.
+    //
+    // Store the storage key, not the URL. FileDropzone hands back getPublicUrl(), but
+    // `employer-documents` is a private bucket, so that URL never resolves, and
+    // get-applicant-document-url only strips a leading "employer-documents/" before
+    // createSignedUrl. A full https URL reached signing as a path and the admin's View failed.
     const { error } = await supabase.rpc('employer_submit_verification', {
       p_method: 'document',
-      p_document_url: url,
+      p_document_url: toStorageKey(url),
     })
 
     if (error) {
@@ -163,4 +168,11 @@ export function DocumentUpload() {
       </div>
     </DashboardLayout>
   )
+}
+
+/** "https://…/object/public/employer-documents/<path>" → "employer-documents/<path>". */
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper, exported for its test
+export function toStorageKey(url: string): string {
+  const i = url.indexOf('/employer-documents/')
+  return i === -1 ? url : url.slice(i + 1)
 }

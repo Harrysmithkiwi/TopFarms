@@ -20,7 +20,7 @@ type EmployerRow = {
  * Verification-tier → Tag display map.
  * Source: UI-SPEC §"Per-view primary actions and states" — Employer list table.
  *   unverified → Tag variant="grey" "Unverified"
- *   email      → Tag variant="blue" "Email"
+ *   email      → Tag variant="blue" "Email verified" (a bare "Email" did not say what it meant)
  *   nzbn       → Tag variant="green" "NZBN"
  *   featured   → Tag variant="warn" "Featured"
  */
@@ -29,7 +29,7 @@ const TIER_DISPLAY: Record<
   { label: string; variant: 'grey' | 'blue' | 'green' | 'warn' }
 > = {
   unverified: { label: 'Unverified', variant: 'grey' },
-  email: { label: 'Email', variant: 'blue' },
+  email: { label: 'Email verified', variant: 'blue' },
   nzbn: { label: 'NZBN', variant: 'green' },
   featured: { label: 'Featured', variant: 'warn' },
 }
@@ -50,10 +50,7 @@ export function EmployerList() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        eyebrow="People"
-        title="Employers"
-      />
+      <AdminPageHeader eyebrow="People" title="Employers" />
 
       <AdminTable<EmployerRow>
         rpc="admin_list_employers"
@@ -72,44 +69,34 @@ export function EmployerList() {
         ]}
         renderRow={(row, onClick) => (
           <>
-            <td
-              className="px-4 py-3 text-[15px]"
-              style={{ color: 'var(--color-text)' }}
-              onClick={onClick}
-            >
-              <RowOpenButton onClick={onClick}>{row.name ?? row.email}</RowOpenButton>
-              <div className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
-                {row.email}
-              </div>
+            <td className="text-text px-4 py-3 text-sm">
+              {/* `||` not `??`: an empty-string name is no name. Without one the email is the
+                  label, so it is not repeated underneath (W6-employers-02). */}
+              <RowOpenButton onClick={onClick}>
+                <span className="break-all">{row.name || row.email}</span>
+              </RowOpenButton>
+              {row.name && <div className="text-text-muted text-label break-all">{row.email}</div>}
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
+            <td className="px-4 py-3">
               <Tag variant={TIER_DISPLAY[row.verification_tier].variant}>
                 {TIER_DISPLAY[row.verification_tier].label}
               </Tag>
             </td>
-            <td className="px-4 py-3" onClick={onClick}>
+            <td className="px-4 py-3">
               {row.is_active ? (
                 <Tag variant="green">Active</Tag>
               ) : (
                 <Tag variant="red">Suspended</Tag>
               )}
             </td>
-            <td
-              className="px-4 py-3 text-[13px]"
-              style={{ color: 'var(--color-text-muted)' }}
-              onClick={onClick}
-            >
+            <td className="text-text-muted text-label px-4 py-3">
               {new Date(row.joined).toLocaleDateString('en-NZ', {
                 day: '2-digit',
                 month: 'short',
                 year: 'numeric',
               })}
             </td>
-            <td
-              className="px-4 py-3 text-[15px]"
-              style={{ color: 'var(--color-text)' }}
-              onClick={onClick}
-            >
+            <td className="text-text px-4 py-3 text-sm">
               {row.jobs_count}
             </td>
           </>

@@ -47,7 +47,7 @@ Collected from every step's handoff; each was built as far as the existing data 
 - **W5 · `mark_job_filled` takes no hire date:** the field was removed from MarkFilled. Add a column and parameter if the date matters.
 - **W5 · No note column on `application_events`:** the status-transition note was removed from ApplicantPanel.
 - **W5 · No pay unit on `jobs`:** an hourly or casual rate can't be entered. Step 4 refuses anything under 1,000 a year.
-- **W5 · Private bucket, public URL:** FileDropzone stores `getPublicUrl()` for `employer-documents`, which is private, so `document_url` never resolves. Check how the admin documents queue opens files.
+- **W5/W6 · Private bucket, public URL:** document uploads stored a full public URL in `employer_verifications.document_url`. `get-applicant-document-url` strips only a leading `employer-documents/` before `createSignedUrl`, so the admin's View most likely fails (with the audit row already written). New uploads now store the `employer-documents/<path>` key (DocumentUpload `toStorageKey`, W6). **Rows already saved** still hold URLs: either strip them up to `employer-documents/` in a one-off data fix, or make the edge function strip everything up to that segment and redeploy. Not checked against live rows (MCP unauthorised).
 - **W5 · Verification storage leftovers:** replaced documents stay in storage, a gallery photo whose record failed returns on reload, and there is no photo delete.
 - **W5 · Your call:** "Fully verified" now uses the green success pair, not brown. The new fee-modal button reads "Shortlist and see contact details". `src/components/stripe/PaymentForm.tsx` is dead code (delete it, or keep it?).
 - _(later waves add below)_
