@@ -288,7 +288,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
                     {requiredSkills.map((js) => (
                       <span
                         key={js.skills.id}
-                        className="font-body bg-brand-50 text-brand-900 text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium"
+                        className="font-body bg-surface-2 text-text-muted text-micro inline-flex items-center rounded-full px-2 py-0.5 font-medium"
                       >
                         {js.skills.name}
                       </span>

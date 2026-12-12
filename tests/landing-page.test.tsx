@@ -252,25 +252,24 @@ describe('concept C landing — routes and labels', () => {
     const sectorLinks = hrefs().filter((h) => h.startsWith('/jobs?'))
     expect(sectorLinks.length).toBeGreaterThanOrEqual(6)
     for (const h of sectorLinks) expect(h).toMatch(/^\/jobs\?sector=/)
-    // dairy, sheep_beef and cropping are values jobs.sector can hold (migration 013). The
-    // other three have none; the job wizard files them under `other`, so they go there rather
-    // than becoming a title search for the sector word (P4 audit M2).
+    // Every Home sector is a jobs.sector value (migrations 013 and 108), never a title search
+    // for the sector word (P4 audit M2).
     expect(sectorLinks).toContain('/jobs?sector=dairy')
     expect(sectorLinks).toContain('/jobs?sector=cropping')
-    expect(sectorLinks).toContain('/jobs?sector=other')
+    expect(sectorLinks).toContain('/jobs?sector=viticulture')
     expect(sectorLinks.some((h) => /[?&]q=/.test(h))).toBe(false)
   })
 
   it.each([
-    ['Viticulture', 'pruner', '/jobs?q=pruner'],
+    ['Viticulture', 'pruner', '/jobs?q=pruner&sector=viticulture'],
     ['Dairy', 'relief milker', '/jobs?q=relief+milker&sector=dairy'],
-    ['Viticulture', '', '/jobs?sector=other'],
+    ['Viticulture', '', '/jobs?sector=viticulture'],
   ])(
     'searches %s for "%s" at %s',
     async (sector, keyword, destination) => {
       // /jobs reads q as one ILIKE on the title (JobSearch.tsx:293), so a sector folded in
-      // beside the keyword matches nothing the keyword alone would have found. A keyword with
-      // one of the `other` sectors drops the sector: a pruner filed under Mixed still shows.
+      // beside the keyword matches nothing the keyword alone would have found; the sector
+      // travels as its own filter instead.
       renderSearch()
       if (keyword) await userEvent.type(screen.getByLabelText(/role or keyword/i), keyword)
       await userEvent.selectOptions(screen.getByLabelText(/^sector$/i), sector)

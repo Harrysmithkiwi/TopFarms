@@ -2,7 +2,18 @@ import { useRef, type KeyboardEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Milk, Beef, Wheat, PawPrint, Layers, Tractor, Check } from 'lucide-react'
+import {
+  Milk,
+  Beef,
+  Wheat,
+  PawPrint,
+  Layers,
+  Apple,
+  Grape,
+  TreePine,
+  Tractor,
+  Check,
+} from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 
@@ -13,9 +24,22 @@ import { cn } from '@/lib/utils'
 // not say they run a cropping farm. Same incoherence as D7, pointing the other
 // way, so it is closed the same way: match the database.
 const schema = z.object({
-  farm_type: z.enum(['dairy', 'sheep_beef', 'cropping', 'deer', 'mixed', 'other'], {
-    required_error: 'Choose the type of farm you run',
-  }),
+  farm_type: z.enum(
+    [
+      'dairy',
+      'sheep_beef',
+      'cropping',
+      'deer',
+      'mixed',
+      'horticulture',
+      'viticulture',
+      'forestry',
+      'other',
+    ],
+    {
+      required_error: 'Choose the type of farm you run',
+    },
+  ),
 })
 
 type FormData = z.infer<typeof schema>
@@ -60,6 +84,24 @@ const FARM_TYPES = [
     description: 'More than one enterprise across the same property',
   },
   {
+    value: 'horticulture' as const,
+    label: 'Horticulture',
+    Icon: Apple,
+    description: 'Orchards, packhouses and covered crops',
+  },
+  {
+    value: 'viticulture' as const,
+    label: 'Viticulture',
+    Icon: Grape,
+    description: 'Vineyards, pruning, vintage and cellar work',
+  },
+  {
+    value: 'forestry' as const,
+    label: 'Forestry',
+    Icon: TreePine,
+    description: 'Planting, silviculture and harvesting',
+  },
+  {
     value: 'other' as const,
     label: 'Other',
     Icon: Tractor,
@@ -98,9 +140,13 @@ export function Step1FarmType({ onComplete, defaultValues }: Step1Props) {
     const last = FARM_TYPES.length - 1
     const next =
       e.key === 'ArrowRight' || e.key === 'ArrowDown'
-        ? index === last ? 0 : index + 1
+        ? index === last
+          ? 0
+          : index + 1
         : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-          ? index === 0 ? last : index - 1
+          ? index === 0
+            ? last
+            : index - 1
           : e.key === 'Home'
             ? 0
             : e.key === 'End'
@@ -150,7 +196,7 @@ export function Step1FarmType({ onComplete, defaultValues }: Step1Props) {
               onClick={() => select(index)}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={cn(
-                'relative flex min-h-11 w-full cursor-pointer flex-col items-center gap-3 rounded-12 border-2 p-5 text-center',
+                'rounded-12 relative flex min-h-11 w-full cursor-pointer flex-col items-center gap-3 border-2 p-5 text-center',
                 'transition-[border-color,background-color] duration-150 ease-out',
                 'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
                 checked

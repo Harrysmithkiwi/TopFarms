@@ -83,3 +83,10 @@ describe('F-06 — a paid fee cannot also be written off', () => {
     expect(SQL).toMatch(/AFTER F-05/)
   })
 })
+
+describe('W5 — the placement invoice adds the GST every fee display promises', () => {
+  it('applies a 15% exclusive NZ GST rate to the invoice', () => {
+    expect(INVOICE).toMatch(/percentage === 15 && !r\.inclusive/)
+    expect(INVOICE).toMatch(/default_tax_rates: \[gst\.id\]/)
+  })
+})

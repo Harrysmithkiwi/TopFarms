@@ -721,7 +721,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                   {/* Legend row (JDET-04) */}
                   <div className="border-border mb-4 flex items-center gap-4 border-b pb-3">
                     <span className="inline-flex items-center gap-1.5 text-xs">
-                      <span className="bg-brand h-2 w-2 rounded-full" /> Required
+                      <span className="bg-text-muted h-2 w-2 rounded-full" /> Required
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-xs">
                       <span className="bg-surface-2 h-2 w-2 rounded-full" /> Preferred
@@ -745,19 +745,16 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                             <span
                               key={s.skill_id}
                               className={cn(
-                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold',
-                                s.requirement_level === 'required'
-                                  ? 'text-success-text-on-bg bg-success-bg'
-                                  : 'bg-surface-2 text-text-muted',
+                                // F-07: a skill is a fact about the job, so it wears the meta
+                                // chip; the word "required" carries the meaning, not a tint.
+                                'bg-surface-2 text-text-muted inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold',
                               )}
                             >
                               {s.skills?.name}
                               <span
                                 className={cn(
                                   'text-micro',
-                                  s.requirement_level === 'required'
-                                    ? 'text-success-text-on-bg'
-                                    : 'text-text-muted',
+                                  s.requirement_level === 'required' ? 'text-text' : 'text-text-muted',
                                 )}
                               >
                                 {s.requirement_level === 'required' ? 'required' : 'preferred'}

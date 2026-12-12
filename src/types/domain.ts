@@ -259,7 +259,16 @@ export interface SavedSearch {
 // ============================================================
 // Phase 8 — Wizard Field Extension types
 // ============================================================
-export type FarmType = 'dairy' | 'sheep_beef' | 'cropping' | 'deer' | 'mixed' | 'other'
+export type FarmType =
+  | 'dairy'
+  | 'sheep_beef'
+  | 'cropping'
+  | 'deer'
+  | 'mixed'
+  | 'horticulture'
+  | 'viticulture'
+  | 'forestry'
+  | 'other'
 export type OwnershipType = 'owner_operator' | 'corporate' | 'sharemilker' | 'equity_partner'
 export type CalvingSystem = 'spring' | 'autumn' | 'split' | 'year_round'
 export type DistanceFromTown = '<5km' | '5-15km' | '15-30km' | '>30km' | '>50km'
@@ -275,6 +284,9 @@ export const FARM_TYPE_OPTIONS: { value: FarmType; label: string }[] = [
   { value: 'cropping', label: 'Cropping' },
   { value: 'deer', label: 'Deer' },
   { value: 'mixed', label: 'Mixed' },
+  { value: 'horticulture', label: 'Horticulture' },
+  { value: 'viticulture', label: 'Viticulture' },
+  { value: 'forestry', label: 'Forestry' },
   { value: 'other', label: 'Other' },
 ]
 
@@ -407,9 +419,10 @@ export const HOUSING_SUB_OPTIONS: { value: string; label: string }[] = [
  * app spelling regions independently, which is how a divergent value gets in: `region` and
  * `jobs.region` compare by exact string equality in compute_match_score.
  */
-export const PREFERRED_REGION_OPTIONS: { value: string; label: string }[] = NZ_REGIONS.map(
-  (r) => ({ value: r, label: r }),
-)
+export const PREFERRED_REGION_OPTIONS: { value: string; label: string }[] = NZ_REGIONS.map((r) => ({
+  value: r,
+  label: r,
+}))
 
 export const SALARY_BAND_OPTIONS: { value: string; label: string }[] = [
   { value: '50000', label: '$50–60k' },

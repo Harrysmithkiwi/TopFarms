@@ -49,29 +49,27 @@ type Sector = (typeof SECTORS)[number]
 const ALL_SECTORS = 'All sectors'
 
 /** Every Home sector lands on a real `jobs.sector` value, so /jobs filters, pills, clears and
- *  saves it (P4 audit M2, M3). The CHECK allows `('dairy','sheep_beef','cropping','deer',
- *  'mixed','other')` (migration 013) and the job wizard offers exactly those, so an orchard,
- *  vineyard or forestry job is filed under `other`, and that is where those three point. They
+ *  saves it (P4 audit M2, M3). Migration 108 added horticulture, viticulture and forestry to
+ *  the CHECK and the wizard, so each card filters to its own sector. They
  *  used to send the sector word as `q`, a title search no "Orchard hand" listing can match. */
 const SECTOR_VALUE: Record<Sector, string> = {
   Dairy: 'dairy',
   'Sheep & beef': 'sheep_beef',
-  Horticulture: 'other',
-  Viticulture: 'other',
+  Horticulture: 'horticulture',
+  Viticulture: 'viticulture',
   Arable: 'cropping',
-  Forestry: 'other',
+  Forestry: 'forestry',
 }
 
 /** A sector is NEVER folded into the keyword: /jobs reads `q` as one `ILIKE '%…%'` on the
- *  title, so "pruner Viticulture" matches nothing "pruner" alone would. With a keyword, the
- *  three sectors that share `other` are dropped rather than narrowed to it: a pruner filed
- *  under Mixed would otherwise vanish from a search for "pruner". */
+ *  title, so "pruner Viticulture" matches nothing "pruner" alone would. Every Home sector has
+ *  its own jobs.sector value (migration 108), so the sector always narrows. */
 function jobsFor(sector: string, keyword = ''): string {
   const params = new URLSearchParams()
   const q = keyword.trim()
   const value = SECTOR_VALUE[sector as Sector]
   if (q) params.set('q', q)
-  if (value && !(q && value === 'other')) params.set('sector', value)
+  if (value) params.set('sector', value)
   const search = params.toString()
   return search ? `/jobs?${search}` : '/jobs'
 }

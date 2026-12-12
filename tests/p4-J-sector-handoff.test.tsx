@@ -4,8 +4,8 @@
  * M3: `sector` filtered the board but sat in no registry, so it made no pill, survived Clear
  *     all, was dropped by a saved search and drove the "No jobs listed right now" empty state.
  * M2: Horticulture, Viticulture and Forestry went to /jobs?q=<word>, a title ILIKE that no
- *     "Orchard hand" listing can match. jobs.sector has no value for them (migration 013), and
- *     the job wizard files such a job under "Other", so that is where the link goes.
+ *     "Orchard hand" listing can match. Migration 108 gave each its own jobs.sector value, and
+ *     the link filters by it.
  * M1: "Why is the board quiet?" rendered unconditionally and went false the day jobs existed.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -111,7 +111,17 @@ function renderHome() {
 }
 
 describe('M2 — every Home sector link filters by a real jobs.sector value', () => {
-  const CHECK = ['dairy', 'sheep_beef', 'cropping', 'deer', 'mixed', 'other']
+  const CHECK = [
+    'dairy',
+    'sheep_beef',
+    'cropping',
+    'deer',
+    'mixed',
+    'horticulture',
+    'viticulture',
+    'forestry',
+    'other',
+  ]
 
   it('no sector link is a title search for the sector word', () => {
     const { container } = renderHome()
@@ -126,11 +136,14 @@ describe('M2 — every Home sector link filters by a real jobs.sector value', ()
     }
   })
 
-  it('Horticulture, Viticulture and Forestry go to "Other", where the wizard files them', async () => {
+  it('Horticulture, Viticulture and Forestry filter by their own sector', async () => {
     renderHome()
     const nav = screen.getByRole('navigation', { name: /browse the board by sector/i })
     for (const name of ['Horticulture', 'Viticulture', 'Forestry']) {
-      expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', '/jobs?sector=other')
+      expect(within(nav).getByRole('link', { name })).toHaveAttribute(
+        'href',
+        `/jobs?sector=${name.toLowerCase()}`,
+      )
     }
   })
 })

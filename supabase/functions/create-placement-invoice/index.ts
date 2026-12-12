@@ -323,10 +323,24 @@ Deno.serve(async (req) => {
       }
     }
 
+    // NZ GST, 15%, exclusive: every fee display says "+ GST", so the invoice adds it on top.
+    // ponytail: found-or-created by display name, one lookup per invoice; move to an env-held
+    // tax rate id if invoices ever run hot.
+    const rates = await stripe.taxRates.list({ active: true, limit: 100 })
+    const gst =
+      rates.data.find(
+        (r) => r.display_name === 'GST' && r.percentage === 15 && !r.inclusive && r.country === 'NZ',
+      ) ??
+      (await stripe.taxRates.create(
+        { display_name: 'GST', percentage: 15, inclusive: false, country: 'NZ', jurisdiction: 'NZ' },
+        idem('gst-rate'),
+      ))
+
     // Create Stripe Invoice (draft — we manually finalize after adding line items)
     const invoice = await stripe.invoices.create(
       {
         customer: customerId,
+        default_tax_rates: [gst.id],
         // Pin the currency: without this the invoice inherits the Stripe ACCOUNT default
         // and a non-NZD account rejects the NZD line item ("cannot combine currencies").
         // Found live 2026-07-30 against an AUD-default test sandbox.

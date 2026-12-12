@@ -98,7 +98,7 @@ describe('send-followup-emails bodies (W7-shell-07, W7-followup-01)', () => {
   it('greets the seeker neutrally on day 7 and day 14', () => {
     const day7 = followup.seekerDay7Body('Taylor Farms', 'Herd Manager')
     const day14 = followup.seekerDay14Body('Taylor Farms', 'Herd Manager')
-    expect(day7).toContain('Great news!')
+    expect(day7).toContain('Hi there,')
     expect(day14).toContain('Hi there,')
     for (const html of [day7, day14]) {
       expect(html).not.toMatch(/Seeker from/)
