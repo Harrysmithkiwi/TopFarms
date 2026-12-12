@@ -697,7 +697,8 @@ a numeral. Mutation-checked. The fabricated blurred `78` teaser is gone.
 
 ## Open rulings
 
-- **Two sizes ship in the gated portals that are not on the `DESIGN.md` ramp — 14px AND 16px.**
+- **CLOSED 2026-12-12 (DECISIONS P5):** the v3.0 canon ramp declares 14px (Body S, Label) and 16px (Body), so neither is off-ramp any more. History below.
+  **Two sizes ship in the gated portals that are not on the `DESIGN.md` ramp — 14px AND 16px.**
   The ramp is `48 / 36 / 24 / 20 / 17 / 15 / 13 / 12 / 11`; neither value appears on it.
   Measured 2026-08-17, marketing surfaces excluded (`Home`, `ForEmployers`, `Pricing`,
   `legal/`, `components/landing/` are settled and out of scope, §10):

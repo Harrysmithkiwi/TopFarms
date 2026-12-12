@@ -22,7 +22,7 @@ export function DashboardLayout({ children, hideSidebar = false }: DashboardLayo
       <div className="flex">
         {!hideSidebar && <Sidebar />}
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-6">
-          <div className="mx-auto max-w-[1200px]">{children}</div>
+          <div className="mx-auto max-w-[1280px]">{children}</div>
         </main>
       </div>
       <MobileBottomNav />

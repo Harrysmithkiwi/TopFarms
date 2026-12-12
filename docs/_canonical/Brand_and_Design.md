@@ -15,7 +15,7 @@ Concept C ("gate and board, in motion") is the whole system: marketing, auth, se
 employer, admin and email (D1). There is still one design system; v3.0 changes its material.
 
 1. **Satoshi is the only typeface.** Newsreader and Inter are retired (D2). It is self-hosted, fetched from Fontshare at build time and never committed (D2a).
-2. **Cream `#FAF8F1` is the ground on every surface**, with ink `#12241A` and ink-2 `#3F4C44` as the text pair. Cards and inputs stay white on it (D4).
+2. **Cream `#FAF8F1` is the ground on every surface**, with ink `#12241A` and ink-2 `#3F4C44` as the text pair. Cards and inputs stay white on it (D4). **One exception:** full-width marketing bands (Home, For employers) may be white (P5).
 3. **Straw is a second hue — a fill, on the seeker side only** (D3). Green stays the one action colour.
 4. **The radius scale is five steps:** `8 / 12 / 16 / door / pill`. `door` is legal only on role doors and marketing/auth panels (D4).
 5. **There is one motion canon** (D5).
@@ -93,8 +93,6 @@ Ratios are computed by `scripts/contrast.mjs` (`docs/design/contrast.md`), not q
 
 Never set the lighter fill value as text on its own background.
 
-> Stripe Elements cannot take CSS variables, so `PaymentForm.tsx` hardcodes its colours and
-> uses the system sans (Satoshi cannot reach Stripe's iframe). Update it by hand when a token moves.
 
 ## Typography
 
@@ -179,7 +177,15 @@ Concept C's role doors carry photographs, so photography now enters the product,
 
 ## Voice
 
-Confident, grounded, clear. Verb-first CTAs. "Find work" and "Post a job" are the only action labels. Copy says "matched", never "sorted".
+Confident, grounded, clear. Verb-first CTAs.
+
+**Taste rules** (approved by Harry 2026-12-12, DECISIONS P5; each comes from his own words):
+
+1. "Find work" and "Post a job" are the only labels for those intents, on every surface: CTAs, nav, emails, prose. *Held by `tests/craft-ratchet.test.ts`.*
+2. Copy says "matched", never "sorted", "scored", "ranked" or "triaged". *Held by `tests/craft-ratchet.test.ts`.*
+3. A worker never sees a number for their own match; they see a word. Employers see the number. *Held by `match-numbers-hidden-from-seekers`.*
+4. Every fee figure an employer sees says "+ GST". *Held by `tests/craft-ratchet.test.ts`.*
+5. Questions to Harry come in prose, one at a time, never through a picker. *A process rule, not a check.*
 
 ## Retired — delete on sight
 

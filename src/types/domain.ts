@@ -62,12 +62,6 @@ export interface JobListing {
   expires_at?: string
 }
 
-export const LISTING_TIERS = {
-  1: { name: 'Standard', price: 10000, displayPrice: '$100' },
-  2: { name: 'Featured', price: 15000, displayPrice: '$150' },
-  3: { name: 'Premium', price: 20000, displayPrice: '$200' },
-} as const
-
 // ============================================================
 // Phase 3 — Seeker Demand Side types
 // ============================================================
