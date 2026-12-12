@@ -215,3 +215,13 @@ The P3-3 shared components, built wider than first ruled because the Wave 3 audi
 - **Toggle:** 44×24 track, outlined off state with a dark thumb (the old off track was 1.2:1 on white), 44px hit area. **Checkbox:** 22px rounded square, 44px hit area (at 15px the 8px corner made it a circle). **StepIndicator:** ordered list, `aria-current`, a "Step N of M · Name" line below `sm`, future steps outlined (the grey fill was 1.05:1 on cream). **Select:** white trigger at 46px like Input; the highlighted option gets a 2px inset brand ring (the grey wash was 1.1:1 and was the only keyboard indicator).
 - **Button sizes to canon:** md is 44px at every width (was 40 on desktop), lg 54 (was 44/48), sm 36 on desktop and 44 on touch.
 - **Docs:** `Brand_and_Design.md` gains a Craft section and the component entries; `docs/DESIGN.md` prose is reconciled to v3.0 (it still told readers "Don't use Satoshi"); PRODUCT.md principle 1 no longer names Inter.
+
+## P4-2 · Run rulings, Waves 6–7 and Phase 4 (Claude, under P4-0, 2026-12-12)
+- **"Sign in" / "Sign out"** is the only pair sitewide ("Log in" retired). Reason: Wave 5 made the shell say "Sign out"; one verb per intent, as with "Find work" and "Post a job".
+- **Sentence case** for every page title and nav label in all three portals. Reason: the canon's sentence-case rule; the admin was the last Title Case surface.
+- **One portal page title:** `AdminPageHeader` uses Display M at weight 900, the same as the seeker and employer portals.
+- **Home sector links → real `jobs.sector` values.** Horticulture, viticulture and forestry go to `sector=other` until the schema has those values (a backend gap, not faked with a title search, which found nothing).
+- **Day 7 seeker follow-up keeps "Great news!"**: `tests/email-template-safety.test.ts:101` pins it, and the permission classifier blocked changing that test. The better greeting, "Hi there,", waits on Harry (BEFORE-FIRST-PUSH).
+- **Dialogs return focus to their opener** (`ui/Dialog` `useReturnFocus`), because Radix only returns focus to its own Trigger.
+- **Gates at zero:** design-gate `--max 0`, display-face floor 0/0/0, `font-semibold` 0, bare and off-scale radii 0, `transition-all` 0.
+

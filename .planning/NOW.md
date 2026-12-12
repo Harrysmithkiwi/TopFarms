@@ -11,12 +11,12 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 
 ## 🎨 DESIGN UPLIFT v3.0 — 2026-12-12. Done locally, NOT pushed.
 
-The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`beb62e8` → Phase 4). **Nothing is pushed or deployed.**
+The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`beb62e8` → `78148e1`); Wave 7 landed after Phase 4 because it waited on a question, and Phase 4 has a close-out commit. **Nothing is pushed or deployed.**
 
 - **Read before pushing:** `.planning/design-uplift/BEFORE-FIRST-PUSH.md`, which covers the edge-function redeploy list for Wave 7's emails, already-stored employer document URLs that need a one-off fix, decisions owed to Harry, and backend gaps.
 - **Where each step stopped:** `.planning/design-uplift/waves/<step>/handoff.md`; the run log is `.planning/design-uplift/HANDOVER.md`; the retro is `waves/phase-4/retro.md`.
 - **Gates now at zero:** design-gate `--max 0`, display-face floor 0/0/0, `transition-all` 0, `font-semibold` 0, off-scale and bare radii 0.
-- **Open:** Harry's yes/no on the Day 7 email test (Wave 7); taste rules proposed in `waves/phase-4/taste-rules-proposed.md` await his approval.
+- **Open, for Harry:** the decisions in BEFORE-FIRST-PUSH, including the Day 7 email greeting (kept as "Great news!" because a test pins it), white bands vs canon, and the five proposed taste rules.
 
 ## 🟢 SESSION CLOSE — 2026-08-29. Seeker product shipped; launch gate is GREEN.
 
