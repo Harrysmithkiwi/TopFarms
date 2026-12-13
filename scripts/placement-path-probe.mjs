@@ -79,7 +79,7 @@ try {
     salary_min: 60000,
     salary_max: 70000,
     status: 'active',
-    expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+    // expires_at is server-owned since migration 117 (not client-writable); the column default applies.
   })
   if (job.status >= 300) throw new Error(`job insert failed: ${JSON.stringify(job)}`)
   created.jobId = job.body[0].id
