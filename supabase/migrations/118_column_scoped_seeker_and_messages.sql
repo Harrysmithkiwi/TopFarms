@@ -70,6 +70,8 @@ GRANT INSERT (
 REVOKE INSERT, UPDATE ON public.seeker_contacts FROM anon, authenticated;
 GRANT INSERT (user_id, email) ON public.seeker_contacts TO authenticated;
 GRANT UPDATE (first_name, last_name, phone) ON public.seeker_contacts TO authenticated;
+-- Delete-and-reinsert would let a seeker swap the email an employer receives; nothing in src/ deletes this row.
+REVOKE DELETE ON public.seeker_contacts FROM anon, authenticated;
 
 -- ── 3. the other client-written tables ─────────────────────────────────────────
 -- saved_jobs: useSavedJobs.ts:42, SavedJobs.tsx:152 (insert only).
