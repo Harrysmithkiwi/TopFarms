@@ -170,12 +170,12 @@ export function JobDetailSidebar({
                     <p className="font-body text-text group-hover:text-brand-hover truncate text-[13px] leading-snug font-bold transition-colors">
                       {sj.title}
                     </p>
-                    <p className="font-body text-text-muted truncate text-[12px]">
+                    <p className="font-body text-text-muted truncate text-xs">
                       {sj.farm_name}
                       {sj.region ? ` · ${sj.region}` : ''}
                     </p>
                     {(sj.salary_min || sj.salary_max) && (
-                      <p className="font-body text-text-subtle text-[12px]">
+                      <p className="font-body text-text-subtle text-xs">
                         {formatSalaryShort(sj.salary_min, sj.salary_max)}
                       </p>
                     )}
@@ -202,7 +202,7 @@ export function JobDetailSidebar({
             {farm.farm_name}
           </h3>
           {farm.region && (
-            <p className="font-body mt-0.5 text-[12px] text-white/70">{farm.region}</p>
+            <p className="font-body mt-0.5 text-xs text-white/70">{farm.region}</p>
           )}
         </div>
 
@@ -213,13 +213,13 @@ export function JobDetailSidebar({
             <div className="border-border grid grid-cols-3 gap-2 border-b pb-3">
               {farm.total_jobs != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-bold">{farm.total_jobs}</p>
+                  <p className="font-body text-text text-base font-bold">{farm.total_jobs}</p>
                   <p className="font-body text-text-subtle text-[11px]">Jobs</p>
                 </div>
               )}
               {farm.herd_size != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-bold">
+                  <p className="font-body text-text text-base font-bold">
                     {farm.herd_size.toLocaleString()}
                   </p>
                   <p className="font-body text-text-subtle text-[11px]">Herd Size</p>
@@ -227,7 +227,7 @@ export function JobDetailSidebar({
               )}
               {farm.total_hires != null && (
                 <div className="text-center">
-                  <p className="font-body text-text text-[15px] font-bold">{farm.total_hires}</p>
+                  <p className="font-body text-text text-base font-bold">{farm.total_hires}</p>
                   <p className="font-body text-text-subtle text-[11px]">Hires</p>
                 </div>
               )}

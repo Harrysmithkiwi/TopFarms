@@ -196,7 +196,7 @@ export function FarmPhotoUpload() {
                     Your photos{!loadingPhotos && photos.length > 0 && ` (${photos.length})`}
                   </h2>
                   {photosVerified && (
-                    <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+                    <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
                       <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                       Verified
                     </span>

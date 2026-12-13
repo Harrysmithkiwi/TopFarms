@@ -70,7 +70,7 @@ export function AdminNotesField({ targetUserId, initialNotes }: AdminNotesFieldP
               <div className="text-label text-text-muted">
                 {new Date(n.created_at).toLocaleString('en-NZ')}
               </div>
-              <div className="text-text mt-1 text-[15px] break-words whitespace-pre-wrap">
+              <div className="text-text mt-1 text-base break-words whitespace-pre-wrap">
                 {n.content}
               </div>
             </li>
