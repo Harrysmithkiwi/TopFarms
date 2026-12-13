@@ -111,7 +111,7 @@ export function ShellNav() {
     // over the header. Radix overlays portal after the shell at the same z, so a dialog
     // still covers this.
     <nav className="border-divider bg-bg sticky top-0 z-40 border-b" aria-label="Main">
-      <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-5 py-2 lg:gap-10">
+      <div className="mx-auto flex max-w-[1280px] items-center gap-4 px-5 py-2 lg:gap-10">
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-1.5 text-xl font-bold tracking-tight"
@@ -233,7 +233,7 @@ export function ShellNav() {
           appearing twice in the document. */}
       <div id={MENU_ID} hidden={!open} className="border-divider border-t px-5 lg:hidden">
         {open && (
-          <div className="mx-auto max-w-[1200px] pb-5">
+          <div className="mx-auto max-w-[1280px] pb-5">
             {navLinks.map((link) => (
               <Link
                 key={link.to}

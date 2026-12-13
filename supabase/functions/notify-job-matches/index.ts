@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
     if (eligible.length === 0) {
       console.log(
         `notify-job-matches: job=${jobId} has 0 sendable matches ` +
-          `(${(matches ?? []).length} scored, ${excluded} blocked) — nothing to send`,
+          `(${(matches ?? []).length} matched, ${excluded} blocked) — nothing to send`,
       )
       return new Response(
         JSON.stringify({ skipped: true, reason: 'no matches', excluded, job_id: jobId }),

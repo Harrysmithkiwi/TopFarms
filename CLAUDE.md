@@ -160,7 +160,8 @@ the gate's shape.
   doors, the selected role in sign-up and seeker highlight panels. Never on Find work or Post a
   job. Never text on a light ground; text on straw is ink or `#14532D`, and the focus ring on
   straw is ink. `npm run design-gate` hard-fails a violation.
-- **Cream `#FAF8F1` is the ground on every surface.** Cards and inputs stay white. The
+- **Cream `#FAF8F1` is the ground on every surface**, except full-width marketing bands,
+  which may be white (Harry, 2026-12-12). Cards and inputs stay white. The
   divider `#DFDCCF` is for dividers only, never an input edge.
 - **Five radii only:** `8` `12` `16` `door` `pill`. `door` is legal only on role doors and
   marketing/auth panels; the portals never use it (`tests/radius-scale.test.ts`).
@@ -179,10 +180,9 @@ the gate's shape.
 - **Two badge families.** Status pills carry a semantic tint plus its AA-safe
   `*-text-on-bg` partner. Meta chips are always `#F3F5F0` on `#3F4C44` — job attributes are
   facts, not signals.
-- **Every hex literal outside `src/index.css` is a bug.** Six sanctioned exceptions, each
-  named with a reason in `scripts/design-gate.mjs`: the Stripe Elements block in
-  `PaymentForm.tsx` (Stripe cannot read CSS variables), the Google logo SVGs in `Login.tsx`
-  and `SignUp.tsx` (Google's brand mark), and `root.tsx`'s `theme-color` meta.
+- **Every hex literal outside `src/index.css` is a bug.** The sanctioned exceptions are
+  named with a reason in `scripts/design-gate.mjs`: the Google logo SVGs in `Login.tsx` and
+  `SignUp.tsx` (Google's brand mark) and `root.tsx`'s `theme-color` meta.
 
 ### Still true, and still by dimension not by route
 

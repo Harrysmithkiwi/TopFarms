@@ -178,7 +178,7 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
               </div>
               {notApplicable && (
                 <p className="text-text-subtle mt-0.5 ml-28 pl-1 text-[11px]">
-                  Not scored — this match predates the current model
+                  Not counted: this match predates the current model
                 </p>
               )}
               {!notApplicable && dimScore === 0 && lowContext && (
