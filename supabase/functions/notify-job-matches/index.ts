@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendOnceEmail } from '../_shared/notify.ts'
-import { runSeekerAlerts } from '../_shared/seekerAlerts.ts'
+import { retryDeferredAlerts, runSeekerAlerts } from '../_shared/seekerAlerts.ts'
 import { appUrl, C, escapeHtml, FONT, link, note, para, renderEmail, type RenderedEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
@@ -128,6 +128,20 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json()
+
+    // Daily sweep (cron, migration 121): send the seeker alerts the email budget deferred.
+    // Same secret as the webhook, so it needs no new auth path.
+    if (payload?.retry === 'deferred_alerts') {
+      const sweepClient = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      )
+      const counts = await retryDeferredAlerts(sweepClient, { secret: ALERT_UNSUBSCRIBE_SECRET })
+      return new Response(JSON.stringify({ retried: counts }), {
+        status: counts ? 200 : 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     // Guard: only process when a job becomes 'active' (INSERT as active, or
     // UPDATE transitioning to active). Mirrors the DB trigger's own condition.

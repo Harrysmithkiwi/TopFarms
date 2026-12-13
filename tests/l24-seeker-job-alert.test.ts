@@ -27,15 +27,19 @@ function fakeClient() {
             select() {
               return {
                 maybeSingle: async () => {
-                  if (live.has(key(values))) return { data: null, error: null }
+                  if (!values.failed_at && live.has(key(values))) return { data: null, error: null }
                   const row = { id: `n${n++}`, ...values }
                   rows.push(row)
-                  live.add(key(values))
+                  if (!values.failed_at) live.add(key(values))
                   return { data: { id: row.id as string }, error: null }
                 },
               }
             },
           }
+        },
+        // The daily budget's count (_shared/notify.ts): today's rows not failed. Time is ignored.
+        select() {
+          return { is: () => ({ gte: async () => ({ data: rows.filter((r) => !r.failed_at), error: null }) }) }
         },
         update(values: Record<string, unknown>) {
           return {
