@@ -73,7 +73,7 @@ describe('C5 — the email shows what they asked for', () => {
 
   it('shows the words the posts use, not the DB tokens', () => {
     // Nobody in these posts writes "casual" — they write "relief".
-    expect(FN).toMatch(/'Casual or relief'/)
+    expect(FN).toMatch(/'Casual, relief or part-time'/)
     expect(FN).toMatch(/terms not stated/)
   })
 })

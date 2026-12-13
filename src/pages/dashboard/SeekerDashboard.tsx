@@ -29,10 +29,10 @@ import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useSeekerContact } from '@/hooks/useSeekerContact'
-import { NZ_REGIONS } from '@/lib/constants'
+import { NZ_REGIONS, CONTRACT_TYPE_PREFS } from '@/lib/constants'
 import type { ProfileStrengthField } from '@/lib/profileStrength'
 import type { Application, ApplicationStatus, JobListing, JobStatus } from '@/types/domain'
-import { ACTIVE_STATUSES, dairynzLabel, visaLabel } from '@/types/domain'
+import { ACTIVE_STATUSES, dairynzLabel, labelFrom, visaLabel } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Shimmer } from '@/components/ui/Skeleton'
 
@@ -78,12 +78,6 @@ interface SavedJobEntry {
     status: JobStatus
     employer_profiles: { farm_name: string } | null
   } | null
-}
-
-const CONTRACT_LABELS: Record<string, string> = {
-  permanent: 'Permanent',
-  contract: 'Contract',
-  casual: 'Casual',
 }
 
 /** Profile strength as next steps (W4-dash-06). Keyed on the same fields as
@@ -522,7 +516,7 @@ export function SeekerDashboard() {
                 subtitle={[
                   rec.jobs.employer_profiles?.farm_name,
                   rec.jobs.region,
-                  CONTRACT_LABELS[rec.jobs.contract_type],
+                  labelFrom(CONTRACT_TYPE_PREFS, rec.jobs.contract_type),
                 ]
                   .filter(Boolean)
                   .join(' · ')}

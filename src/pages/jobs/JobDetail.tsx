@@ -38,6 +38,9 @@ import { useSavedJobs } from '@/hooks/useSavedJobs'
 import { storeReturnTo } from '@/lib/returnTo'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { RouteSkeleton } from '@/components/ui/Skeleton'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
+import { labelFrom } from '@/types/domain'
 import type {
   JobListing,
   EmployerVerification,
@@ -78,6 +81,7 @@ interface SimilarJob {
   region: string
   salary_min?: number
   salary_max?: number
+  pay_unit?: PayUnit
   matchScore?: number
 }
 
@@ -136,17 +140,9 @@ function computeTrustLevel(verifications: EmployerVerification[]): TrustLevel {
   return 'unverified'
 }
 
-// Both pin their locale, and formatDate its zone. This page is server-rendered, so an
-// unpinned format reads the ambient locale/zone and the server and the browser can disagree
-// — the figure and the date flicker on hydration.
-function formatSalary(min?: number, max?: number): string {
-  if (!min && !max) return 'Salary negotiable'
-  const fmt = (n: number) => `$${n.toLocaleString('en-NZ')}`
-  if (min && max) return `${fmt(min)} to ${fmt(max)} per year`
-  if (min) return `From ${fmt(min)} per year`
-  if (max) return `Up to ${fmt(max)} per year`
-  return 'Salary negotiable'
-}
+// formatDate pins its locale and zone (formatPay pins its locale). This page is
+// server-rendered, so an unpinned format reads the ambient locale/zone and the server and
+// the browser can disagree — the figure and the date flicker on hydration.
 
 function formatDate(dateStr?: string): string | null {
   if (!dateStr) return null
@@ -316,7 +312,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
       const { data: similarData } = await supabase
         .from('jobs')
         .select(
-          'id, title, salary_min, salary_max, employer_profiles:marketplace_employer_profiles(farm_name, region)',
+          'id, title, salary_min, salary_max, pay_unit, employer_profiles:marketplace_employer_profiles(farm_name, region)',
         )
         .eq('status', 'active')
         .eq('region', loadedJob.region ?? '')
@@ -333,6 +329,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           region: j.employer_profiles?.region ?? '',
           salary_min: j.salary_min,
           salary_max: j.salary_max,
+          pay_unit: j.pay_unit,
         })),
       )
 
@@ -599,11 +596,11 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 )}
                 <span className="flex items-center gap-1.5">
                   <DollarSign className="h-4 w-4 flex-shrink-0" />
-                  {formatSalary(job.salary_min, job.salary_max)}
+                  {(formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable')}
                 </span>
-                <span className="flex items-center gap-1.5 capitalize">
+                <span className="flex items-center gap-1.5">
                   <Briefcase className="h-4 w-4 flex-shrink-0" />
-                  {job.contract_type}
+                  {labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}
                 </span>
                 {job.start_date && (
                   <span className="flex items-center gap-1.5">
@@ -619,7 +616,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               stats={[
                 { label: 'Applications', value: applicationCount },
                 { label: 'Views', value: '-' },
-                { label: 'Salary', value: formatSalary(job.salary_min, job.salary_max) },
+                { label: 'Salary', value: (formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable') },
                 { label: 'Posted', value: formatDate(job.created_at) ?? '-' },
               ]}
             />
@@ -813,7 +810,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                     <span
                       className="text-sm font-bold text-text"
                     >
-                      {formatSalary(job.salary_min, job.salary_max)}
+                      {(formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable')}
                     </span>
                   </div>
                   {job.benefits && job.benefits.length > 0 && (
