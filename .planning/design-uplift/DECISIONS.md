@@ -129,7 +129,7 @@ Standing authorisation for Phases 2, 3 and 4, recorded before any Phase 2 work.
   job" the only action labels; "matched", never "sorted"; workers never see a numeric score;
   no history rewrites or destructive git; never commit `design-lab/`, `.variate/` or
   `public/fonts/satoshi/`; credentials stay the operator's.
-- **Tracker:** `.planning/design-uplift/waves/wave-N/` (`spec.md`, `issues/NN-slug.md`),
+- **Tracker:** `.planning/_archive/2026-12-13/design-uplift/waves/wave-N/` (`spec.md`, `issues/NN-slug.md`),
   recorded in `docs/agents/issue-tracker.md`. No CONTEXT.md or separate ADRs: this file is
   the decision log.
 - **Skill overrides:** `/implement`'s per-ticket commit is overridden (tickets stage and
