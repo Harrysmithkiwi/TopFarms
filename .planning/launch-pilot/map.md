@@ -107,6 +107,12 @@ the Q29 consent box had nothing to switch on.
 | Q51 | Weekly snapshot | On request: Harry says "snapshot", Claude runs five read-only queries and adds five lines to NOW.md |
 | Q52 | Follow-up | One follow-up after 5 working days, one line, then never again. Email and Facebook DM alike |
 
+**Architecture review, same day (Harry agreed all six):** A1 build one pay formatter inside L-09 ·
+A2 the fee parity test checks results, the Pricing page reads the constants, Terms stays hand-written ·
+A3 alert consent and unsubscribe live in `_shared` · A4 band thresholds only in L-10's SQL · A5 L-15
+extends `lead_suppression` · A6 nothing else before the pilot. Report: `architecture-review-20261213-1104.html`
+(temp file, not in the repo).
+
 ## Roadmap
 
 Five weeks, from 15 December 2026 to tranche 1 on 19 January 2027. Each ticket names what proves it
@@ -153,13 +159,13 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 | Ticket | Done when |
 |---|---|
 | **L-12 · Revoke `compute_match_score`** (Q16) | `has_function_privilege('authenticated', …)` is false. No client code calls it directly (grep 2026-12-13), and every RPC that wraps it is `SECURITY DEFINER` (checked in `pg_proc`). Seeker and employer pages still render a band |
-| **L-10 · Match band computed on the server** (Q14) | The seeker's payload has a band word and no numeric score (checked in the network tab); `MatchBand` reads the word |
+| **L-10 · Match band computed on the server** (Q14, A4) | The seeker's payload has a band word and no numeric score (checked in the network tab). The 80/60 thresholds live only in that SQL function; `MatchBand` and `MatchCircle` render the word they're given, and L-24 reuses it |
 | **L-11 · Atomic skills save** (Q15) | One RPC in one transaction; a test that fails halfway leaves the old skills intact |
 | **L-14 · `ref` stored on signup** (Q25, Q50) | `/signup?role=seeker&ref=fb` writes `fb`; `?ref=junk` writes `other`; no ref writes NULL |
-| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45) | Jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 guard is in if Harry rules for it |
-| **L-15 · STOP and the do-not-contact list** (Q36, Q39, Q40, Q46) | Admin "Remove lead (STOP)" deletes the row and stores only a hash; the Facebook import and lead harvest both skip a hashed address (a test proves each) |
+| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45, A1, A2) | First, one `formatPay(min, max, unit, style)` module replaces the 8 local salary formatters (they disagree today: "pa", "/yr", "per year", none). `tests/pricing-parity.test.ts` is rewritten to compare results over a table of inputs (hourly, title bumps), not source text. Pricing reads the bands from the constants; Terms stays hand-written. Then: jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 guard is in if Harry rules for it |
+| **L-15 · STOP and the do-not-contact list** (Q36, Q39, Q40, Q46, A5) | Smaller than first planned: `lead_suppression` (migration 087) and the single `_lead_intake()` path already exist. L-15 adds a hashed email / Facebook profile URL as an extra key (today's keys are employer name+type and a fingerprint of the post text, so a seeker who posts again slips through), plus the admin "Remove lead (STOP)" button that deletes the row and stores only the hash; the Facebook import and lead harvest both skip a hashed address (a test proves each) |
 | **L-13 · Job-alert consent** (Q29, Q47) | An unticked box at seeker signup and in settings, stored on the profile; existing seekers are false |
-| **L-24 · Seeker job-alert email** (Q48), *critical path* | A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Q55 decides whether a seeker who signs up after a job went live also gets told |
+| **L-24 · Seeker job-alert email** (Q48, A3), *critical path* | Consent, the signed unsubscribe and the send-once guard are one module in `supabase/functions/_shared`, so later seeker emails reuse them. A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Q55 decides whether a seeker who signs up after a job went live also gets told |
 
 ### Week 3 · 5–9 Jan · Prove the whole loop on prod
 
@@ -220,3 +226,4 @@ signup, which is a second email to build on the critical path.
 - Live chat (Q35).
 - A separate `part_time` contract value and seeker hourly minimums (Q38, Q45: revisit if relief workers are a large share).
 - Automatic STOP parsing of inbound mail (Q39).
+- From the 2026-12-13 architecture review (A6), until after the pilot: moving `send-followup-emails` and `send-document-status-email` onto `sendOnceEmail`; the Deno region list in `_shared/leadGeo.ts`; the scattered sector and farm-type lists; the earlier repo-architecture audit's phases 2 and 3.
