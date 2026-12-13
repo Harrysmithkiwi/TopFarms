@@ -1,5 +1,5 @@
 ---
-status: ready-for-agent
+status: ready-for-human
 owner: 'C, schema'
 needed_by: 'Wed 30 Dec'
 blocked_by: []
@@ -13,3 +13,5 @@ Q36, Q39, Q40, Q46, Q57, A5. Extends `lead_suppression` (087) and `_lead_intake(
 Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
+
+- 2026-12-13: Built on `feat/l15-stop-do-not-contact` (75c2fc9); five gates pass; not pushed, migration not applied. 114. admin_lead_stop RPC; keys hashed; 31 local PG17 assertions pass. A STOP on a shared recruiter email removes every lead on that address. Waiting on Harry's go to push, apply the migration and merge.

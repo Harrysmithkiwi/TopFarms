@@ -1,5 +1,5 @@
 ---
-status: ready-for-agent
+status: ready-for-human
 owner: 'C, schema + function'
 needed_by: 'Wed 6 Jan'
 blocked_by: [09, 10]
@@ -13,3 +13,5 @@ Q48, Q55 (late signups are not told), A3. `sendOnceEmail` exists at `_shared/not
 Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
+
+- 2026-12-13: Built on `feat/l24-seeker-job-alert (on L-10 + L-13)` (ee31a4d); five gates pass; not pushed, migration not applied. 116. Needs secret ALERT_UNSUBSCRIBE_SECRET. Rollout order: secret → 109, 111, 116 → deploy → publish a job. Only first activation alerts; failed sends not retried. Waiting on Harry's go to push, apply the migration and merge.

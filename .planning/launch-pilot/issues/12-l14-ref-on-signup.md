@@ -1,5 +1,5 @@
 ---
-status: ready-for-agent
+status: ready-for-human
 owner: 'C, schema'
 needed_by: 'Wed 30 Dec'
 blocked_by: []
@@ -13,3 +13,5 @@ Q56: one param, two readings. `SignUp.tsx:72-77` reads `ref` as a lead id today.
 Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
+
+- 2026-12-13: Built on `feat/l14-ref-on-signup` (167015f); five gates pass; not pushed, migration not applied. 113. Channel on user_roles.signup_channel via handle_new_user. Gap: Google sign-up drops ref (likely lead ref too) — needs a ruling. Waiting on Harry's go to push, apply the migration and merge.
