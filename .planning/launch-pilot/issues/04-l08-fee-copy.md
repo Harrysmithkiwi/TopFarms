@@ -1,5 +1,5 @@
 ---
-status: ready-for-agent
+status: ready-for-human
 owner: 'C drafts, O approves'
 needed_by: 'Fri 18 Dec'
 blocked_by: []
@@ -13,3 +13,5 @@ The manager rule is wrong in `Pricing.tsx:55`, `Step6Pricing.tsx:23`, `Terms.tsx
 Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
+
+- 2026-12-13: Built on `fix/l08-fee-copy` (8ece29d): Pricing, Step 6 and Terms now say the title bump; tests updated; tsc, lint, design-gate and the 3 touched test files pass. Waiting on Harry to approve the wording.
