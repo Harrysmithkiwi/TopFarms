@@ -18,8 +18,11 @@ the pilot is running. Measuring it is the pilot itself, not this map.
 - **Where it sits.** `.planning/NOW.md` is the cross-stream index. `.planning/cold-start-campaign/map.md`
   still owns T-08 (the opt-out doc fix) and its fog; its decided tickets now point
   here. `.planning/PRE-LAUNCH-CHECKLIST.md` owns the readiness score; this map never states one.
-- **Tickets live inline** until one is picked up, then get `issues/NN-<slug>.md`, the same
-  convention as the cold-start map. Each names the command or evidence that proves it done.
+- **Tickets are files** (since 2026-12-13): every open item is `issues/NN-<slug>.md`, numbered
+  01–31 in critical-path order, with `status`, `owner`, `needed_by`, `blocked_by` and `done_when`
+  in the frontmatter (`docs/agents/issue-tracker.md` conventions). The roadmap tables below are
+  the plan; the files are the live state. **Frontier:** `ready-for-agent` tickets whose
+  `blocked_by` are all `done`: `grep -l "status: ready-for-agent" issues/[0-9]*.md`.
 - **Tags:** **[O]** only Harry · **[C]** Claude can do it · **[M]** needs real users.
 - **Standing rules:** CLAUDE.md applies. Schema, RLS, prod data, push and deploy still need Harry
   in chat. Frontend work goes through `impeccable`. Questions to Harry in prose.
@@ -42,6 +45,9 @@ the pilot is running. Measuring it is the pilot itself, not this map.
 - [G-2 · Follow-up grilling](#g-2--follow-up-grilling-closed-2026-12-13): 16 more rulings, Q37–Q52.
   Fee wording follows the code, hourly pay and the $200 band, STOP and a do-not-contact list,
   and a new ticket: seeker job-alert emails (L-24).
+- [G-3 · Audit rulings](#g-3--audit-rulings-closed-2026-12-13): Q53–Q60. Hourly only on casual,
+  repo private after week 2, one `ref` param, STOP deletes and hashes. Vercel stays on Hobby.
+- [Audit 2026-12-13](issues/audit-2026-12-13.md): the verified list, now split into tickets 01–31.
 
 ## G-1 · Charting grilling (CLOSED 2026-12-12)
 
