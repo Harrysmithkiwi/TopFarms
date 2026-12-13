@@ -159,9 +159,13 @@ export async function sendOnceEmail(
       .insert({ kind, subject_id: subjectId, recipient, failed_at: new Date().toISOString(), error: DEFERRED_ERROR })
       .select('id')
       .maybeSingle()
-    if (recErr) console.error(`sendOnceEmail: could not record deferral of ${kind}/${subjectId}:`, recErr)
+    if (recErr || !rec) {
+      // No record means the sweep can never find it: that is a drop, not a deferral. Say so.
+      console.error(`sendOnceEmail: over budget AND could not record deferral of ${kind}/${subjectId} for ${recipient} — NOT sent, NOT queued:`, recErr)
+      return { ok: false, outcome: 'claim_error' }
+    }
     console.log(`sendOnceEmail: ${kind}/${subjectId} to ${recipient} deferred — daily budget reached`)
-    return { ok: false, outcome: 'deferred', id: rec?.id }
+    return { ok: false, outcome: 'deferred', id: rec.id }
   }
 
   // 1. Claim. `.maybeSingle()` rather than `.single()`: a conflict returns zero rows, which is

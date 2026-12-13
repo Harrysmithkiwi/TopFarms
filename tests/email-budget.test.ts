@@ -12,7 +12,7 @@ const SECRET = 'test-secret-not-real'
 type Row = Record<string, unknown>
 const key = (r: Row) => `${r.kind}|${r.subject_id}|${String(r.recipient).toLowerCase()}`
 
-function fakeClient(opts: { countError?: unknown; jobs?: Row[]; candidates?: Row[] } = {}) {
+function fakeClient(opts: { countError?: unknown; insertError?: unknown; jobs?: Row[]; candidates?: Row[] } = {}) {
   const rows: Row[] = []
   let n = 1
   const live = () => new Set(rows.filter((r) => !r.failed_at).map(key))
@@ -32,6 +32,7 @@ function fakeClient(opts: { countError?: unknown; jobs?: Row[]; candidates?: Row
           return {
             select: () => ({
               maybeSingle: async () => {
+                if (opts.insertError) return { data: null, error: opts.insertError }
                 if (!values.failed_at && live().has(key(values))) return { data: null, error: null }
                 const row = { id: `n${n++}`, failed_at: null, ...values }
                 rows.push(row)
@@ -134,6 +135,15 @@ describe('daily email budget', () => {
     const m = await load()
     const r = await m.sendOnceEmail(fakeClient({ countError: { message: 'boom' } }), alertArgs())
     expect(r.outcome).toBe('deferred')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('reports claim_error, not deferred, when the deferral cannot be recorded (that would be a silent drop)', async () => {
+    const m = await load()
+    const c = fakeClient({ insertError: { code: '42501' } })
+    c.seed('seeker_job_alert', m.EMAIL_BUDGET.perKind.seeker_job_alert)
+    const r = await m.sendOnceEmail(c, alertArgs())
+    expect(r.outcome).toBe('claim_error')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

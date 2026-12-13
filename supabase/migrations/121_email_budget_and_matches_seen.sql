@@ -5,8 +5,9 @@
 
 -- 1. When the seeker last looked at their matches. The dashboard reads it, shows matches on jobs
 --    posted since, then stamps it. NULL = never looked: every current match counts as new.
---    Not a scoring input: trigger_recompute_seeker_scores (115) returns early unless one of the
---    fifteen columns compute_match_score reads changed, so stamping this does not rescore.
+--    Not a scoring input: the live trigger_recompute_seeker_scores body (pg_proc, read 2026-12-14)
+--    returns early unless one of the fifteen columns compute_match_score reads changed, so
+--    stamping this does not rescore.
 ALTER TABLE public.seeker_profiles
   ADD COLUMN IF NOT EXISTS matches_seen_at timestamptz;
 
