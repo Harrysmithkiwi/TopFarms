@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MatchBreakdown } from '@/components/ui/MatchBreakdown'
-import type { MatchScore } from '@/types/domain'
+import type { MatchScore, SeekerMatch } from '@/types/domain'
 
 // v11-DIRECTIVE §1.4 — "Employers see numeric match scores… It never shows the
 // worker a score for themselves."
@@ -37,6 +37,27 @@ const SCORE: MatchScore = {
   },
 } as MatchScore
 
+// The worker's shape since L-10: what get_my_match_bands returns for the same pair. Words only,
+// so the worker view has no number to leak even by mistake.
+const MATCH: SeekerMatch = {
+  job_id: 'job-1',
+  band: 'strong',
+  dimensions: {
+    role: 'strong',
+    skills: 'strong',
+    location: 'strong',
+    contract: 'strong',
+    accommodation: 'strong',
+    experience: 'strong',
+    salary: 'strong',
+    timing: 'strong',
+    herd_size: 'partly',
+    shed_type: 'partly',
+  },
+  blockers: [],
+  has_explanation: true,
+}
+
 /** Every digit rendered as visible text, ignoring attributes and styles. */
 function visibleDigits(container: HTMLElement): string[] {
   return (container.textContent ?? '').match(/\d+/g) ?? []
@@ -44,7 +65,7 @@ function visibleDigits(container: HTMLElement): string[] {
 
 describe('MatchBreakdown — §1.4 worker/employer split', () => {
   it('shows a worker a WORD and not one digit', () => {
-    const { container } = render(<MatchBreakdown score={SCORE} audience="worker" />)
+    const { container } = render(<MatchBreakdown match={MATCH} audience="worker" />)
 
     // The band word, not the number behind it.
     expect(screen.getByText(/Strong match/i)).toBeInTheDocument()
@@ -57,8 +78,8 @@ describe('MatchBreakdown — §1.4 worker/employer split', () => {
   it('defaults to the worker treatment when audience is omitted', () => {
     // The safe default is load-bearing: a new call site that forgets to pass
     // audience must not leak the number. JobDetail relies on exactly this —
-    // it renders <MatchBreakdown score={matchScore} /> with no audience prop.
-    const { container } = render(<MatchBreakdown score={SCORE} />)
+    // it renders <MatchBreakdown match={matchScore} /> with no audience prop.
+    const { container } = render(<MatchBreakdown match={MATCH} />)
     expect(visibleDigits(container), 'omitted audience must not expose numerals').toEqual([])
   })
 
@@ -80,7 +101,10 @@ describe('MatchBreakdown — §1.4 worker/employer split', () => {
     // The ladder is positive-only by design (MatchBand): "Weak"/"Poor"
     // reintroduce the ranking sting §1.4 exists to remove.
     const { container } = render(
-      <MatchBreakdown score={{ ...SCORE, total_score: 12 } as MatchScore} audience="worker" />,
+      <MatchBreakdown
+        match={{ ...MATCH, band: 'possible', dimensions: { role: 'differs' } }}
+        audience="worker"
+      />,
     )
     expect(container.textContent).toMatch(/Possible match/i)
     expect(container.textContent).not.toMatch(/weak|poor|low match|bad/i)

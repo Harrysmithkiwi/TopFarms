@@ -114,7 +114,8 @@ export function meta({ data }: MetaArgs<typeof loader>): MetaDescriptor[] {
             '@type': 'QuantitativeValue',
             minValue: job.salary_min ?? undefined,
             maxValue: job.salary_max ?? undefined,
-            unitText: 'YEAR',
+            // schema.org unitText: an hourly 28 is $28 an hour, never $28 a year (L-09).
+            unitText: job.pay_unit === 'hour' ? 'HOUR' : 'YEAR',
           },
         }
       : undefined

@@ -4,7 +4,8 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Toggle } from '@/components/ui/Toggle'
 import { Button } from '@/components/ui/Button'
 import { SHED_TYPES, HERD_SIZE_BUCKETS } from '@/types/domain'
-import { NZ_REGIONS, roleLabel, ROLE_TYPES } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, ROLE_TYPES, CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay } from '@/lib/formatPay'
 import { SECTOR_OPTIONS, hasActiveFilters as hasFilters } from '@/lib/savedSearch'
 
 interface FilterSidebarProps {
@@ -44,19 +45,9 @@ const ACCOMMODATION_OPTIONS = [
   { value: 'family', label: 'Family-friendly' },
 ]
 
-const CONTRACT_TYPES = [
-  { value: 'permanent', label: 'Permanent' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'casual', label: 'Casual' },
-]
-
 const SALARY_MIN = 30000
 const SALARY_MAX = 120000
 const SALARY_STEP = 5000
-
-function formatSalaryLabel(value: number): string {
-  return `$${(value / 1000).toFixed(0)}k`
-}
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -227,7 +218,7 @@ export function FilterSidebar({
             <SectionHeader title="Contract type" />
           </summary>
           <div className="flex flex-col gap-2">
-            {CONTRACT_TYPES.map((type) => (
+            {CONTRACT_TYPE_PREFS.map((type) => (
               <Checkbox
                 key={type.value}
                 label={type.label}
@@ -243,12 +234,19 @@ export function FilterSidebar({
         {/* 6. Salary Range */}
         <details open className="border-border border-t py-4">
           <summary className="mb-3 flex cursor-pointer list-none items-center justify-between">
-            <SectionHeader title="Salary range" />
+            <SectionHeader title="Yearly salary" />
           </summary>
           <div className="px-1">
             <div className="font-body text-text-muted mb-3 text-label">
-              {formatSalaryLabel(currentSalaryMin)} – {formatSalaryLabel(currentSalaryMax)} /year
+              {formatPay(currentSalaryMin, currentSalaryMax)}
             </div>
+            {/* An hourly rate cannot be compared with a salary, so JobSearch drops hourly roles
+                while this filter is set. Say so rather than hide them quietly. */}
+            {(salaryMin || salaryMax) && (
+              <p className="font-body text-text-muted mb-3 text-label">
+                Hourly roles are hidden while this is set.
+              </p>
+            )}
             <Slider.Root
               className="relative flex h-5 w-full touch-none items-center select-none"
               min={SALARY_MIN}

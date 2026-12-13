@@ -23,9 +23,10 @@ import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Dialog'
 import { Pending } from '@/components/ui/Pending'
+import { BAND_RANK } from '@/components/ui/MatchBand'
 import type {
   JobListing,
-  MatchScore,
+  SeekerMatch,
   EmployerVerification,
   TrustLevel,
   ApplicationStatus,
@@ -35,12 +36,6 @@ import type {
 
 type JobWithEmployer = JobListing & {
   employer_profiles: { farm_name: string; region: string; id: string }
-}
-
-type BatchScoreRow = {
-  job_id: string
-  total_score: number
-  breakdown: MatchScore['breakdown']
 }
 
 type EmployerVerificationMap = {
@@ -119,7 +114,7 @@ export function JobSearch() {
   const { session, role, loading: authLoading } = useAuth()
 
   const [jobs, setJobs] = useState<JobWithEmployer[]>([])
-  const [scores, setScores] = useState<Map<string, MatchScore>>(new Map())
+  const [scores, setScores] = useState<Map<string, SeekerMatch>>(new Map())
   const [employerVerifications, setEmployerVerifications] = useState<
     Map<string, EmployerVerificationMap>
   >(new Map())
@@ -340,6 +335,11 @@ export function JobSearch() {
           query = query.lte('salary_min', Number(salaryMax))
         }
 
+        // The slider is a yearly salary (L-09). An hourly 28 would pass `lte salary_min` for
+        // every max, so hourly roles leave the results while either bound is set; the sidebar
+        // says so.
+        if (salaryMin || salaryMax) query = query.eq('pay_unit', 'year')
+
         const herdSizes = searchParams.getAll('herd_size')
         if (herdSizes.length > 0) {
           // Audit F-18. This used to build strings like
@@ -418,8 +418,12 @@ export function JobSearch() {
 
         // Sort handling
         const sortParam = searchParams.get('sort') ?? 'match'
+        // Salaries first, then hourly rates: 'year' sorts after 'hour', so descending puts
+        // yearly figures on top and an hourly 32 never outranks a $32,000 salary.
         if (sortParam === 'salary_desc')
-          query = query.order('salary_max', { ascending: false, nullsFirst: false })
+          query = query
+            .order('pay_unit', { ascending: false })
+            .order('salary_max', { ascending: false, nullsFirst: false })
         else if (sortParam === 'location_nearest')
           query = query.order('region', { ascending: true })
         else if (sortParam === 'recent') query = query.order('created_at', { ascending: false })
@@ -448,30 +452,34 @@ export function JobSearch() {
 
           if (profileData?.id) {
             const newJobIds = fetchedJobs.map((j) => j.id)
-            const { data: scoreData } = await supabase
-              .from('match_scores')
-              .select('job_id, total_score, breakdown')
-              .eq('seeker_id', profileData.id)
-              .in('job_id', newJobIds)
+            // Words only (L-10): get_my_match_bands never puts the number on the wire. It
+            // returns rows best first, so a row's position is the order within a band.
+            const { data: scoreData } = await supabase.rpc('get_my_match_bands', {
+              p_job_ids: newJobIds,
+            })
+            const rows = (scoreData ?? []) as SeekerMatch[]
 
             const newScores = new Map(scores)
-            ;(scoreData as BatchScoreRow[] | null)?.forEach((row) => {
-              newScores.set(row.job_id, {
-                total_score: row.total_score,
-                breakdown: row.breakdown,
-              })
+            const serverOrder = new Map<string, number>()
+            rows.forEach((row, i) => {
+              newScores.set(row.job_id, row)
+              serverOrder.set(row.job_id, i)
             })
             setScores(newScores)
 
-            // Sort with match scores: best first, then by recency.
-            // This tie-break IS where freshness belongs, and it is why migration
+            // Sort by band, then the server's order within the band, then by recency.
+            // The recency tie-break IS where freshness belongs, and it is why migration
             // 072 could delete the 1.1x recency multiplier from the score
             // outright rather than replace it: freshness was already counted
             // here, so the multiplier was double-counting it into the fit number.
+            const UNSCORED = Number.MAX_SAFE_INTEGER
             fetchedJobs.sort((a, b) => {
-              const scoreA = newScores.get(a.id)?.total_score ?? -1
-              const scoreB = newScores.get(b.id)?.total_score ?? -1
-              if (scoreB !== scoreA) return scoreB - scoreA
+              const bandA = serverOrder.has(a.id) ? BAND_RANK[newScores.get(a.id)!.band] : UNSCORED
+              const bandB = serverOrder.has(b.id) ? BAND_RANK[newScores.get(b.id)!.band] : UNSCORED
+              if (bandA !== bandB) return bandA - bandB
+              const posA = serverOrder.get(a.id) ?? UNSCORED
+              const posB = serverOrder.get(b.id) ?? UNSCORED
+              if (posA !== posB) return posA - posB
               return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
             })
           }
@@ -745,7 +753,7 @@ interface ResultsAreaProps {
   /** The query's exact count across every page. `jobs` is only the current page. */
   totalCount: number
   jobs: JobWithEmployer[]
-  scores: Map<string, MatchScore>
+  scores: Map<string, SeekerMatch>
   employerVerifications: Map<string, EmployerVerificationMap>
   appliedStatuses: Map<string, ApplicationStatus>
   loading: boolean
@@ -934,7 +942,7 @@ function ResultsArea({
               <SearchJobCard
                 key={job.id}
                 job={job}
-                matchScore={scores.get(job.id) ?? null}
+                match={scores.get(job.id) ?? null}
                 verifications={empData?.verifications ?? []}
                 trustLevel={empData?.trustLevel ?? 'unverified'}
                 isExpanded={expandedId === job.id}

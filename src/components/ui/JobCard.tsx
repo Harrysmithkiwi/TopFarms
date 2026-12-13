@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { labelFrom, type JobListing, type JobStatus } from '@/types/domain'
 import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay } from '@/lib/formatPay'
 
 interface JobCardProps {
   job: JobListing
@@ -31,15 +32,6 @@ const STATUS_CONFIG: Record<JobStatus, { label: string; bgClass: string; textCla
   archived: { label: 'Archived', bgClass: 'bg-surface-2', textClass: 'text-text-subtle' },
 }
 
-function formatSalary(min?: number, max?: number): string | null {
-  if (!min && !max) return null
-  const fmt = (n: number) => `$${n.toLocaleString()}`
-  if (min && max) return `${fmt(min)} – ${fmt(max)} pa`
-  if (min) return `From ${fmt(min)} pa`
-  if (max) return `Up to ${fmt(max)} pa`
-  return null
-}
-
 function getDaysRemaining(expiresAt?: string): number | null {
   if (!expiresAt) return null
   const diffMs = new Date(expiresAt).getTime() - Date.now()
@@ -62,7 +54,7 @@ export function JobCard({
   className,
 }: JobCardProps) {
   const statusCfg = STATUS_CONFIG[job.status]
-  const salary = formatSalary(job.salary_min, job.salary_max)
+  const salary = formatPay(job.salary_min, job.salary_max, job.pay_unit)
   const daysLeft = getDaysRemaining(job.expires_at)
 
   const canPause = job.status === 'active'

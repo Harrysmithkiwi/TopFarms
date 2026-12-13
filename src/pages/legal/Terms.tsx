@@ -70,7 +70,8 @@ export function Terms() {
           pricing page
         </a>
         : $200 + GST for roles under $55,000, $400 + GST for $55,000 to $80,000, and $800 + GST for
-        $80,000 and above and for manager roles. All fees are in NZD and exclude GST, which is added
+        $80,000 and above. A role whose title includes manager, head, senior or supervisor moves up
+        one band. All fees are in NZD and exclude GST, which is added
         to the invoice. The employer accepts the fee when they shortlist a candidate, which is when
         the candidate's contact details and CV are released. The fee is invoiced when the employer
         confirms the hire and is payable within 14 days. Invoices are issued and paid through

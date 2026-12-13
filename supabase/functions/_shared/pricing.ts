@@ -34,13 +34,16 @@ export const TIER_PRICES: Record<number, number> = {
  * Same algorithm as src/types/domain.ts calculatePlacementFee.
  * Salary-primary: <$55k entry · $55k–80k experienced · $80k+ senior.
  * Title keywords bump UP only, never down.
+ * Hourly pay starts at entry whatever the figure (Q44): an hourly 28 is not a $28 salary,
+ * and hourly pay is only allowed on casual jobs (jobs_pay_unit_casual_only, migration 115).
  */
 export function calculatePlacementFee(
   salaryMin: number | null,
   salaryMax: number | null,
   jobTitle: string,
+  payUnit: 'year' | 'hour',
 ): { tier: PlacementFeeTier; amount: number } {
-  const avgSalary = ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
+  const avgSalary = payUnit === 'hour' ? 0 : ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
   let tier: PlacementFeeTier =
     avgSalary >= 80000 ? 'senior' : avgSalary >= 55000 ? 'experienced' : 'entry'
 
@@ -64,14 +67,19 @@ export async function derivePlacementFeeFromJob(
 ): Promise<{ tier: PlacementFeeTier; amount: number; jobTitle: string }> {
   const { data, error } = await admin
     .from('jobs')
-    .select('id, title, salary_min, salary_max')
+    .select('id, title, salary_min, salary_max, pay_unit')
     .eq('id', jobId)
     .maybeSingle()
   if (error || !data) {
     console.error('pricing: jobs lookup failed', { jobId, error })
     throw new Error('Job not found for fee derivation')
   }
-  const { tier, amount } = calculatePlacementFee(data.salary_min, data.salary_max, data.title)
+  const { tier, amount } = calculatePlacementFee(
+    data.salary_min,
+    data.salary_max,
+    data.title,
+    data.pay_unit,
+  )
   return { tier, amount, jobTitle: data.title }
 }
 

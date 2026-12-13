@@ -1,4 +1,5 @@
 import { NZ_REGIONS } from '@/lib/constants'
+import type { PayUnit } from '@/lib/formatPay'
 
 export type UserRole = 'employer' | 'seeker' | 'admin'
 
@@ -47,6 +48,8 @@ export interface JobListing {
   listing_tier: ListingTier
   salary_min?: number
   salary_max?: number
+  /** `hour` only on casual jobs (DB CHECK, migration 115, Q53). */
+  pay_unit?: PayUnit
   contract_type: ContractType
   start_date?: string
   accommodation?: Record<string, unknown>
@@ -183,6 +186,12 @@ export interface SeekerProfileData {
   housing_sub_options?: string[]
   preferred_regions?: string[]
   notice_period_text?: string
+  /**
+   * L-13: opted in to job-alert emails. NOT NULL DEFAULT false in the database (migration
+   * 111), so an existing seeker reads false. Read it with `=== true`: a row loaded before the
+   * column existed has no field at all, and that must never read as consent.
+   */
+  job_alert_consent?: boolean
   // Phase 11 — document upload
   /** @deprecated Replaced by `seeker_documents` table (migration 019, Phase 14 BFIX-03).
    *  New uploads write to `seeker_documents` only; this column is preserved for
@@ -503,11 +512,33 @@ export interface MatchBreakdown {
   }
 }
 
+/** Employer-side row. A seeker never receives this shape: see SeekerMatch. */
 export interface MatchScore {
   total_score: number
   breakdown: MatchBreakdown
   explanation?: string | null
   algorithm_version?: number
+}
+
+/** Worker band, computed by `public.match_band` (migration 109). The 80/60 cut-offs live only there. */
+export type MatchBandWord = 'strong' | 'good' | 'possible'
+/** Per-dimension word. `null` means the row predates scoring v3 and the dimension was not counted. */
+export type DimensionWord = 'strong' | 'partly' | 'differs'
+export type DimensionKey = Exclude<keyof MatchBreakdown, 'gates' | '_meta'>
+export type GateKey = keyof NonNullable<MatchBreakdown['gates']>
+
+/**
+ * A seeker's own match, as `get_my_match_bands` returns it (L-10, migration 109). Words only:
+ * v11-DIRECTIVE §1.4, a worker never receives a score for themselves.
+ */
+export interface SeekerMatch {
+  job_id: string
+  band: MatchBandWord
+  dimensions: Partial<Record<DimensionKey, DimensionWord | null>>
+  /** Gates that fired, e.g. ['visa']. */
+  blockers: GateKey[]
+  /** Whether the AI explanation exists yet. The text itself is employer-only. */
+  has_explanation: boolean
 }
 
 // Application record type
@@ -586,6 +617,7 @@ export interface SeekerContact {
  * Calculate placement fee tier from job salary range + title keywords.
  * Salary-based primary: <$55k = entry ($200), $55k-$80k = experienced ($400), $80k+ = senior ($800).
  * Title keywords ('manager', 'head', 'senior', 'supervisor') bump UP but never down.
+ * Hourly pay starts at entry ($200) whatever the figure (Q44); the title bump still applies.
  *
  * DISPLAY ONLY (Phase 2 Task 2.1). The server derives the enforceable fee in
  * supabase/functions/_shared/pricing.ts from the job row; values posted from the
@@ -596,8 +628,9 @@ export function calculatePlacementFee(
   salaryMin: number | null,
   salaryMax: number | null,
   jobTitle: string,
+  payUnit: PayUnit,
 ): { tier: PlacementFeeTier; amount: number; displayAmount: string } {
-  const avgSalary = ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
+  const avgSalary = payUnit === 'hour' ? 0 : ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
   let tier: PlacementFeeTier =
     avgSalary >= 80000 ? 'senior' : avgSalary >= 55000 ? 'experienced' : 'entry'
 

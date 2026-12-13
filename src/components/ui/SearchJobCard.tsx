@@ -6,18 +6,21 @@ import { Tag } from '@/components/ui/Tag'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
 import type {
   JobListing,
-  MatchScore,
+  SeekerMatch,
   EmployerVerification,
   TrustLevel,
   ApplicationStatus,
 } from '@/types/domain'
-import { APPLICATION_STATUS_LABELS, COMPLETED_STATUSES } from '@/types/domain'
+import { APPLICATION_STATUS_LABELS, COMPLETED_STATUSES, labelFrom } from '@/types/domain'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay } from '@/lib/formatPay'
 
 interface SearchJobCardProps {
   job: JobListing & {
     employer_profiles: { farm_name: string; region: string; id: string }
   }
-  matchScore?: MatchScore | null
+  /** The seeker's own match, words only (L-10). */
+  match?: SeekerMatch | null
   verifications?: EmployerVerification[]
   trustLevel?: TrustLevel
   // Phase 9 accordion props:
@@ -30,21 +33,6 @@ interface SearchJobCardProps {
   onSaveToggle?: () => void
 }
 
-function formatSalaryRange(min?: number, max?: number): string | null {
-  if (!min && !max) return null
-  const fmt = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(0)}k` : `$${n.toLocaleString()}`)
-  if (min && max) return `${fmt(min)} – ${fmt(max)} /yr`
-  if (min) return `From ${fmt(min)} /yr`
-  if (max) return `Up to ${fmt(max)} /yr`
-  return null
-}
-
-const CONTRACT_LABELS: Record<string, string> = {
-  permanent: 'Permanent',
-  contract: 'Contract',
-  casual: 'Casual',
-}
-
 const SHED_TYPE_LABELS: Record<string, string> = {
   rotary: 'Rotary',
   herringbone: 'Herringbone',
@@ -53,7 +41,7 @@ const SHED_TYPE_LABELS: Record<string, string> = {
 
 export function SearchJobCard({
   job,
-  matchScore,
+  match,
   verifications = [],
   trustLevel = 'unverified',
   isExpanded = false,
@@ -71,7 +59,7 @@ export function SearchJobCard({
       : isTerminalApplication
         ? `Applied · ${APPLICATION_STATUS_LABELS[appliedStatus]}`
         : 'Applied'
-  const salary = formatSalaryRange(job.salary_min, job.salary_max)
+  const salary = formatPay(job.salary_min, job.salary_max, job.pay_unit)
   const shedTypes: string[] = Array.isArray((job as unknown as Record<string, unknown>).shed_type)
     ? ((job as unknown as Record<string, unknown>).shed_type as string[])
     : []
@@ -151,7 +139,7 @@ export function SearchJobCard({
 
               {/* Contract type */}
               {job.contract_type && (
-                <Tag variant="grey">{CONTRACT_LABELS[job.contract_type] ?? job.contract_type}</Tag>
+                <Tag variant="grey">{labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}</Tag>
               )}
 
               {/* Shed types */}
@@ -196,8 +184,8 @@ export function SearchJobCard({
 
             {/* Match band: a word, sized by its text (final audit F-08). No placeholder when
                 there is no score yet: an empty slot says nothing wrong. */}
-            {matchScore != null && (
-              <MatchBand score={matchScore.total_score} className="whitespace-nowrap" />
+            {match != null && (
+              <MatchBand band={match.band} className="whitespace-nowrap" />
             )}
           </div>
         </div>
@@ -211,8 +199,7 @@ export function SearchJobCard({
         <div>
           <ExpandableCardTabs
             job={job}
-            matchBreakdown={matchScore?.breakdown ?? null}
-            totalScore={matchScore?.total_score ?? null}
+            match={match ?? null}
             isLoggedIn={isLoggedIn}
             appliedStatus={appliedStatus}
             onApply={onApply ?? (async () => {})}

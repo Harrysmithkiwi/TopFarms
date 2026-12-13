@@ -17,7 +17,7 @@ import type {
   Application,
   ApplicationEvent,
   ApplicationStatus,
-  MatchScore,
+  SeekerMatch,
   JobListing,
 } from '@/types/domain'
 import { ACTIVE_STATUSES, COMPLETED_STATUSES } from '@/types/domain'
@@ -69,7 +69,7 @@ export function MyApplications() {
   const { toggleSave } = useSavedJobs(session?.user?.id ?? null)
 
   const [applications, setApplications] = useState<ApplicationWithJob[]>([])
-  const [scoreMap, setScoreMap] = useState<Map<string, MatchScore>>(new Map())
+  const [scoreMap, setScoreMap] = useState<Map<string, SeekerMatch>>(new Map())
   const [loading, setLoading] = useState(true)
   // Phase 5.6 — failed is not empty.
   const [loadError, setLoadError] = useState(false)
@@ -147,25 +147,13 @@ export function MyApplications() {
         }
       }
 
-      // Fetch batch match scores for all unique job IDs
+      // The seeker's own matches for these jobs, as words (L-10: no number on the wire).
       if (apps.length > 0) {
         const jobIds = [...new Set(apps.map((a) => a.job_id))]
-        const { data: scores } = await supabase
-          .from('match_scores')
-          .select('job_id, total_score, breakdown')
-          .eq('seeker_id', profileId)
-          .in('job_id', jobIds)
+        const { data: scores } = await supabase.rpc('get_my_match_bands', { p_job_ids: jobIds })
 
         if (scores && Array.isArray(scores)) {
-          const map = new Map<string, MatchScore>()
-          for (const row of scores as {
-            job_id: string
-            total_score: number
-            breakdown: MatchScore['breakdown']
-          }[]) {
-            map.set(row.job_id, { total_score: row.total_score, breakdown: row.breakdown })
-          }
-          setScoreMap(map)
+          setScoreMap(new Map((scores as SeekerMatch[]).map((row) => [row.job_id, row])))
         }
       }
 
@@ -412,7 +400,7 @@ export function MyApplications() {
                 <ApplicationCard
                   key={app.id}
                   application={app}
-                  matchScore={scoreMap.get(app.job_id) ?? null}
+                  match={scoreMap.get(app.job_id) ?? null}
                   events={eventsMap.get(app.id)}
                   onWithdraw={handleWithdraw}
                   onAcceptInterview={handleAcceptInterview}
