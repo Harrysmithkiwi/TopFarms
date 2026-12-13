@@ -141,13 +141,13 @@ real alert) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips p
 
 | Ticket | Who | Done when |
 |---|---|---|
-| **L-01 · P5 design rulings into canon** | C | PR #97 merged. *2026-12-13: open, checks green* |
+| **L-01 · P5 design rulings into canon** — **done, PR #97 merged 2026-12-13** | C | PR #97 merged |
 | **L-02 · NOW.md and BEFORE-FIRST-PUSH** | C | **Done 2026-12-12** |
-| **L-25 · Type sizes to canon** (Q41) | C | DESIGN.md says 16/14; `--text-label` is 14px; design-gate, `tests/canonical-tokens.test.ts` and vitest pass; screenshots at 390 and 1440 show no wrapped labels |
-| **L-20 · Move `design-lab/`** (Q42) | C | The folder is at `~/dev/topfarms-design-lab/`, and `git status` no longer lists it |
+| **L-25 · Type sizes to canon** (Q41) — **done 2026-12-13, PR #99** | C | DESIGN.md says 16/14; `--text-label` is 14px; design-gate, `tests/canonical-tokens.test.ts` and vitest pass; screenshots at 390 and 1440 show no wrapped labels |
+| **L-20 · Move `design-lab/`** (Q42) — **done 2026-12-13** | C | The folder is at `~/dev/topfarms-design-lab/`, and `git status` no longer lists it |
 | **L-08 · Fee and guarantee copy** (Q37, Q44, Q49) | C, then Harry approves | Pricing, onboarding Step 6 and the FAQ say: the bands, "manager, head, senior and supervisor roles move up one band", "hourly roles are $200", "Casual and relief: no guarantee". The craft ratchet rule 4 (GST) passes |
 | **L-19 · Legal drafts** (Q29, Q33, Q35, Q36, Q37) | C drafts | Terms and Privacy carry the fee wording, alert consent, retention wording and the support line. Harry's read-through is in week 4 |
-| **L-17 · Replace the seeker test account** (moved up from week 3) | C with O | A real seeker account with a seeker profile in the CI secrets; the old employer-shaped one deleted; local and CI run the same suite. It comes first because every seeker-side proof in week 2 passes without testing anything if the seeker account is an employer |
+| **L-17 · Replace the seeker test account** (moved up from week 3). *2026-12-13: the fault is in CI, not local. The local account is a real seeker with a profile; the CI secrets point at a seeker-role account with no profile. Remaining: Harry copies the local values into the two GitHub secrets, then Claude deletes the old account* | C with O | A real seeker account with a seeker profile in the CI secrets; the old employer-shaped one deleted; local and CI run the same suite. It comes first because every seeker-side proof in week 2 passes without testing anything if the seeker account is an employer |
 | **L-16 · Repo private** (after Q54) | O, then C | GitHub shows Private. `gh api repos/Harrysmithkiwi/TopFarms/branches/main/protection` still returns the `quality` and `e2e` checks. Claude watches Actions minutes for a week |
 | **L-18 · Leaked-password check** | O | Supabase Auth shows it on |
 
