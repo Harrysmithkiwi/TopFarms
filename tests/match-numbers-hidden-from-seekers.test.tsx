@@ -7,33 +7,34 @@
  * sibling render of the same payload on the seeker's job-search card, and it
  * had no gate: the "My Match" tab printed raw per-dimension points.
  *
- * The fixture is a real scoring-v3 breakdown (migration 093), `gates` and
- * `_meta` included, because that is what JobSearch hands the component.
+ * L-10: the card now takes a `SeekerMatch` (get_my_match_bands): words only, and it has no
+ * employer variant, so there is no number in its props to print.
  */
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
-import type { JobListing, MatchScore } from '@/types/domain'
+import type { JobListing, SeekerMatch } from '@/types/domain'
 
-// Key order is the one PostgREST actually returns. `breakdown` is jsonb
-// (001_initial_schema.sql:179), and jsonb stores keys shortest-first then
-// bytewise, so `_meta` and `gates` arrive third and second — not last, as a
-// hand-written fixture would put them. The component sorts the raw entries,
-// and `b - a` on an object is NaN, which SortCompare reads as "equal".
-const BREAKDOWN: MatchScore['breakdown'] = {
-  role: 18,
-  _meta: { raw_total: 93, applicable_max: 100, gate_multiplier: 1 },
-  gates: { visa: false, terms: false, accommodation: false, sector: false },
-  salary: 8,
-  skills: 12,
-  timing: 6,
-  contract: 12,
-  location: 15,
-  herd_size: 2,
-  shed_type: 2,
-  experience: 10,
-  accommodation: 8,
+// Key order as jsonb returns it (shortest first), with a pre-v3 null, as get_my_match_bands
+// emits it.
+const MATCH: SeekerMatch = {
+  job_id: 'job-1',
+  band: 'strong',
+  dimensions: {
+    role: 'strong',
+    salary: 'strong',
+    skills: 'partly',
+    timing: 'strong',
+    contract: 'strong',
+    location: 'strong',
+    herd_size: null,
+    shed_type: 'partly',
+    experience: 'strong',
+    accommodation: 'partly',
+  },
+  blockers: [],
+  has_explanation: false,
 }
 
 const JOB = {
@@ -42,17 +43,15 @@ const JOB = {
   description_overview: 'A 600-cow rotary in the Waikato.',
 } as JobListing
 
-function renderTabs(audience?: 'worker' | 'employer') {
+function renderTabs() {
   return render(
     <MemoryRouter>
       <ExpandableCardTabs
         job={JOB}
-        matchBreakdown={BREAKDOWN}
-        totalScore={83}
+        match={MATCH}
         isLoggedIn
         appliedStatus={null}
         onApply={async () => {}}
-        audience={audience}
       />
     </MemoryRouter>,
   )
@@ -72,17 +71,11 @@ describe('ExpandableCardTabs — §1.4 worker/employer split', () => {
     expect(pointsPairs(container)).toEqual([])
   })
 
-  it('renders only real scored dimensions, never the gates or _meta objects', () => {
+  it('renders only real dimensions, never a null word or an object', () => {
     const { container } = renderTabs()
     fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
 
-    expect(container.textContent).not.toMatch(/gates|_meta|\[object Object\]|NaN/)
-  })
-
-  it('still shows points to an employer audience', () => {
-    const { container } = renderTabs('employer')
-    fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
-
-    expect(pointsPairs(container).length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/gates|_meta|\[object Object\]|NaN|null/)
+    expect(container.textContent).not.toMatch(/\d/)
   })
 })

@@ -47,7 +47,7 @@ describe('seeker nav active state (W4-shell-01, W4-saved-05)', () => {
   it('bottom-bar labels are at least 12px and the active one is bold', () => {
     at('/dashboard/seeker/applications', <MobileBottomNav />)
     const active = screen.getByRole('link', { name: 'Applications' })
-    expect(active.className).toContain('text-[12px]')
+    expect(active.className).toContain('text-xs')
     expect(active.className).toContain('font-bold')
     expect(active.className).not.toMatch(/text-micro|font-semibold/)
   })

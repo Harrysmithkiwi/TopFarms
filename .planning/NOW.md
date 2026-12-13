@@ -27,7 +27,7 @@ URLs, three new sectors, F-07, Day 7) are merged and deployed; CI green on `5fa5
 The whole app is on concept C (Satoshi, cream ground, straw seeker-side only, door radius): shared primitives, onboarding, seeker, employer, admin, email templates and a whole-app Phase 4 pass. One local commit per GOAL step (`a080537` → `0300c5e`); Wave 7 landed after Phase 4 because it waited on a question, and Phase 4 has a close-out commit. **Pushed 2026-12-12 as `9e74b8d`; Vercel production deploy succeeded and `/terms` reads 12 December 2026 live. Supabase Deploy redeployed every edge function on the same push, so the Wave 7 email templates are live.**
 
 - **`BEFORE-FIRST-PUSH.md` is closed** (2026-12-12): every item is done or moved to `.planning/launch-pilot/map.md`.
-- **Where each step stopped:** `.planning/design-uplift/waves/<step>/handoff.md`; the run log is `.planning/design-uplift/HANDOVER.md`; the retro is `waves/phase-4/retro.md`.
+- **Where each step stopped:** `.planning/_archive/2026-12-13/design-uplift/waves/<step>/handoff.md`; the run log is `.planning/_archive/2026-12-13/design-uplift/HANDOVER.md`; the retro is `waves/phase-4/retro.md`.
 - **Gates now at zero:** design-gate `--max 0`, display-face floor 0/0/0, `transition-all` 0, `font-semibold` 0, off-scale and bare radii 0.
 - **Harry's open decisions are all made** (DECISIONS § P5); the follow-on work is pilot-map tickets L-01 and L-08.
 

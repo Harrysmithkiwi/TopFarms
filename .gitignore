@@ -103,3 +103,14 @@ docs/_canonical/*.docx
 # Satoshi woff2, fetched at build time by scripts/fetch-fonts.mjs. The licence forbids
 # redistributing them from this public repo (DECISIONS D2a). Never commit.
 public/fonts/satoshi/
+
+# Untracked uplift screenshots (some show admin data); archived locally, never committed
+.planning/_archive/2026-12-13/design-uplift/audit/shots/wave-3/
+.planning/_archive/2026-12-13/design-uplift/audit/shots/wave-5/
+.planning/_archive/2026-12-13/design-uplift/audit/shots/wave-6/
+.planning/_archive/2026-12-13/design-uplift/shots/after/admin_*
+.planning/_archive/2026-12-13/design-uplift/shots/*/employer-dashboard_*
+.planning/_archive/2026-12-13/design-uplift/shots/*/admin_*
+docs/_superseded/2026-12-13/design-reference/machinas-design-engineering-workflow/*.jpg
+docs/_superseded/2026-12-13/design-reference/Landing pages /topfarms*.html
+docs/_superseded/2026-12-13/design-reference/Landing pages /TopFarms landing page concept .png

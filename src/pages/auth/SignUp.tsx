@@ -210,7 +210,7 @@ export function SignUp() {
             errorId={errors.role ? 'role-error' : undefined}
           />
           {errors.role && (
-            <p id="role-error" role="alert" className="text-danger-text-on-bg mt-1 text-[12px]">
+            <p id="role-error" role="alert" className="text-danger-text-on-bg mt-1 text-xs">
               {errors.role.message}
             </p>
           )}
@@ -284,7 +284,7 @@ export function SignUp() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className={cn('mt-1 min-h-4 text-[12px]', strength.textClass)}
+                  className={cn('mt-1 min-h-4 text-xs', strength.textClass)}
                 >
                   {strength.label}
                 </p>
@@ -327,7 +327,7 @@ export function SignUp() {
                 </span>
               </label>
               {errors.terms && (
-                <p id="terms-error" className="text-danger-text-on-bg mt-1 text-[12px]">
+                <p id="terms-error" className="text-danger-text-on-bg mt-1 text-xs">
                   {errors.terms.message}
                 </p>
               )}

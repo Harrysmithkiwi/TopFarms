@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 import { MatchCircle } from '@/components/ui/MatchCircle'
 import { MatchBand } from '@/components/ui/MatchBand'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import type { MatchScore } from '@/types/domain'
+import type { DimensionWord, MatchScore, SeekerMatch } from '@/types/domain'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -27,13 +27,19 @@ export const DIMENSIONS = [
 type DimensionKey = (typeof DIMENSIONS)[number]['key']
 
 /**
- * The worker's per-dimension word (§1.4: a word, never `n/max`). No negative rung, same reason
- * as MatchBand's ladder; a zero says what differs, it does not grade the person.
+ * The worker's per-dimension word (§1.4: a word, never `n/max`). The ladder itself (>= 70% of
+ * the weight is strong, above zero is partly, zero differs) runs in SQL (`get_my_match_bands`,
+ * migration 109, L-10); the worker's browser only ever receives the word. No negative rung,
+ * same reason as MatchBand's ladder; "differs" says what differs, it does not grade the person.
+ *
+ * The worker's bar fill comes from the word, in three steps, so the bar cannot carry back the
+ * number the word replaced.
  */
-// eslint-disable-next-line react-refresh/only-export-components -- deliberate: ExpandableCardTabs reads the same v3 table; one source beats a drifting copy, HMR full-reload is fine
-export function dimensionWord(points: number, max: number): string {
-  if (points / max >= 0.7) return 'Strong'
-  return points > 0 ? 'Partly' : 'Differs'
+// eslint-disable-next-line react-refresh/only-export-components -- deliberate: ExpandableCardTabs reads the same words; one source beats a drifting copy, HMR full-reload is fine
+export const DIMENSION_WORDS: Record<DimensionWord, { label: string; fill: number; rank: number }> = {
+  strong: { label: 'Strong', fill: 100, rank: 0 },
+  partly: { label: 'Partly', fill: 50, rank: 1 },
+  differs: { label: 'Differs', fill: 0, rank: 2 },
 }
 
 function getLowScoreContext(key: DimensionKey): string {
@@ -85,36 +91,41 @@ const GATE_LABELS: Record<'worker' | 'employer', Record<string, string>> = {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface MatchBreakdownProps {
-  score: MatchScore
-  className?: string
-  /**
-   * Who is reading this. v11-DIRECTIVE §1.4 permits the number for employers and
-   * forbids it for workers, so the same breakdown renders two ways.
-   *
-   * Defaults to 'worker' deliberately: a new call site that forgets to say gets
-   * the safe one. The number has to be asked for.
-   */
-  audience?: 'worker' | 'employer'
-}
+/**
+ * Who is reading this. v11-DIRECTIVE §1.4 permits the number for employers and forbids it for
+ * workers, so the same breakdown renders two ways, from two different shapes.
+ *
+ * The worker shape (`SeekerMatch`, from `get_my_match_bands`) holds no number at all (L-10), so
+ * the worker view cannot show one even by mistake. `audience` defaults to 'worker'; the number
+ * has to be asked for, and needs a `MatchScore` only an employer can read.
+ */
+type MatchBreakdownProps = { className?: string } & (
+  | { audience: 'employer'; score: MatchScore }
+  | { audience?: 'worker'; match: SeekerMatch }
+)
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function MatchBreakdown({ score, className, audience = 'worker' }: MatchBreakdownProps) {
-  const showNumbers = audience === 'employer'
-  const blockers = Object.entries(score.breakdown.gates ?? {})
-    .filter(([, blocked]) => blocked)
-    .map(([name]) => name)
+export function MatchBreakdown(props: MatchBreakdownProps) {
+  const { className } = props
+  const score = props.audience === 'employer' ? props.score : null
+  const match = props.audience === 'employer' ? null : props.match
+  const audience = score ? 'employer' : 'worker'
+  const blockers: string[] = score
+    ? Object.entries(score.breakdown.gates ?? {})
+        .filter(([, blocked]) => blocked)
+        .map(([name]) => name)
+    : match!.blockers
   const content = (
     <div className="bg-surface border-border space-y-4 rounded-12 border p-6">
       {/* Total score circle */}
       <div className="mb-2 flex flex-col items-center">
-        {showNumbers ? (
+        {score ? (
           <MatchCircle score={score.total_score} size="lg" />
         ) : (
-          <MatchBand score={score.total_score} />
+          <MatchBand band={match!.band} />
         )}
-        <p className="font-body text-text-muted mt-2 text-[12px] font-medium">Overall match</p>
+        <p className="font-body text-text-muted mt-2 text-xs font-medium">Overall match</p>
       </div>
 
       {/* Blockers first: a gate changes whether the role is possible at all, so it belongs
@@ -137,13 +148,21 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
       {/* Category rows */}
       <div className="space-y-3">
         {DIMENSIONS.map((dim) => {
-          const dimScore = score.breakdown[dim.key]
+          // Employer reads points; the worker reads only the word the server sent (L-10).
+          const dimScore = score?.breakdown[dim.key]
+          const word = match?.dimensions[dim.key] ?? null
           // v2 emitted null for "does not apply" and excluded the dimension from the total,
           // which is what made two jobs' percentages incomparable. v3 always emits a number
           // — an unstated field pays 60% of its weight — so a missing value here means an
-          // old v2 row, not an inapplicable dimension.
-          const notApplicable = dimScore == null
-          const lowContext = dimScore === 0 ? getLowScoreContext(dim.key) : ''
+          // old v2 row, not an inapplicable dimension. The server keeps that as a null word.
+          const notApplicable = score ? dimScore == null : word == null
+          const differs = score ? dimScore === 0 : word === 'differs'
+          const lowContext = differs ? getLowScoreContext(dim.key) : ''
+          const progress = score
+            ? ((dimScore ?? 0) / dim.max) * 100
+            : word
+              ? DIMENSION_WORDS[word].fill
+              : 0
 
           return (
             <div key={dim.key}>
@@ -163,16 +182,16 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
                       aria-hidden="true"
                     />
                   ) : (
-                    <ProgressBar progress={(dimScore / dim.max) * 100} />
+                    <ProgressBar progress={progress} />
                   )}
                 </div>
-                {showNumbers ? (
-                  <span className="font-body text-text-subtle w-10 flex-shrink-0 text-right text-[12px] tabular-nums">
+                {score ? (
+                  <span className="font-body text-text-subtle w-10 flex-shrink-0 text-right text-xs tabular-nums">
                     {notApplicable ? '—' : `${dimScore}/${dim.max}`}
                   </span>
                 ) : (
-                  <span className="font-body text-text-muted w-14 flex-shrink-0 text-right text-[12px]">
-                    {notApplicable ? '' : dimensionWord(dimScore, dim.max)}
+                  <span className="font-body text-text-muted w-14 flex-shrink-0 text-right text-xs">
+                    {word ? DIMENSION_WORDS[word].label : ''}
                   </span>
                 )}
               </div>
@@ -181,7 +200,7 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
                   Not counted: this match predates the current model
                 </p>
               )}
-              {!notApplicable && dimScore === 0 && lowContext && (
+              {!notApplicable && differs && lowContext && (
                 <p className="text-text-subtle mt-0.5 ml-28 pl-1 text-[11px]">
                   {lowContext}
                 </p>
@@ -194,7 +213,7 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
       {/* How the total is reached — the bars are raw points against raw maxima,
           the headline is the normalised percentage. Stating the denominator is
           what makes the number explainable rather than merely displayed. */}
-      {showNumbers && score.breakdown._meta && (
+      {score?.breakdown._meta && (
         <p className="font-body text-text-subtle text-[11px]">
           {score.breakdown._meta.raw_total} of {score.breakdown._meta.applicable_max} applicable
           points = {score.total_score}% match
@@ -205,7 +224,7 @@ export function MatchBreakdown({ score, className, audience = 'worker' }: MatchB
           (generate-match-explanation buildPrompt) feeds the model "Match score: n/100" and every
           dimension as n/max, so the text can quote a number back (W4-match-06). It returns to
           the worker once that prompt forbids numbers. */}
-      {showNumbers && score.explanation && (
+      {score?.explanation && (
         <div className="border-border mt-4 border-t pt-4">
           <p className="font-body text-text-subtle mb-1.5 text-[11px] font-medium tracking-wide uppercase">
             Why this match
