@@ -222,7 +222,7 @@ export function SeekerDocuments() {
               >
                 <FileText aria-hidden="true" className="text-brand-hover h-5 w-5 flex-shrink-0" />
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="font-body text-text truncate text-[15px] font-bold" title={doc.filename}>
+                  <p className="font-body text-text truncate text-base font-bold" title={doc.filename}>
                     {doc.filename}
                   </p>
                   <p className="font-body text-text-muted text-sm">

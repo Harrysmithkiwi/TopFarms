@@ -3,11 +3,13 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { VISA_OPTIONS } from '@/types/domain'
 import type { SeekerProfileData, VisaStatus } from '@/types/domain'
 
 const schema = z.object({
   visa_status: z.string().optional(),
+  job_alert_consent: z.boolean(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -15,7 +17,10 @@ type FormData = z.infer<typeof schema>
 interface SeekerStep6Props {
   onComplete: (data: Partial<SeekerProfileData>) => void
   onBack?: () => void
-  defaultValues?: { visa_status?: VisaStatus }
+  defaultValues?: { visa_status?: VisaStatus; job_alert_consent?: boolean }
+  /** L-13: the onboarding wizard asks for job-alert consent here, its last form step. The
+   *  profile editor reuses this form for visa alone, so it leaves the box out. */
+  showAlertConsent?: boolean
   /** Overrides the submit label. The profile editor reuses this form to edit one
    *  section, where "Continue" would imply a next step that does not exist. */
   submitLabel?: string
@@ -24,18 +29,23 @@ interface SeekerStep6Props {
 const VISA_SELECT_OPTIONS = VISA_OPTIONS.map((v) => ({ value: v.value, label: v.label }))
 
 export function SeekerStep6Visa({
-  onComplete, onBack, defaultValues,
+  onComplete, onBack, defaultValues, showAlertConsent = false,
   submitLabel = 'Complete profile',
 }: SeekerStep6Props) {
   const { handleSubmit, control } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       visa_status: defaultValues?.visa_status ?? '',
+      // Unticked unless the seeker already said yes (Q29): never pre-ticked.
+      job_alert_consent: defaultValues?.job_alert_consent === true,
     },
   })
 
   function onSubmit(data: FormData) {
-    onComplete({ visa_status: (data.visa_status || undefined) as VisaStatus | undefined })
+    onComplete({
+      visa_status: (data.visa_status || undefined) as VisaStatus | undefined,
+      ...(showAlertConsent ? { job_alert_consent: data.job_alert_consent } : {}),
+    })
   }
 
   return (
@@ -76,6 +86,26 @@ export function SeekerStep6Visa({
           information is only shared with employers when you apply.
         </p>
       </div>
+
+      {showAlertConsent && (
+        <div className="space-y-1">
+          <Controller
+            control={control}
+            name="job_alert_consent"
+            render={({ field }) => (
+              <Checkbox
+                id="job-alert-consent"
+                label="Email me when a new job matches me"
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
+          <p className="text-text-muted font-body pl-[34px] text-[13px]">
+            You can turn this off any time from your profile.
+          </p>
+        </div>
+      )}
 
       <div className="flex justify-between pt-2">
         {onBack && (

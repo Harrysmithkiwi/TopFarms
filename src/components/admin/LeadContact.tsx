@@ -34,7 +34,7 @@ export function LeadContactCard({ contact }: { contact?: LeadContact | null }) {
     // No inner "Contact" eyebrow: every caller wraps this in a DrawerSection that
     // already says Contact.
     <div className="border-brand/40 bg-surface-2 rounded-8 border p-3">
-      {contact.name && <div className="text-[15px] font-bold">{contact.name}</div>}
+      {contact.name && <div className="text-base font-bold">{contact.name}</div>}
       {contact.email && (
         <div className="mt-0.5">
           <a className={`text-brand-hover text-[14px] font-medium underline ${RING}`} href={`mailto:${contact.email}`}>
