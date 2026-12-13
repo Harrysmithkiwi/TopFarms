@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Pending'
 import { MatchBand } from '@/components/ui/MatchBand'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { supabase } from '@/lib/supabase'
+import { fetchMyTopMatches } from '@/lib/seekerMatches'
 import { reportError } from '@/lib/observability'
-import type { SeekerProfileData } from '@/types/domain'
+import type { SeekerMatch, SeekerProfileData } from '@/types/domain'
 import { FARM_TYPE_OPTIONS, labelFrom, visaLabel } from '@/types/domain'
 
 interface SeekerStep7CompleteProps {
@@ -45,8 +45,7 @@ function salaryText(min: number | null, max: number | null): string | null {
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
-interface MatchedJob {
-  total_score: number
+type MatchedJob = SeekerMatch & {
   jobs: {
     id: string
     title: string
@@ -77,26 +76,15 @@ function useMatchScoresPoll(seekerProfileId: string | null) {
 
     const poll = async () => {
       attempts++
-      // !inner on jobs: RLS policy 'jobs: authenticated users view active' (status='active')
-      // hides non-active jobs from the embed, returning the parent row with jobs=null. !inner
-      // drops those rows server-side instead — prevents null-crash in render. See Phase 18 cleanup.
+      // Words only (§1.4, L-10): bands come from get_my_match_bands, best first; matches whose
+      // job is no longer active are dropped, so render never meets a null job.
       // employer_profiles embeds through the marketplace view: seekers can't read
       // employer_profiles under RLS (a direct embed returns null and crashed this
       // screen — UAT 2026-07-23). Same pattern as JobSearch/JobDetail (RLS-MKT-01).
-      const { data, error } = await supabase
-        .from('match_scores')
-        .select(
-          `
-          total_score,
-          jobs!inner (
-            id, title, region, salary_min, salary_max,
-            employer_profiles:marketplace_employer_profiles ( farm_name )
-          )
-        `,
-        )
-        .eq('seeker_id', seekerProfileId)
-        .order('total_score', { ascending: false })
-        .limit(3)
+      const { data, error } = await fetchMyTopMatches<MatchedJob['jobs']>(
+        'id, title, region, salary_min, salary_max, employer_profiles:marketplace_employer_profiles ( farm_name )',
+        3,
+      )
 
       if (cancelled) return
       // A failed read is not "no matches yet". It used to read as calculating for 30s,
@@ -109,7 +97,7 @@ function useMatchScoresPoll(seekerProfileId: string | null) {
         return
       }
       if (data && data.length > 0) {
-        setMatches(data as unknown as MatchedJob[])
+        setMatches(data)
         setLoading(false)
         clearInterval(interval)
         return
@@ -261,7 +249,7 @@ export function SeekerStep7Complete({
                     to={`/jobs/${match.jobs.id}`}
                     className={`bg-surface border-border hover:border-brand flex items-center gap-3 rounded-12 border p-3 transition-colors ${FOCUS_RING}`}
                   >
-                    <MatchBand score={match.total_score} />
+                    <MatchBand band={match.band} />
                     <div className="min-w-0 flex-1">
                       <p
                         className="font-body truncate text-sm font-bold text-text"

@@ -9,7 +9,7 @@ import { StarRating } from '@/components/ui/StarRating'
 // only comparison that covers both, and the prop types now admit null so the compiler
 // keeps them honest.
 import { MatchBand } from '@/components/ui/MatchBand'
-import type { JobListing } from '@/types/domain'
+import type { JobListing, MatchBandWord } from '@/types/domain'
 
 interface SimilarJob {
   id: string
@@ -18,7 +18,8 @@ interface SimilarJob {
   region: string
   salary_min?: number
   salary_max?: number
-  matchScore?: number | null
+  /** Server-computed band (L-10). Never a score: this is the seeker's view. */
+  band?: MatchBandWord | null
 }
 
 interface FarmProfile {
@@ -180,9 +181,9 @@ export function JobDetailSidebar({
                       </p>
                     )}
                   </div>
-                  {sj.matchScore != null && (
+                  {sj.band != null && (
                     <div className="flex-shrink-0">
-                      <MatchBand score={sj.matchScore} />
+                      <MatchBand band={sj.band} />
                     </div>
                   )}
                 </Link>

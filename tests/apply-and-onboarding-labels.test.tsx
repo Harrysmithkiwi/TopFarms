@@ -23,7 +23,7 @@ const { fromMock, invokeMock } = vi.hoisted(() => ({
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: fromMock,
-    rpc: vi.fn(),
+    rpc: vi.fn(() => Promise.resolve({ data: [], error: null })),
     functions: { invoke: invokeMock },
     storage: { from: () => ({ upload: vi.fn(), remove: vi.fn() }) },
   },
