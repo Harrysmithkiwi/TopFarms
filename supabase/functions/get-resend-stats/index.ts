@@ -14,7 +14,7 @@
 // in the request header.
 //
 // IMPORTANT: This function does NOT use the gateway-trust JWT pattern from
-// CLAUDE.md §5 — that pattern is for verify_jwt=true functions where the
+// CLAUDE.md (Supabase, verify_jwt) — that pattern is for verify_jwt=true functions where the
 // gateway has already validated a user JWT. This is a cron-driven webhook,
 // no user JWT in flight.
 // ============================================================

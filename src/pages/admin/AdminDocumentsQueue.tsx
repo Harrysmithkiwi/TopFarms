@@ -110,7 +110,7 @@ const VERIFICATION_STATUS_DISPLAY: Record<
  *   2. ON RPC SUCCESS: invoke send-document-status-email.
  *   3. ON INVOKE FAILURE: toast.warning + continue. RPC has already committed;
  *      we don't roll back. Operator can manually retry email via Resend if
- *      needed (Phase 15 MAIL-02 CLAUDE.md §7 precedent).
+ *      needed (Phase 15 MAIL-02 CLAUDE.md (Ground rules) precedent).
  *
  * Why no rowKey conflict: AdminTable's <tr key={row.id ?? row.user_id ?? idx}> —
  * DocumentRow has neither `id` nor `user_id`, so it falls through to idx. That's

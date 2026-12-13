@@ -141,7 +141,7 @@ export function SearchJobCard({
             </div>
 
             {/* Tags row: job attributes are facts, so every chip is the meta family (grey), never a
-                status colour (CLAUDE.md §10, final audit F-02). */}
+                status colour (CLAUDE.md (Design), final audit F-02). */}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {/* Region */}
               <Tag variant="grey">

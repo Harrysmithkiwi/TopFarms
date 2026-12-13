@@ -38,7 +38,7 @@ describe('craft ratchet', () => {
 })
 
 // Satoshi ships 400/500/700/900. `font-semibold` (600) has no face, so the browser synthesises
-// 700 and the code says a weight the canon forbids (CLAUDE.md §10). The Phase 4 audit found 50.
+// 700 and the code says a weight the canon forbids (CLAUDE.md (Design)). The Phase 4 audit found 50.
 describe('canon weights', () => {
   it('no font-semibold anywhere in src/', () => {
     let found: string[] = []

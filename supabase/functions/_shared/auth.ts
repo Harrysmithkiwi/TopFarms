@@ -14,7 +14,7 @@
 // the problem and four of them got it wrong. This module is that implementation extracted,
 // so correctness becomes the default rather than a per-function judgement call.
 //
-// GATEWAY-TRUST (CLAUDE.md §5)
+// GATEWAY-TRUST (CLAUDE.md (Supabase, verify_jwt))
 // For verify_jwt = true functions the Supabase gateway has ALREADY validated the JWT
 // signature upstream. Do NOT re-validate with adminClient.auth.getUser(token) — on a
 // service-role-keyed client that call routes /auth/v1/user differently and rejects valid

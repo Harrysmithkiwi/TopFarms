@@ -47,7 +47,7 @@ jobs:
         run: npx vitest run
 
       # Ratchet on hardcoded design values in GATED-PORTAL code only — public
-      # marketing answers to a different canon (CLAUDE.md §10) and is excluded by
+      # marketing answers to a different canon (CLAUDE.md (Design)) and is excluded by
       # path. Pinned at the true count and only ever ratcheted DOWN, same
       # discipline as the lint warning pin above.
       #

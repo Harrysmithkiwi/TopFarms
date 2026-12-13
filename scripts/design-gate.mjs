@@ -43,7 +43,7 @@ const CSS = path.join(ROOT, 'src/index.css')
 // index.css is the source of truth, so it cannot violate itself. Nothing else is excluded.
 //
 // The marketing surface used to be: landing/, Home, Pricing, ForEmployers, legal/ and
-// AuthLayout were all skipped because CLAUDE.md §10 said a visual finding there was
+// AuthLayout were all skipped because CLAUDE.md (Design) said a visual finding there was
 // discarded. That rule was REVOKED on 2026-08-25 — there is one design system now, and a
 // gate that cannot see half the product is not a gate. Dropping the exclusions added eight
 // font-size findings and zero colour findings, which is its own small piece of evidence

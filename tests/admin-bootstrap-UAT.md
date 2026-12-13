@@ -2,7 +2,7 @@
 
 **Owner:** Harry (project operator)
 **When:** After migration 023 is applied AND `is_active` column on `user_roles` exists.
-**Why manual:** Studio SQL bypasses MCP `--read-only`; cannot be automated in CI without weakening security boundary (CLAUDE.md §2).
+**Why manual:** Studio SQL bypasses MCP `--read-only`; cannot be automated in CI without weakening security boundary (CLAUDE.md (Supabase)).
 
 ## Prerequisites
 - Migration 023 (admin_audit_log + admin_notes + admin_metrics_cache + admin_* RPCs + user_roles.is_active column) is applied to live project `inlagtgpynemhipnqvty`.

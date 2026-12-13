@@ -15,7 +15,7 @@
 //   1. verify_jwt: true (gateway upstream) — see supabase/config.toml entry
 //      `[functions.send-document-status-email]`. Admin caller has a valid
 //      user JWT; gateway validates signature before this handler runs.
-//   2. BFIX-05 gateway-trust JWT decode (CLAUDE.md §5) — atob decode, validate
+//   2. BFIX-05 gateway-trust JWT decode (CLAUDE.md (Supabase, verify_jwt)) — atob decode, validate
 //      payload.aud === 'authenticated'. Do NOT call adminClient.auth.getUser
 //      (rejects valid ES256 tokens on service-role-keyed clients).
 //   3. user_roles.role === 'admin' check (only admin invokes this fn).
@@ -32,7 +32,7 @@
 // Best-effort failure modes (200 responses so admin RPC isn't rolled back):
 //   - RESEND_API_KEY unset → returns 200 { skipped: true, reason: 'no_resend_key' }
 //     so the admin action path succeeds even if email infra is unconfigured.
-//     Matches Phase 15 MAIL-02 partial-close discipline (CLAUDE.md §7) — deploy
+//     Matches Phase 15 MAIL-02 partial-close discipline (CLAUDE.md (Ground rules)) — deploy
 //     + secret-set are decoupled, and missing secret should not break admin UX.
 //
 // Hard failure modes:
@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  // Gate 1: BFIX-05 gateway-trust JWT decode (CLAUDE.md §5; NO auth.getUser).
+  // Gate 1: BFIX-05 gateway-trust JWT decode (CLAUDE.md (Supabase, verify_jwt); NO auth.getUser).
   // verify_jwt: true in config.toml means the gateway has already validated
   // the signature upstream. Decode locally for `sub`; validate audience.
   const authHeader = req.headers.get('Authorization') ?? ''
