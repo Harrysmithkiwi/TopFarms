@@ -52,22 +52,23 @@ export function Privacy() {
       <ul>
         <li>
           <strong>Farms and businesses advertising a job</strong>: we read job ads that are
-          published on job sites, Facebook and farm websites. From an ad we keep the business
+          published on job sites and on Facebook. From an ad we keep the business
           name, the contact name, email address and phone number the ad gives, the region, the ad
           text and a link to it. We use these to tell you about TopFarms and offer to list the job.
         </li>
         <li>
           <strong>People who post in Facebook farm-jobs groups</strong>: if you post in a group
           that you are looking for farm work, we may save your name, a link to your Facebook
-          profile, the text of your post and the group it was in. We use these to send you one
-          message about TopFarms.
+          profile, the text of your post and the group it was in. We use these to tell you about
+          TopFarms and to match you to farm jobs.
         </li>
       </ul>
       <p>
         We also keep a record of what we sent you and when. We tell you who we are and where we
         got your details in the first message we send you. If you reply STOP, or ask us in any
-        other way, we delete your details. We keep only a scrambled code made from your email
-        address or profile link, so that we never contact you again.
+        other way, we delete your details. We keep only scrambled codes made from those details
+        (for example your email address, profile link or post), so that we never contact you
+        again.
       </p>
 
       <h2>How we use your information</h2>
@@ -114,15 +115,18 @@ export function Privacy() {
               task needs.
             </li>
           </ul>
-          Our data is stored in South Korea, and most of these providers are based in the United
-          States, so your information leaves New Zealand. We use providers that protect it to a
-          standard comparable to the Privacy Act 2020.
         </li>
         <li>
           <strong>When required by law</strong> — if we must disclose information to comply with a
           legal obligation.
         </li>
       </ul>
+
+      <p>
+        Our data is stored in South Korea, and most of these providers are based in the United
+        States, so your information leaves New Zealand. We use providers that protect it to a
+        standard comparable to the Privacy Act 2020.
+      </p>
 
       <h2>How long we keep it</h2>
       <p>

@@ -67,7 +67,9 @@ export function Terms() {
 
       {/* P3-4 ruled this section word for word. The draft is
           .planning/_archive/2026-12-13/design-uplift/waves/wave-2/legal-draft.md and tests/legal-pages.test.tsx
-          holds it to the letter. Do not reword it without the operator. */}
+          holds it to the letter. Do not reword it without the operator.
+          2026-12-14 pilot pass: the hourly line, "Confirming a hire" and the guarantee's first
+          sentence are a DRAFT reword awaiting the operator's ruling (draft PR #110). */}
       <h2>5. Fees and payments</h2>
       <p>
         Posting job listings is free, with no limit on the number of listings. Creating an account
@@ -118,9 +120,10 @@ export function Terms() {
 
       <h2>6. Immigration</h2>
       <p>
-        TopFarms does not give immigration advice. Filters and checks on the site use information
-        that Immigration New Zealand publishes, and they do not tell you whether you or anyone else
-        can get a visa. For advice about your own situation, see{' '}
+        TopFarms does not give immigration advice. Visa details on a listing, such as an offer of
+        sponsorship, come from the employer. The accredited employer check uses the register that
+        Immigration New Zealand publishes. Neither tells you whether you or anyone else can get a
+        visa. For advice about your own situation, see{' '}
         <a href="https://www.immigration.govt.nz">immigration.govt.nz</a> or a licensed immigration
         adviser (the register is at <a href="https://www.iaa.govt.nz">iaa.govt.nz</a>).
       </p>
