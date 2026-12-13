@@ -3,52 +3,52 @@ import { calculatePlacementFee } from '@/types/domain'
 
 describe('calculatePlacementFee', () => {
   it('returns entry tier for salary under $55k', () => {
-    const result = calculatePlacementFee(40000, 50000, 'Farm Hand')
+    const result = calculatePlacementFee(40000, 50000, 'Farm Hand', 'year')
     expect(result.tier).toBe('entry')
     expect(result.amount).toBe(20000)
     expect(result.displayAmount).toBe('$200')
   })
 
   it('returns experienced tier for salary $55k-$80k', () => {
-    const result = calculatePlacementFee(55000, 70000, 'Farm Worker')
+    const result = calculatePlacementFee(55000, 70000, 'Farm Worker', 'year')
     expect(result.tier).toBe('experienced')
     expect(result.amount).toBe(40000)
     expect(result.displayAmount).toBe('$400')
   })
 
   it('returns senior tier for salary $80k+', () => {
-    const result = calculatePlacementFee(80000, 100000, 'Dairy Worker')
+    const result = calculatePlacementFee(80000, 100000, 'Dairy Worker', 'year')
     expect(result.tier).toBe('senior')
     expect(result.amount).toBe(80000)
     expect(result.displayAmount).toBe('$800')
   })
 
   it('bumps entry to experienced when title contains senior keyword', () => {
-    const result = calculatePlacementFee(40000, 50000, 'Farm Manager')
+    const result = calculatePlacementFee(40000, 50000, 'Farm Manager', 'year')
     expect(result.tier).toBe('experienced')
     expect(result.amount).toBe(40000)
   })
 
   it('bumps experienced to senior when title contains senior keyword', () => {
-    const result = calculatePlacementFee(60000, 75000, 'Head Stockman')
+    const result = calculatePlacementFee(60000, 75000, 'Head Stockman', 'year')
     expect(result.tier).toBe('senior')
     expect(result.amount).toBe(80000)
   })
 
   it('does not bump senior down even without keyword', () => {
-    const result = calculatePlacementFee(90000, 110000, 'Farm Worker')
+    const result = calculatePlacementFee(90000, 110000, 'Farm Worker', 'year')
     expect(result.tier).toBe('senior')
   })
 
   it('handles null salary values as 0', () => {
-    const result = calculatePlacementFee(null, null, 'Farm Hand')
+    const result = calculatePlacementFee(null, null, 'Farm Hand', 'year')
     expect(result.tier).toBe('entry')
     expect(result.amount).toBe(20000)
   })
 
   it('title keyword check is case-insensitive', () => {
     // avgSalary = 45000 → entry tier; 'SENIOR' keyword bumps entry → experienced
-    const result = calculatePlacementFee(40000, 50000, 'SENIOR Farm Hand')
+    const result = calculatePlacementFee(40000, 50000, 'SENIOR Farm Hand', 'year')
     expect(result.tier).toBe('experienced')
     expect(result.amount).toBe(40000)
   })
