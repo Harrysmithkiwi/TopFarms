@@ -115,8 +115,9 @@ policy = "per_worker"
 verify_jwt = true
 
 [functions.alert-unsubscribe]
-# L-24 one-click unsubscribe link in seeker job alerts. Opened from an email by a seeker who is
-# not signed in, so there is no JWT and the gateway check is off. Auth is the signed per-seeker
+# L-24 unsubscribe from seeker job alerts. Called by the signed-out app page
+# /alerts/unsubscribe (POST { token }), so there may be no user JWT and the gateway check is off.
+# Only POST changes consent; GET answers 405 so a mail scanner opening a link changes nothing. Auth is the signed per-seeker
 # token (HMAC-SHA256 with ALERT_UNSUBSCRIBE_SECRET, versioned), verified inside the handler by
 # verifyUnsubscribeToken in _shared/seekerAlerts.ts; a forged, malformed or old token gets 400.
 verify_jwt = false

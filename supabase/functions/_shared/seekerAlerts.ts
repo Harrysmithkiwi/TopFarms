@@ -115,8 +115,12 @@ export async function verifyUnsubscribeToken(token: unknown, secret: string): Pr
   return ok ? seekerId : null
 }
 
-export function unsubscribeUrl(supabaseUrl: string, token: string): string {
-  return `${supabaseUrl.replace(/\/$/, '')}/functions/v1/alert-unsubscribe?token=${encodeURIComponent(token)}`
+/** The app page with the Stop button (src/pages/alerts/AlertUnsubscribe.tsx). Never the function
+ *  itself: mail scanners pre-open links, and a GET that unsubscribed would turn alerts off for
+ *  seekers who never clicked. The token starts `v1.`, so no `=` + two hex digits follows `token`
+ *  and the quoted-printable double-decode that broke ConfirmEmail's links cannot bite. */
+export function unsubscribeUrl(token: string): string {
+  return `${appUrl()}/alerts/unsubscribe?token=${encodeURIComponent(token)}`
 }
 
 // ── unsubscribe ─────────────────────────────────────────────────────────────────────────
@@ -126,6 +130,17 @@ interface UnsubscribeClient {
     update(values: Record<string, unknown>): {
       eq(column: string, value: string): PromiseLike<{ error: unknown }>
     }
+  }
+}
+
+// CORS for the app origin only. The token is the auth, so this is not a security boundary;
+// it keeps the endpoint to the one page that calls it.
+function cors(): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': appUrl(),
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
   }
 }
 
@@ -145,21 +160,48 @@ export async function handleUnsubscribe(
 ): Promise<Response> {
   if (!secret) {
     console.error('alert-unsubscribe: ALERT_UNSUBSCRIBE_SECRET unset — refusing')
-    return new Response('Unsubscribe is unavailable right now. Reply to any TopFarms email and we will turn alerts off for you.', { status: 503, headers: TEXT })
+    return new Response('Unsubscribe is unavailable right now. Reply to any TopFarms email and we will turn alerts off for you.', { status: 503, headers: { ...TEXT, ...cors() } })
   }
   const seekerId = await verifyUnsubscribeToken(token, secret)
   if (!seekerId) {
-    return new Response('This unsubscribe link is not valid. You can turn job alerts off in your TopFarms profile settings.', { status: 400, headers: TEXT })
+    return new Response('This unsubscribe link is not valid. You can turn job alerts off in your TopFarms profile settings.', { status: 400, headers: { ...TEXT, ...cors() } })
   }
   const { error } = await client.from('seeker_profiles').update({ job_alert_consent: false }).eq('id', seekerId)
   if (error) {
     console.error('alert-unsubscribe: update failed', error)
-    return new Response('Something went wrong. Please try the link again in a minute.', { status: 500, headers: TEXT })
+    return new Response('Something went wrong. Please try the link again in a minute.', { status: 500, headers: { ...TEXT, ...cors() } })
   }
   return new Response(
     `You're unsubscribed. TopFarms won't email you when a new job matches you.\n\nChanged your mind? Turn job alerts back on in your profile settings at ${appUrl()}.`,
-    { status: 200, headers: TEXT },
+    { status: 200, headers: { ...TEXT, ...cors() } },
   )
+}
+
+/**
+ * The function's whole request handler. Only POST changes anything: the token comes from the
+ * JSON body `{ token }`, with `?token=` as a fallback. GET answers 405 with a pointer to the
+ * page and changes nothing, so a scanner opening the link is harmless.
+ */
+export async function handleUnsubscribeRequest(
+  req: Request,
+  client: UnsubscribeClient,
+  secret: string,
+): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors() })
+  if (req.method !== 'POST') {
+    return new Response(
+      `Nothing has changed. To stop job alert emails, open the link in your email and press the button: ${appUrl()}/alerts/unsubscribe`,
+      { status: 405, headers: { ...TEXT, ...cors(), Allow: 'POST, OPTIONS' } },
+    )
+  }
+  let token: unknown = null
+  try {
+    token = ((await req.json()) as { token?: unknown } | null)?.token ?? null
+  } catch {
+    // No or non-JSON body: fall through to the query string.
+  }
+  token ??= new URL(req.url).searchParams.get('token')
+  return await handleUnsubscribe(client, token, secret)
 }
 
 // ── the email ───────────────────────────────────────────────────────────────────────────
@@ -213,7 +255,6 @@ export async function sendJobAlerts(
     farmName: string | null
     candidates: AlertCandidate[]
     secret: string
-    supabaseUrl: string
     /** Gap between sends; Resend's default limit is 2 requests a second. Tests pass 0. */
     pauseMs?: number
   },
@@ -233,7 +274,7 @@ export async function sendJobAlerts(
       jobTitle: a.job.title,
       farmName: a.farmName,
       region: a.job.region,
-      unsubscribeHref: unsubscribeUrl(a.supabaseUrl, token),
+      unsubscribeHref: unsubscribeUrl(token),
     })
     const send = () =>
       sendOnceEmail(client, {
@@ -274,7 +315,7 @@ interface AlertClient {
 export async function runSeekerAlerts(
   client: AlertClient & Parameters<typeof sendOnceEmail>[0],
   payload: JobWebhook & { record?: { id?: string; title?: string | null; region?: string | null } | null },
-  a: { secret: string; supabaseUrl: string; farmName: string | null },
+  a: { secret: string; farmName: string | null },
 ): Promise<Record<SendOutcome | 'skipped', number> | null> {
   if (!isFirstActivation(payload)) return null
   const jobId = payload.record?.id
@@ -294,7 +335,6 @@ export async function runSeekerAlerts(
       farmName: a.farmName,
       candidates: (data ?? []) as AlertCandidate[],
       secret: a.secret,
-      supabaseUrl: a.supabaseUrl,
     })
     console.log(`seekerAlerts: job=${jobId} ${JSON.stringify(counts)}`)
     return counts

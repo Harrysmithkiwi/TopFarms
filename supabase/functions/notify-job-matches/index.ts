@@ -148,8 +148,10 @@ Deno.serve(async (req) => {
     const jobTitle = record.title ?? 'a position'
     const jobRegion = record.region ?? 'Unknown region'
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
-    const supabaseClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    )
 
     // Farm name for the subject lines (seeker alerts and the operator digest)
     const { data: employer } = await supabaseClient
@@ -164,7 +166,6 @@ Deno.serve(async (req) => {
     // throws, so a failure here never blocks the operator digest below.
     await runSeekerAlerts(supabaseClient, payload, {
       secret: ALERT_UNSUBSCRIBE_SECRET,
-      supabaseUrl,
       farmName: employer?.farm_name ?? null,
     })
 

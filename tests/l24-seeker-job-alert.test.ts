@@ -7,7 +7,6 @@ import { resolve } from 'node:path'
 
 const SECRET = 'test-secret-not-real'
 const OTHER_SECRET = 'a-different-secret'
-const SUPA = 'https://example.supabase.co'
 const JOB = { id: '11111111-1111-4111-8111-111111111111', title: 'Farm Assistant', region: 'Canterbury' }
 const SEEKER_A = '22222222-2222-4222-8222-222222222222'
 const SEEKER_B = '33333333-3333-4333-8333-333333333333'
@@ -84,7 +83,6 @@ const send = async (candidates: Array<Record<string, unknown>>, client = fakeCli
     farmName: 'Hillside Dairy',
     candidates: candidates as never,
     secret: SECRET,
-    supabaseUrl: SUPA,
     pauseMs: 0,
   })
   return { counts, client }
@@ -137,7 +135,7 @@ describe('runSeekerAlerts — the step notify-job-matches runs', () => {
     c.rpc = vi.fn().mockResolvedValue({ data: rows, error: null })
     return c
   }
-  const opts = { secret: SECRET, supabaseUrl: SUPA, farmName: 'Hillside Dairy' }
+  const opts = { secret: SECRET, farmName: 'Hillside Dairy' }
   const live = (old: string | null) => ({
     type: old === null ? 'INSERT' : 'UPDATE',
     record: { ...JOB, status: 'active' },
@@ -182,7 +180,10 @@ describe('the email', () => {
     expect(text).toContain('Strong match')
     expect(subject).toContain('Farm Assistant at Hillside Dairy')
     expect(html).toContain(`/jobs/${JOB.id}`)
-    expect(html).toContain('/functions/v1/alert-unsubscribe?token=')
+    // The link opens an app page with a button. It never points at the function, because a
+    // mail scanner pre-opening a GET link would otherwise unsubscribe the seeker.
+    expect(html).toContain('https://www.topfarms.co.nz/alerts/unsubscribe?token=v1.')
+    expect(html).not.toContain('/functions/v1/')
     // Copy rules: matching, never scoring/sorting/ranking; the CTA is "Find work".
     expect(text).not.toMatch(/scor|sort|rank|triage|%/i)
     expect(text).toContain('Find work:')
@@ -230,6 +231,53 @@ describe('the unsubscribe token', () => {
   })
 })
 
+describe('alert-unsubscribe request handling — only a POST changes consent', () => {
+  const req = (method: string, token: string | null, where: 'body' | 'query' = 'body') =>
+    new Request(
+      `https://example.supabase.co/functions/v1/alert-unsubscribe${where === 'query' && token ? `?token=${encodeURIComponent(token)}` : ''}`,
+      {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: method === 'POST' && where === 'body' ? JSON.stringify({ token }) : undefined,
+      },
+    )
+
+  it('a GET with a good token changes nothing (a mail scanner pre-opening the link)', async () => {
+    const m = await load()
+    const client = fakeClient()
+    const token = await m.signUnsubscribeToken(SEEKER_A, SECRET)
+    const res = await m.handleUnsubscribeRequest(req('GET', token, 'query'), client, SECRET)
+    expect(res.status).toBe(405)
+    expect(client.updates).toHaveLength(0)
+  })
+
+  it('a POST with a good token in the JSON body sets consent false', async () => {
+    const m = await load()
+    const client = fakeClient()
+    const token = await m.signUnsubscribeToken(SEEKER_A, SECRET)
+    const res = await m.handleUnsubscribeRequest(req('POST', token), client, SECRET)
+    expect(res.status).toBe(200)
+    expect(client.updates).toEqual([{ table: 'seeker_profiles', values: { job_alert_consent: false }, id: SEEKER_A }])
+  })
+
+  it('a POST falls back to the query token, and refuses a bad one', async () => {
+    const m = await load()
+    const client = fakeClient()
+    const token = await m.signUnsubscribeToken(SEEKER_A, SECRET)
+    expect((await m.handleUnsubscribeRequest(req('POST', token, 'query'), client, SECRET)).status).toBe(200)
+    const other = fakeClient()
+    expect((await m.handleUnsubscribeRequest(req('POST', 'v1.nope.x'), other, SECRET)).status).toBe(400)
+    expect(other.updates).toHaveLength(0)
+  })
+
+  it('answers the browser preflight with the app origin', async () => {
+    const m = await load()
+    const res = await m.handleUnsubscribeRequest(req('OPTIONS', null), fakeClient(), SECRET)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://www.topfarms.co.nz')
+  })
+})
+
 describe('wiring', () => {
   const fn = (p: string) => readFileSync(resolve(__dirname, '..', 'supabase', p), 'utf8')
 
@@ -239,7 +287,7 @@ describe('wiring', () => {
 
   it('alert-unsubscribe is verify_jwt = false and goes through the shared handler', () => {
     expect(fn('config.toml')).toMatch(/\[functions\.alert-unsubscribe\][\s\S]*?verify_jwt = false/)
-    expect(fn('functions/alert-unsubscribe/index.ts')).toMatch(/handleUnsubscribe\(/)
+    expect(fn('functions/alert-unsubscribe/index.ts')).toMatch(/handleUnsubscribeRequest\(/)
   })
 
   it('the band RPC returns no score and is service_role only', () => {

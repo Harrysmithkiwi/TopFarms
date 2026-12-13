@@ -36,8 +36,8 @@ const sourceOf = (fn: string) => readFileSync(resolve(FN_DIR, fn, 'index.ts'), '
  */
 const NON_USER_INVOKED: Record<string, { mechanism: RegExp; why: string }> = {
   'alert-unsubscribe': {
-    mechanism: /handleUnsubscribe\(/,
-    why: 'opened from an email with no session; auth is the signed per-seeker token (verifyUnsubscribeToken)',
+    mechanism: /handleUnsubscribeRequest\(/,
+    why: 'called by a signed-out app page; auth is the signed per-seeker token (verifyUnsubscribeToken)',
   },
   'stripe-webhook': {
     mechanism: /constructEventAsync\(/,
