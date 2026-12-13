@@ -75,8 +75,8 @@ export function JobCard({
       {/* Header row */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-body text-text truncate text-[15px] font-bold">{job.title}</h3>
-          <p className="font-body text-text-muted mt-0.5 text-[12px]">{job.region}</p>
+          <h3 className="font-body text-text truncate text-base font-bold">{job.title}</h3>
+          <p className="font-body text-text-muted mt-0.5 text-xs">{job.region}</p>
         </div>
 
         {/* Status badge */}
@@ -92,7 +92,7 @@ export function JobCard({
       </div>
 
       {/* Job meta */}
-      <div className="font-body text-text-muted flex flex-wrap gap-3 text-[12px]">
+      <div className="font-body text-text-muted flex flex-wrap gap-3 text-xs">
         {salary && <span>{salary}</span>}
         {job.contract_type && <span>{labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}</span>}
         {job.views_count > 0 && (
@@ -107,7 +107,7 @@ export function JobCard({
       {job.status === 'active' && daysLeft !== null && (
         <p
           className={cn(
-            'font-body text-[12px]',
+            'font-body text-xs',
             daysLeft <= 7 ? 'text-danger-text-on-bg font-medium' : 'text-text-muted',
           )}
         >

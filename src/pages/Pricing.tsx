@@ -11,7 +11,7 @@ import { PLACEMENT_FEE_TIERS } from '@/types/domain'
 // Wave 2 ticket 02 (P3-4) changed the WORDING of the fees, not the amounts: TopFarms is
 // GST-registered, so every fee figure carries "+ GST", the range takes an en dash, and the
 // unsourced agency statistic in the recruiter answer is gone. The guarantee and recruiter
-// answers are verbatim from `.planning/design-uplift/waves/wave-2/legal-draft.md`.
+// answers are verbatim from `.planning/_archive/2026-12-13/design-uplift/waves/wave-2/legal-draft.md`.
 //
 // Carried forward from the v13 page, deliberately and unchanged:
 //   1.12 — pricing lives at /pricing; pinned by test.

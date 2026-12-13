@@ -202,7 +202,7 @@ export function PasteCapture({
       {images.length > 0 && (
         <ul className="space-y-1.5">
           {images.map((img, i) => (
-            <li key={`${img.name}-${i}`} className="flex items-center gap-2 text-[12px]">
+            <li key={`${img.name}-${i}`} className="flex items-center gap-2 text-xs">
               <span className="max-w-[220px] truncate" style={{ color: 'var(--color-text-muted)' }}>
                 {img.name}
               </span>

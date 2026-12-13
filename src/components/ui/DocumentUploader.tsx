@@ -311,7 +311,7 @@ export function DocumentUploader({
                 <p
                   id={`${errorId}-${row.id}`}
                   role="alert"
-                  className="font-body text-danger basis-full text-[12px]"
+                  className="font-body text-danger basis-full text-xs"
                 >
                   {row.file.name}: {row.error}
                 </p>
@@ -323,7 +323,7 @@ export function DocumentUploader({
 
       {stagedFiles.length > 0 && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="font-body text-text-subtle text-[12px]">
+          <p className="font-body text-text-subtle text-xs">
             Identity documents are kept private — employers will never see them.
           </p>
           <Button

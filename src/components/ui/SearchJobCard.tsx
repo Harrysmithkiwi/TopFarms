@@ -6,7 +6,7 @@ import { Tag } from '@/components/ui/Tag'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
 import type {
   JobListing,
-  MatchScore,
+  SeekerMatch,
   EmployerVerification,
   TrustLevel,
   ApplicationStatus,
@@ -19,7 +19,8 @@ interface SearchJobCardProps {
   job: JobListing & {
     employer_profiles: { farm_name: string; region: string; id: string }
   }
-  matchScore?: MatchScore | null
+  /** The seeker's own match, words only (L-10). */
+  match?: SeekerMatch | null
   verifications?: EmployerVerification[]
   trustLevel?: TrustLevel
   // Phase 9 accordion props:
@@ -40,7 +41,7 @@ const SHED_TYPE_LABELS: Record<string, string> = {
 
 export function SearchJobCard({
   job,
-  matchScore,
+  match,
   verifications = [],
   trustLevel = 'unverified',
   isExpanded = false,
@@ -87,7 +88,7 @@ export function SearchJobCard({
             {/* Title: single interactive toggle for the whole header. The focus ring is drawn on
                 the stretched ::after (positioned by the card, outside the truncating h3), because
                 a ring on the button itself is clipped by the h3's overflow (final audit F-01). */}
-            <h3 className="font-body text-text truncate text-[15px] leading-snug font-bold">
+            <h3 className="font-body text-text truncate text-base leading-snug font-bold">
               <button
                 type="button"
                 onClick={onToggle}
@@ -183,8 +184,8 @@ export function SearchJobCard({
 
             {/* Match band: a word, sized by its text (final audit F-08). No placeholder when
                 there is no score yet: an empty slot says nothing wrong. */}
-            {matchScore != null && (
-              <MatchBand score={matchScore.total_score} className="whitespace-nowrap" />
+            {match != null && (
+              <MatchBand band={match.band} className="whitespace-nowrap" />
             )}
           </div>
         </div>
@@ -198,8 +199,7 @@ export function SearchJobCard({
         <div>
           <ExpandableCardTabs
             job={job}
-            matchBreakdown={matchScore?.breakdown ?? null}
-            totalScore={matchScore?.total_score ?? null}
+            match={match ?? null}
             isLoggedIn={isLoggedIn}
             appliedStatus={appliedStatus}
             onApply={onApply ?? (async () => {})}

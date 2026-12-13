@@ -3,7 +3,7 @@
 // Static-source guards in the established idiom (stripe-webhook.test.ts,
 // webhook-secret-presence.test.ts): the Edge Functions are Deno and cannot be
 // imported into vitest, so these assert the enforcement properties survive a
-// refactor. They do NOT replace the R1–R7 probes in docs/evidence/phase-2-revenue.md.
+// refactor. They do NOT replace the R1–R7 probes in docs/_superseded/2026-12-13/evidence/phase-2-revenue.md.
 
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'

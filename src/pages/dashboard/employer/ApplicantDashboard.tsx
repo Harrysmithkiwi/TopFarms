@@ -643,7 +643,7 @@ export function ApplicantDashboard() {
             <h1 className="font-body text-danger-text-on-bg text-[17px] font-bold">
               We could not open this listing
             </h1>
-            <p className="font-body text-text-muted mt-1 text-[15px]">
+            <p className="font-body text-text-muted mt-1 text-base">
               It isn't one of your listings, or it no longer exists.
             </p>
           </div>

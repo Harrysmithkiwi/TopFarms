@@ -54,6 +54,9 @@ const ConfirmEmail = lazy(() =>
 const ForgotPassword = lazy(() =>
   import('@/pages/auth/ForgotPassword').then((m) => ({ default: m.ForgotPassword })),
 )
+const AlertUnsubscribe = lazy(() =>
+  import('@/pages/alerts/AlertUnsubscribe').then((m) => ({ default: m.AlertUnsubscribe })),
+)
 const ResetPassword = lazy(() =>
   import('@/pages/auth/ResetPassword').then((m) => ({ default: m.ResetPassword })),
 )
@@ -217,6 +220,11 @@ export function routeTable() {
     {
       path: '/forgot-password',
       element: s(<ForgotPassword />),
+    },
+    {
+      // L-24: job-alert unsubscribe. Signed out by design; the token in ?token= is the auth.
+      path: '/alerts/unsubscribe',
+      element: s(<AlertUnsubscribe />),
     },
     {
       path: '/auth/reset',

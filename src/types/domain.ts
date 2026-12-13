@@ -186,6 +186,12 @@ export interface SeekerProfileData {
   housing_sub_options?: string[]
   preferred_regions?: string[]
   notice_period_text?: string
+  /**
+   * L-13: opted in to job-alert emails. NOT NULL DEFAULT false in the database (migration
+   * 111), so an existing seeker reads false. Read it with `=== true`: a row loaded before the
+   * column existed has no field at all, and that must never read as consent.
+   */
+  job_alert_consent?: boolean
   // Phase 11 — document upload
   /** @deprecated Replaced by `seeker_documents` table (migration 019, Phase 14 BFIX-03).
    *  New uploads write to `seeker_documents` only; this column is preserved for
@@ -506,11 +512,33 @@ export interface MatchBreakdown {
   }
 }
 
+/** Employer-side row. A seeker never receives this shape: see SeekerMatch. */
 export interface MatchScore {
   total_score: number
   breakdown: MatchBreakdown
   explanation?: string | null
   algorithm_version?: number
+}
+
+/** Worker band, computed by `public.match_band` (migration 109). The 80/60 cut-offs live only there. */
+export type MatchBandWord = 'strong' | 'good' | 'possible'
+/** Per-dimension word. `null` means the row predates scoring v3 and the dimension was not counted. */
+export type DimensionWord = 'strong' | 'partly' | 'differs'
+export type DimensionKey = Exclude<keyof MatchBreakdown, 'gates' | '_meta'>
+export type GateKey = keyof NonNullable<MatchBreakdown['gates']>
+
+/**
+ * A seeker's own match, as `get_my_match_bands` returns it (L-10, migration 109). Words only:
+ * v11-DIRECTIVE §1.4, a worker never receives a score for themselves.
+ */
+export interface SeekerMatch {
+  job_id: string
+  band: MatchBandWord
+  dimensions: Partial<Record<DimensionKey, DimensionWord | null>>
+  /** Gates that fired, e.g. ['visa']. */
+  blockers: GateKey[]
+  /** Whether the AI explanation exists yet. The text itself is employer-only. */
+  has_explanation: boolean
 }
 
 // Application record type

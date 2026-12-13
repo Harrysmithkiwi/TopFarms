@@ -27,11 +27,18 @@ import { MatchBand } from '@/components/ui/MatchBand'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
+import { fetchMyTopMatches } from '@/lib/seekerMatches'
 import { useAuth } from '@/hooks/useAuth'
 import { useSeekerContact } from '@/hooks/useSeekerContact'
 import { NZ_REGIONS, CONTRACT_TYPE_PREFS } from '@/lib/constants'
 import type { ProfileStrengthField } from '@/lib/profileStrength'
-import type { Application, ApplicationStatus, JobListing, JobStatus } from '@/types/domain'
+import type {
+  Application,
+  ApplicationStatus,
+  JobListing,
+  JobStatus,
+  SeekerMatch,
+} from '@/types/domain'
 import { ACTIVE_STATUSES, dairynzLabel, labelFrom, visaLabel } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Shimmer } from '@/components/ui/Skeleton'
@@ -55,9 +62,7 @@ type ApplicationWithJob = Application & {
   jobs: JobListing & { employer_profiles: { farm_name: string; region: string } }
 }
 
-interface RecommendedJob {
-  job_id: string
-  total_score: number
+type RecommendedJob = SeekerMatch & {
   jobs: {
     id: string
     title: string
@@ -313,16 +318,11 @@ export function SeekerDashboard() {
           .select('status, interview_accepted_at')
           .eq('seeker_id', seekerId),
         // "For you": the seeker's own precomputed matches against live jobs, best first.
-        // Rendered as MatchBand words (§1.4). jobs!inner drops jobs no longer visible.
-        supabase
-          .from('match_scores')
-          .select(
-            'job_id, total_score, jobs!inner(id, title, region, status, contract_type, employer_profiles:marketplace_employer_profiles(farm_name))',
-          )
-          .eq('seeker_id', seekerId)
-          .eq('jobs.status', 'active')
-          .order('total_score', { ascending: false })
-          .limit(5),
+        // Words only (§1.4, L-10): the band is computed on the server, no number on the wire.
+        fetchMyTopMatches<RecommendedJob['jobs']>(
+          'id, title, region, status, contract_type, employer_profiles:marketplace_employer_profiles(farm_name)',
+          5,
+        ),
         supabase
           .from('saved_jobs')
           .select(
@@ -355,7 +355,7 @@ export function SeekerDashboard() {
           rows.filter((r) => r.status === 'interview' && !r.interview_accepted_at).length,
         )
       }
-      if (recRes.data) setRecommended(recRes.data as unknown as RecommendedJob[])
+      if (recRes.data) setRecommended(recRes.data)
       if (savedRes.data) setSavedJobs(savedRes.data as unknown as SavedJobEntry[])
       if (!savedCountRes.error) setSavedTotal(savedCountRes.count ?? 0)
       setTabsLoading(false)
@@ -520,7 +520,7 @@ export function SeekerDashboard() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                right={<MatchBand score={rec.total_score} />}
+                right={<MatchBand band={rec.band} />}
               />
             ))}
           </ul>

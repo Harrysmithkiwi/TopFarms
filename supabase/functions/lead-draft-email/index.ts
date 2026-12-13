@@ -247,18 +247,13 @@ Deno.serve(async (req) => {
   if (typed.status === 'dead') {
     return json({ error: 'lead is dead or opted out; drafting refused' }, 409)
   }
-  // Mirrors _lead_suppression_key (087) — keep the two in sync.
-  const suppressionKey =
-    (typed.display_name ?? '').replace(/[^a-zA-Z0-9]+/g, '').toLowerCase() +
-    '|' +
-    (typed.type ?? '').toLowerCase()
-  const { data: suppressionRow, error: supErr } = await db
-    .from('lead_suppression')
-    .select('fingerprint')
-    .eq('fingerprint', suppressionKey)
-    .maybeSingle()
+  // 114 (L-15): keys are sha256 hashes built in SQL (_lead_identity_keys). Ask SQL rather
+  // than rebuild them here, so there is one hashing implementation to keep right.
+  const { data: suppressed, error: supErr } = await db.rpc('_lead_suppressed', {
+    p_lead_id: leadId,
+  })
   if (supErr) return json({ error: `suppression check failed: ${supErr.message}` }, 500)
-  if (suppressionRow) {
+  if (suppressed === true) {
     return json({ error: 'lead is suppressed; drafting refused' }, 409)
   }
 

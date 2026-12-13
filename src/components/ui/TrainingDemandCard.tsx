@@ -175,7 +175,7 @@ export function TrainingDemandCard({
       )}
 
       {phase === 'thanks' && (
-        <p role="status" className="font-body text-text-muted mt-2 text-[15px]">
+        <p role="status" className="font-body text-text-muted mt-2 text-base">
           Thanks, that helps us pick the right training partners. You can update your answer here
           any time.
         </p>
@@ -183,7 +183,7 @@ export function TrainingDemandCard({
 
       {(phase === 'form' || phase === 'submitting' || phase === 'submitError') && (
         <>
-          <p className="font-body text-text-muted mt-1 text-[15px]">{bodyCopy}</p>
+          <p className="font-body text-text-muted mt-1 text-base">{bodyCopy}</p>
 
           {role === 'employer' && (
             <div className="mt-3">
