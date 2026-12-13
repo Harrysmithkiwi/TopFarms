@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Button } from '@/components/ui/Button'
 import { Pending } from '@/components/ui/Pending'
+import { Toggle } from '@/components/ui/Toggle'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
@@ -166,6 +167,10 @@ export function SeekerProfile() {
   // Names of the seeker's saved skills: what employers match against (audit S5).
   // null = not loaded or the load failed; [] = genuinely none saved.
   const [skills, setSkills] = useState<string[] | null>(null)
+  // L-13 job-alert consent. Saved on its own path, straight from the switch: it is a
+  // setting, not profile data, and it must not wait behind an Edit/Save round trip.
+  const [alertConsent, setAlertConsent] = useState(false)
+  const [alertSaving, setAlertSaving] = useState(false)
 
   // Contact details live in seeker_contacts, not on the profile row, so they load and save
   // on their own path. The hook carries the prefill-failure guard that stops an untouched
@@ -233,6 +238,8 @@ export function SeekerProfile() {
 
       if (data) {
         setSeekerProfileId(data.id)
+        // `=== true`: a missing field (a row read before migration 111) is not consent.
+        setAlertConsent(data.job_alert_consent === true)
         // Not awaited: the profile renders without waiting, and the skills row reads
         // "Not loaded yet" until this lands.
         void loadSkills(data.id)
@@ -301,6 +308,31 @@ export function SeekerProfile() {
     if (editing === 'skills' && seekerProfileId) void loadSkills(seekerProfileId)
     setEditing(null)
     toast.success('Profile updated')
+  }
+
+  async function handleAlertConsentChange(next: boolean) {
+    if (!session?.user) {
+      toast.error('You are signed out. Sign in again to change job alerts.')
+      return
+    }
+    setAlertConsent(next)
+    setAlertSaving(true)
+    // .select().single() so a write that RLS silently matched to zero rows reads as a
+    // failure, not as a saved setting.
+    const { error } = await supabase
+      .from('seeker_profiles')
+      .update({ job_alert_consent: next })
+      .eq('user_id', session.user.id)
+      .select('job_alert_consent')
+      .single()
+    setAlertSaving(false)
+    if (error) {
+      setAlertConsent(!next)
+      toast.error('Could not change job alerts. Please try again.')
+      reportError('seeker profile: job alert consent', error)
+      return
+    }
+    toast.success(next ? 'Job alerts are on' : 'Job alerts are off')
   }
 
   if (loadError) {
@@ -571,6 +603,24 @@ export function SeekerProfile() {
             </section>
           )
         })}
+
+        <section
+          aria-labelledby="job-alerts-heading"
+          className="bg-surface border-border rounded-12 border p-6"
+        >
+          <h2 id="job-alerts-heading" className="text-text text-lg font-bold">
+            Job alerts
+          </h2>
+          <Toggle
+            id="job-alert-consent"
+            className="mt-4"
+            label="Email me when a new job matches me"
+            description="One email for each new job that matches your profile. Off until you turn it on."
+            checked={alertConsent}
+            disabled={alertSaving}
+            onCheckedChange={handleAlertConsentChange}
+          />
+        </section>
       </div>
     </DashboardLayout>
   )

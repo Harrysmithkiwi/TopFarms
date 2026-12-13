@@ -147,6 +147,9 @@ export function SeekerOnboarding() {
           housing_sub_options: data.housing_sub_options,
           preferred_regions: data.preferred_regions,
           notice_period_text: data.notice_period_text,
+          // Raw, not coerced: undefined is dropped from the upsert body, so the wizard never
+          // writes a consent value the seeker did not set on step 6. Step 6 reads it as `=== true`.
+          job_alert_consent: data.job_alert_consent,
         })
       }
 
@@ -373,7 +376,11 @@ export function SeekerOnboarding() {
             <SeekerStep6Visa
               onComplete={(data) => handleStepComplete(data, 5)}
               onBack={() => wizard.prevStep()}
-              defaultValues={{ visa_status: profileData.visa_status }}
+              showAlertConsent
+              defaultValues={{
+                visa_status: profileData.visa_status,
+                job_alert_consent: profileData.job_alert_consent,
+              }}
             />
           )}
 
