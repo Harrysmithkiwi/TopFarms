@@ -28,10 +28,77 @@
 //
 // ── what a caller must know ─────────────────────────────────────────────────────────────
 //
-// A `false` return means EITHER already sent OR the send failed. Callers that care about the
+// A `false` return means already sent, the send failed, or it was deferred by the daily budget. Callers that care about the
 // difference should read `outcome`. What no caller should do is treat `false` as a reason to
 // try again in the same invocation: a duplicate claim will refuse it, and a failed claim has
 // already recorded why.
+
+// ── the daily budget ────────────────────────────────────────────────────────────────────
+//
+// TopFarms stays on Resend's free plan: 100 emails a day and 3,000 a month (resend.com/pricing,
+// read 2026-12-14). One account carries everything: Supabase auth email (Resend is its SMTP),
+// seeker job alerts, transactional notices and the operator digest.
+//
+// Only the kinds in `perKind` are budgeted, because only they have a retry path: a deferred
+// seeker alert is picked up by the daily sweep (`retryDeferredAlerts` in seekerAlerts.ts, cron in
+// migration 121). Transactional kinds (job_filled, placement notices, the operator digest) fire
+// once from a webhook and would be lost if deferred, so they always send. A budgeted kind stops
+// when EITHER its own cap OR the shared `trackedCeiling` is reached, which is what keeps the
+// headroom for auth email.
+//
+// ponytail: the ceiling is 100/day and, over a 31-day month, 3,000/31 ≈ 96/day. `authReserve`
+// covers auth email AND the senders that call Resend directly without writing notification_sends
+// (send-document-status-email, send-followup-emails); nothing counts those, so if they grow, raise
+// the reserve or route them through sendOnceEmail. The count is per NZ day, which may not be
+// Resend's reset window. Two sends racing at the cap can each pass the check: at most one over.
+export const EMAIL_BUDGET = {
+  resendDailyCeiling: 96,
+  authReserve: 30,
+  perKind: {
+    seeker_job_alert: 40,
+  } as Record<string, number>,
+} as const
+
+/** Sends from notification_sends that are not failed may use at most this many a day. */
+export const TRACKED_CEILING = EMAIL_BUDGET.resendDailyCeiling - EMAIL_BUDGET.authReserve
+
+/** `error` text on a row deferred by the budget. The retry sweep finds rows by it. */
+export const DEFERRED_ERROR = 'deferred: daily email budget'
+
+/** Start of the current New Zealand calendar day, as an ISO instant.
+ *  ponytail: uses the offset at `now`; on the two DST-change days that is an hour off midnight. */
+export function nzDayStart(now: Date = new Date()): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-NZ', {
+      timeZone: 'Pacific/Auckland',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    })
+      .formatToParts(now)
+      .map((x) => [x.type, x.value]),
+  )
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second)
+  const offset = asUtc - Math.floor(now.getTime() / 1000) * 1000
+  return new Date(Date.UTC(+p.year, +p.month - 1, +p.day) - offset).toISOString()
+}
+
+/** True when a send of `kind` today would go over budget. Unbudgeted kinds are never over.
+ *  A count we cannot read counts as over: deferring costs a day, overspending costs auth email. */
+async function overBudget(client: ClaimClient, kind: string): Promise<boolean> {
+  const cap = EMAIL_BUDGET.perKind[kind]
+  if (cap === undefined) return false
+  const { data, error } = await client
+    .from('notification_sends')
+    .select('kind')
+    .is('failed_at', null)
+    .gte('claimed_at', nzDayStart())
+  if (error || !data) {
+    console.error(`sendOnceEmail: could not count today's sends — deferring ${kind}`, error)
+    return true
+  }
+  const ofKind = data.filter((r) => r.kind === kind).length
+  return ofKind >= cap || data.length >= TRACKED_CEILING
+}
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'TopFarms <hello@topfarms.co.nz>'
@@ -51,10 +118,17 @@ interface ClaimClient {
     update(values: Record<string, unknown>): {
       eq(column: string, value: string): PromiseLike<{ error: unknown }>
     }
+    select(columns: string): {
+      is(column: string, value: null): {
+        gte(column: string, value: string): PromiseLike<{ data: { kind: string }[] | null; error: unknown }>
+      }
+    }
   }
 }
 
-export type SendOutcome = 'sent' | 'duplicate' | 'failed' | 'claim_error'
+/** `deferred`: over today's budget. Recorded as a released row (failed_at + DEFERRED_ERROR), so
+ *  it holds no claim and the retry sweep can send it on a later day. */
+export type SendOutcome = 'sent' | 'duplicate' | 'failed' | 'claim_error' | 'deferred'
 
 export interface SendOnceResult {
   ok: boolean
@@ -75,6 +149,24 @@ export async function sendOnceEmail(
   args: { kind: string; subjectId: string; recipient: string; subject: string; html: string; text?: string },
 ): Promise<SendOnceResult> {
   const { kind, subjectId, recipient, subject, html, text } = args
+
+  // 0. Budget, BEFORE the claim: a deferral must not hold a live claim, or the retry would come
+  //    back `duplicate` forever. The record is inserted already released (failed_at set), so it
+  //    sits outside the partial unique index.
+  if (await overBudget(client, kind)) {
+    const { data: rec, error: recErr } = await client
+      .from('notification_sends')
+      .insert({ kind, subject_id: subjectId, recipient, failed_at: new Date().toISOString(), error: DEFERRED_ERROR })
+      .select('id')
+      .maybeSingle()
+    if (recErr || !rec) {
+      // No record means the sweep can never find it: that is a drop, not a deferral. Say so.
+      console.error(`sendOnceEmail: over budget AND could not record deferral of ${kind}/${subjectId} for ${recipient} — NOT sent, NOT queued:`, recErr)
+      return { ok: false, outcome: 'claim_error' }
+    }
+    console.log(`sendOnceEmail: ${kind}/${subjectId} to ${recipient} deferred — daily budget reached`)
+    return { ok: false, outcome: 'deferred', id: rec.id }
+  }
 
   // 1. Claim. `.maybeSingle()` rather than `.single()`: a conflict returns zero rows, which is
   //    the expected path for a repeat trigger and must not be reported as an error.
