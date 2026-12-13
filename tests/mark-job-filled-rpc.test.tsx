@@ -1,239 +1,202 @@
-// Phase 18.1 #4 — MarkFilledModal calls mark_job_filled RPC with correct args.
+// Mark as filled goes through the one hire path (fix/mark-filled-one-hire-path).
 //
-// Behavioural test: when handleConfirm fires, exactly one supabase.rpc call is made
-// with the canonical signature ('mark_job_filled', { p_job_id, p_applicant_id }).
-// The two legacy .from('applications').update() and .from('jobs').update() calls
-// MUST be gone from the modal — those re-introduce the orphan-hired race.
+// The bug, confirmed on prod: the popup listed every applicant and called
+// mark_job_filled(job, applicant). 097's guard only lets an employer move offered -> hired,
+// so any other pick rolled back the whole fill; and even an offered pick raised no placement
+// invoice, because only the applicants board called create-placement-invoice.
 //
-// Phase 18.2 #2 — SC-10: display_name row rendering
-// MarkFilledModal applicant rows must show "Name • Status • Xpts" format via
-// the get_applicants_for_job SECURITY DEFINER RPC. UUID fragment rows must be gone.
+// Now the popup lists only Offered (and already-Hired) applicants, and an Offered pick runs
+// src/lib/hire.ts: invoice, then hired, then mark_job_filled. Earlier history kept below:
+// Phase 18.1 #4 (atomic RPC, no direct table updates from the modal) and Phase 18.2 SC-10
+// (display_name rows, no UUID-only labels).
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 
-// vi.hoisted because MarkFilledModal statically imports @/lib/supabase
-// (matches Phase 17-02/20-06 vi.hoisted precedent).
-const { rpcMock, fromMock } = vi.hoisted(() => ({
+const { rpcMock, fromMock, invokeMock, calls } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   fromMock: vi.fn(),
+  invokeMock: vi.fn(),
+  calls: [] as string[],
 }))
 
 vi.mock('@/lib/supabase', () => ({
-  supabase: { rpc: rpcMock, from: fromMock },
+  supabase: { rpc: rpcMock, from: fromMock, functions: { invoke: invokeMock } },
 }))
-
-vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}))
+vi.mock('@/lib/observability', () => ({ reportError: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { MarkFilledModal } from '@/pages/jobs/MarkFilledModal'
 
-// Default rpc mock: get_applicants_for_job returns 1 applicant with display_name
-function setupDefaultApplicantRpc() {
-  rpcMock.mockImplementation((name: string) => {
+type Row = { id: string; seeker_id: string; status: string; display_name: string; match_score: number | null }
+const row = (id: string, status: string, display_name: string, match_score: number | null = null): Row => ({
+  id,
+  seeker_id: `s-${id}`,
+  status,
+  display_name,
+  match_score,
+})
+
+const MIXED: Row[] = [
+  row('a-applied', 'applied', 'Ann Applied', 40),
+  row('a-short', 'shortlisted', 'Sam Shortlisted', 70),
+  row('a-offer', 'offered', 'Olive Offered', 88),
+  row('a-declined', 'declined', 'Dan Declined'),
+]
+
+let updateEq: ReturnType<typeof vi.fn>
+
+function setup(applicants: Row[] | { error: { code?: string; message: string } }) {
+  calls.length = 0
+  rpcMock.mockImplementation((name: string, args: unknown) => {
+    calls.push(`rpc:${name}`)
     if (name === 'get_applicants_for_job') {
-      return Promise.resolve({
-        data: [
-          {
-            id: 'aaaaaaaa-0000-0000-0000-000000000001',
-            seeker_id: 'seek-1',
-            status: 'applied',
-            display_name: 'John Smith',
-            match_score: 78,
-          },
-        ],
-        error: null,
-      })
+      return Promise.resolve(
+        Array.isArray(applicants) ? { data: applicants, error: null } : { data: null, ...applicants },
+      )
     }
-    // mark_job_filled
+    void args
     return Promise.resolve({ data: null, error: null })
   })
+  invokeMock.mockImplementation((name: string) => {
+    calls.push(`invoke:${name}`)
+    return Promise.resolve({ data: { success: true }, error: null })
+  })
+  updateEq = vi.fn(() => {
+    calls.push('update:applications')
+    return Promise.resolve({ error: null })
+  })
+  fromMock.mockImplementation(() => ({ update: vi.fn(() => ({ eq: updateEq })) }))
 }
+
+const renderModal = () =>
+  render(
+    <MemoryRouter>
+      <MarkFilledModal jobId="job-1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />
+    </MemoryRouter>,
+  )
 
 beforeEach(() => {
   rpcMock.mockReset()
   fromMock.mockReset()
-  setupDefaultApplicantRpc()
+  invokeMock.mockReset()
 })
 
-describe('MarkFilledModal — mark_job_filled RPC contract', () => {
-  it('handleConfirm calls supabase.rpc("mark_job_filled", { p_job_id, p_applicant_id })', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({ data: [], error: null })
-      }
-      return Promise.resolve({ data: null, error: null })
+describe('MarkFilledModal — only Offered applicants, one hire path', () => {
+  it('lists Offered applicants and nobody at any other live stage', async () => {
+    setup(MIXED)
+    renderModal()
+    await screen.findByLabelText(/Olive Offered/)
+    expect(screen.queryByText(/Ann Applied/)).toBeNull()
+    expect(screen.queryByText(/Sam Shortlisted/)).toBeNull()
+    expect(screen.queryByText(/Dan Declined/)).toBeNull()
+    // Two choices: the offered applicant and "outside TopFarms".
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
+  })
+
+  it('an Offered pick raises the invoice, then hires, then fills, in that order', async () => {
+    setup(MIXED)
+    renderModal()
+    fireEvent.click(await screen.findByLabelText(/Olive Offered/))
+    expect(screen.getByText(/placement fee invoice/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /confirm hire and fill/i }))
+
+    await waitFor(() => expect(calls).toContain('rpc:mark_job_filled'))
+    expect(calls.filter((c) => c !== 'rpc:get_applicants_for_job')).toEqual([
+      'invoke:create-placement-invoice',
+      'update:applications',
+      'rpc:mark_job_filled',
+    ])
+    expect(invokeMock).toHaveBeenCalledTimes(1)
+    expect(invokeMock).toHaveBeenCalledWith('create-placement-invoice', {
+      body: expect.objectContaining({ application_id: 'a-offer' }),
     })
+    expect(updateEq).toHaveBeenCalledWith('id', 'a-offer')
+    expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', {
+      p_job_id: 'job-1',
+      p_applicant_id: 'a-offer',
+    })
+  })
 
-    const onClose = vi.fn()
-    const onFilled = vi.fn()
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={onClose} onFilled={onFilled} />)
+  it('a failed invoice fills nothing', async () => {
+    setup(MIXED)
+    invokeMock.mockResolvedValue({ data: null, error: { message: 'stripe down' } })
+    renderModal()
+    fireEvent.click(await screen.findByLabelText(/Olive Offered/))
+    fireEvent.click(screen.getByRole('button', { name: /confirm hire and fill/i }))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalled())
+    expect(fromMock).not.toHaveBeenCalled()
+    expect(rpcMock).not.toHaveBeenCalledWith('mark_job_filled', expect.anything())
+  })
 
-    // No applicants, so the only outcome is 'Hired externally' (p_applicant_id null).
-    // Confirm waits for the applicant list (an early click must not record an external hire).
+  it('an already-Hired applicant only fills the listing: no second invoice', async () => {
+    setup([row('a-hired', 'hired', 'Harry Hired')])
+    renderModal()
+    fireEvent.click(await screen.findByLabelText(/Harry Hired/))
+    fireEvent.click(screen.getByRole('button', { name: /confirm filled/i }))
+    await waitFor(() =>
+      expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', {
+        p_job_id: 'job-1',
+        p_applicant_id: 'a-hired',
+      }),
+    )
+    expect(invokeMock).not.toHaveBeenCalled()
+    expect(fromMock).not.toHaveBeenCalled()
+  })
+
+  it('nobody at Offered: says so, links to the applicants board, and still offers outside TopFarms', async () => {
+    setup([row('a-short', 'shortlisted', 'Sam Shortlisted')])
+    renderModal()
+    await screen.findByText('Nobody is at Offered yet')
+    expect(screen.getByRole('link', { name: /applicants board/i })).toHaveAttribute(
+      'href',
+      '/dashboard/employer/jobs/job-1/applicants',
+    )
     const confirm = screen.getByRole('button', { name: /confirm filled/i })
-    await waitFor(() => expect(confirm).toBeEnabled())
+    // No default: an unmade choice never records an outside hire.
+    expect(confirm).toBeDisabled()
+    fireEvent.click(screen.getByLabelText(/outside TopFarms/i))
     fireEvent.click(confirm)
-
-    await waitFor(() => {
+    await waitFor(() =>
       expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', {
         p_job_id: 'job-1',
         p_applicant_id: null,
-      })
-    })
-  })
-
-  it('does NOT make legacy .from("applications").update() or .from("jobs").update() calls', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({ data: [], error: null })
-      }
-      return Promise.resolve({ data: null, error: null })
-    })
-
-    const onClose = vi.fn()
-    const onFilled = vi.fn()
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={onClose} onFilled={onFilled} />)
-
-    // Confirm waits for the applicant list (an early click must not record an external hire).
-    const confirm = screen.getByRole('button', { name: /confirm filled/i })
-    await waitFor(() => expect(confirm).toBeEnabled())
-    fireEvent.click(confirm)
-
-    await waitFor(() => expect(rpcMock).toHaveBeenCalledWith('mark_job_filled', expect.any(Object)))
-
-    // No update path through fromMock — fromMock should not be called at all
-    const sourceCallShape = JSON.stringify(fromMock.mock.calls)
-    expect(sourceCallShape).not.toMatch(/"update"/)
-  })
-
-  it('MarkFilledModal source contains exactly one .rpc("mark_job_filled") call site', async () => {
-    const { readFileSync } = await import('node:fs')
-    const { resolve } = await import('node:path')
-    const source = readFileSync(
-      resolve(__dirname, '..', 'src/pages/jobs/MarkFilledModal.tsx'),
-      'utf8',
+      }),
     )
-    const matches = source.match(/\.rpc\(\s*['"]mark_job_filled['"]/g) ?? []
-    expect(matches).toHaveLength(1)
-    expect(source).not.toMatch(/from\(['"]applications['"]\)\s*\.update/)
-    expect(source).not.toMatch(/from\(['"]jobs['"]\)\s*\.update/)
+    expect(invokeMock).not.toHaveBeenCalled()
+  })
+
+  it('not your listing: the unauthorised message, no retry, Confirm stays off', async () => {
+    setup({ error: { code: '42501', message: 'Not authorised' } })
+    renderModal()
+    await screen.findByText(/isn't one of your listings/)
+    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /confirm filled/i })).toBeDisabled()
+  })
+
+  it('renders "Name • Offered • 88% match", never points or a UUID prefix', async () => {
+    setup(MIXED)
+    renderModal()
+    await screen.findByText(/Olive Offered • Offered • 88% match/)
+    expect(document.body.textContent).not.toMatch(/pts|Applicant #/)
   })
 })
 
-describe('MarkFilledModal — SC-10 display_name row rendering', () => {
-  it('renders applicant row as "John Smith • Shortlisted • 78pts"', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({
-          data: [
-            {
-              id: 'aaaaaaaa-0000-0000-0000-000000000001',
-              seeker_id: 'seek-1',
-              status: 'shortlisted',
-              display_name: 'John Smith',
-              match_score: 78,
-            },
-          ],
-          error: null,
-        })
-      }
-      return Promise.resolve({ data: null, error: null })
-    })
+describe('one hire path, in source', () => {
+  const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8')
 
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(screen.getByText(/John Smith/)).toBeInTheDocument()
-    })
-    expect(screen.getByText(/78pts/)).toBeInTheDocument()
-    // Status is capitalised
-    expect(screen.getByText(/Shortlisted/i)).toBeInTheDocument()
-  })
-
-  it('renders email fallback when display_name is email', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({
-          data: [
-            {
-              id: 'bbbbbbbb-0000-0000-0000-000000000002',
-              seeker_id: 'seek-2',
-              status: 'applied',
-              display_name: 'unknown@example.com',
-              match_score: 0,
-            },
-          ],
-          error: null,
-        })
-      }
-      return Promise.resolve({ data: null, error: null })
-    })
-
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(screen.getByText(/unknown@example\.com/)).toBeInTheDocument()
-    })
-    expect(screen.getByText(/0pts/)).toBeInTheDocument()
-  })
-
-  it('renders UUID fragment as last resort', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({
-          data: [
-            {
-              id: 'ab12cd34-0000-0000-0000-000000000003',
-              seeker_id: 'seek-3',
-              status: 'interview',
-              display_name: 'ab12cd34',
-              match_score: 55,
-            },
-          ],
-          error: null,
-        })
-      }
-      return Promise.resolve({ data: null, error: null })
-    })
-
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(screen.getByText(/ab12cd34/)).toBeInTheDocument()
-    })
-    expect(screen.getByText(/55pts/)).toBeInTheDocument()
-    expect(screen.getByText(/Interview/i)).toBeInTheDocument()
-  })
-
-  it('does not render "Applicant #" prefix in any row', async () => {
-    rpcMock.mockImplementation((name: string) => {
-      if (name === 'get_applicants_for_job') {
-        return Promise.resolve({
-          data: [
-            {
-              id: 'cccccccc-0000-0000-0000-000000000004',
-              seeker_id: 'seek-4',
-              status: 'shortlisted',
-              display_name: 'Jane Doe',
-              match_score: 90,
-            },
-          ],
-          error: null,
-        })
-      }
-      return Promise.resolve({ data: null, error: null })
-    })
-
-    render(<MarkFilledModal jobId="job-1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
-
-    // Wait for applicants to load
-    await waitFor(() => {
-      expect(screen.getByText(/Jane Doe/)).toBeInTheDocument()
-    })
-
-    // "Applicant #" prefix must not appear anywhere
-    expect(screen.queryByText(/Applicant #/)).toBeNull()
+  it('the invoice and mark_job_filled are each called from src/lib/hire.ts only', () => {
+    const hire = src('src/lib/hire.ts')
+    expect(hire.match(/invoke\(\s*['"]create-placement-invoice['"]/g)).toHaveLength(1)
+    expect(hire.match(/\.rpc\(\s*['"]mark_job_filled['"]/g)).toHaveLength(1)
+    for (const p of ['src/pages/jobs/MarkFilledModal.tsx', 'src/pages/dashboard/employer/ApplicantDashboard.tsx']) {
+      const s = src(p)
+      expect(s, p).not.toMatch(/create-placement-invoice['"]/)
+      expect(s, p).not.toMatch(/\.rpc\(\s*['"]mark_job_filled['"]/)
+      expect(s, p).not.toMatch(/update\(\{\s*status:\s*'hired'/)
+    }
   })
 })

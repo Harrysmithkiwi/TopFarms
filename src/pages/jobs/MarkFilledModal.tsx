@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router'
 import { CheckCircle, UserCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
+import { fillJob, FillJobError } from '@/lib/hire'
 import { Dialog, DialogClose } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { SectionSkeleton } from '@/components/ui/Skeleton'
@@ -24,20 +26,29 @@ interface MarkFilledModalProps {
   onFilled: () => void
 }
 
+// Who the popup can record as the hire. `offered` goes through the one hire path
+// (src/lib/hire.ts: invoice, then hired); `hired` was hired on the board already, so
+// Confirm only fills the listing. 097 allows no other move to hired, so nobody else is
+// listed: picking them used to roll back the whole fill.
+const HIREABLE = new Set(['offered', 'hired'])
+
+// get_applicants_for_job raises 42501 (not your listing) and P0002 (no such listing).
+// One message for both, so the second never confirms the first exists.
+const DENIED_CODES = new Set(['42501', 'P0002'])
+
+type LoadState = 'loading' | 'ready' | 'error' | 'denied'
+
 /**
- * Modal for marking a job listing as filled.
- * Loads applicants for the job (Phase 3+ feature).
- * Allows employer to select hired candidate (if any). No hire-date field: mark_job_filled takes
- * no date, so collecting one would drop the employer's input (W5-modals-03).
- * Updates job status to 'filled' and optionally marks selected application as 'hired'.
+ * Mark a listing filled. The employer names who they hired: someone at Offered (hired
+ * here, with the placement invoice), someone already Hired, or someone outside TopFarms.
+ * No hire-date field: mark_job_filled takes no date (W5-modals-03).
  */
 export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilledModalProps) {
   const [applicants, setApplicants] = useState<Applicant[]>([])
-  const [loadError, setLoadError] = useState(false)
-  // Starts true so Confirm is never live for the frame before the list fetch begins.
-  const [loadingApplicants, setLoadingApplicants] = useState(true)
-  // undefined = not chosen yet; null = hired externally. No preselection when there are
-  // applicants, so a hire is never recorded as external by default (W5-modals-08).
+  // Starts loading so Confirm is never live for the frame before the list fetch begins.
+  const [loadState, setLoadState] = useState<LoadState>('loading')
+  // undefined = not chosen yet; null = hired outside TopFarms. Never preselected, so a
+  // hire is not recorded as external by default (W5-modals-08).
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null | undefined>(
     undefined,
   )
@@ -48,24 +59,22 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
     if (!isOpen || !jobId) return
 
     async function loadApplicants() {
-      setLoadingApplicants(true)
-      setLoadError(false)
-      try {
-        const { data, error } = await supabase.rpc('get_applicants_for_job', { p_job_id: jobId })
-
-        if (error) {
-          reportError('mark filled: load applicants', error)
-          // Phase 5.6: this modal is on the placement-fee path. "No applicants"
-          // here means the employer cannot record a hire they actually made.
-          setLoadError(true)
-          setApplicants([])
+      setLoadState('loading')
+      const { data, error } = await supabase.rpc('get_applicants_for_job', { p_job_id: jobId })
+      if (error) {
+        if (DENIED_CODES.has((error as { code?: string }).code ?? '')) {
+          setLoadState('denied')
           return
         }
-
-        setApplicants((data as Applicant[]) ?? [])
-      } finally {
-        setLoadingApplicants(false)
+        // Phase 5.6: this modal is on the placement-fee path. "No applicants" here would
+        // mean the employer cannot record a hire they actually made.
+        reportError('mark filled: load applicants', error)
+        setApplicants([])
+        setLoadState('error')
+        return
       }
+      setApplicants(((data as Applicant[]) ?? []).filter((a) => HIREABLE.has(a.status)))
+      setLoadState('ready')
     }
 
     loadApplicants()
@@ -73,29 +82,34 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
   }, [isOpen, jobId, reloadKey])
 
   async function handleConfirm() {
-    if (!jobId) return
+    if (!jobId || selectedApplicantId === undefined) return
+    const pick = applicants.find((a) => a.id === selectedApplicantId) ?? null
     setSubmitting(true)
 
     try {
-      // Phase 18.1 #4 — atomic mark-filled via SECURITY DEFINER RPC.
-      // The RPC wraps both UPDATEs (applications + jobs) in a single Postgres
-      // transaction; on failure, both roll back — eliminates the orphan-hired
-      // application class of incident (precedent: 2a91e3db Phase 15-02 Bug 4).
-      // Migration: 026_mark_job_filled_rpc.sql.
-      const { error } = await supabase.rpc('mark_job_filled', {
-        p_job_id: jobId,
-        p_applicant_id: selectedApplicantId ?? null, // null OK — RPC handles "Hired externally" branch
-      })
-
-      if (error) {
-        reportError('mark filled: mark_job_filled rpc', error)
-        toast.error('Failed to mark listing as filled. Please try again.')
-        return
-      }
-
-      toast.success('Listing marked as filled')
+      await fillJob(jobId, pick)
+      toast.success(
+        pick?.status === 'offered'
+          ? 'Hire confirmed and listing marked as filled. The invoice is on its way to your email.'
+          : 'Listing marked as filled',
+      )
       onFilled()
       onClose()
+    } catch (e) {
+      const stage = e instanceof FillJobError ? e.stage : 'fill'
+      reportError(`mark filled: ${stage}`, e instanceof FillJobError ? e.reason : e)
+      if (stage === 'fill' && pick?.status === 'offered') {
+        // The hire and its invoice went through; only the listing is left. Hold the pick
+        // as hired so a retry fills the job without a second hire.
+        setApplicants((prev) =>
+          prev.map((a) => (a.id === pick.id ? { ...a, status: 'hired' } : a)),
+        )
+        toast.error('The hire is confirmed, but the listing is not marked filled yet. Try again.')
+      } else if (stage === 'hire') {
+        toast.error('Could not confirm the hire. Nothing was changed. Please try again.')
+      } else {
+        toast.error('Failed to mark listing as filled. Please try again.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -103,10 +117,11 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
 
   if (!isOpen) return null
 
-  // A loading list, a failed list or an unmade choice would record an external hire for a job
-  // the employer may have filled through TopFarms, so Confirm waits for all three.
-  const needsChoice =
-    loadingApplicants || loadError || (applicants.length > 0 && selectedApplicantId === undefined)
+  // Confirm waits for a loaded list and an explicit choice: a loading, failed or unmade
+  // choice would otherwise record a hire outside TopFarms by default.
+  const needsChoice = loadState !== 'ready' || selectedApplicantId === undefined
+  const selected = applicants.find((a) => a.id === selectedApplicantId)
+  const applicantsBoard = `/dashboard/employer/jobs/${jobId}/applicants`
 
   return (
     <Dialog
@@ -128,7 +143,7 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
             pending={submitting}
             disabled={needsChoice}
           >
-            Confirm filled
+            {selected?.status === 'offered' ? 'Confirm hire and fill' : 'Confirm filled'}
           </Button>
         </>
       }
@@ -139,83 +154,135 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
           cannot be undone.
         </p>
 
-        {/* Applicants section */}
         <div>
           <p className="font-body text-text text-label mb-2 font-medium">Who did you hire?</p>
 
-          {loadingApplicants ? (
+          {loadState === 'loading' ? (
             <SectionSkeleton rows={2} label="Loading applicants" />
-          ) : loadError ? (
+          ) : loadState === 'denied' ? (
+            <div role="alert" className="bg-danger-bg rounded-8 px-3 py-2">
+              <p className="font-body text-danger-text-on-bg text-label">
+                We could not open this listing. It isn't one of your listings, or it no longer
+                exists.
+              </p>
+            </div>
+          ) : loadState === 'error' ? (
             <ErrorState
               message="We could not load your applicants"
               onRetry={() => setReloadKey((k) => k + 1)}
               compact
             />
-          ) : applicants.length === 0 ? (
-            <div className="bg-surface-2 rounded-12 p-4 text-center">
-              <UserCircle className="text-text-subtle mx-auto mb-2 h-8 w-8" />
-              <p className="font-body text-text-muted text-sm font-medium">
-                No applicants via TopFarms
-              </p>
-              <p className="text-text-subtle mt-1 text-xs">
-                You can still mark this position as filled if you hired externally.
-              </p>
-            </div>
           ) : (
-            <div
-              role="radiogroup"
-              aria-label="Who did you hire?"
-              className="max-h-48 space-y-2 overflow-y-auto"
-            >
-              {/* "Hired externally" option */}
-              <label
-                className={cn(
-                  'rounded-8 flex cursor-pointer items-center gap-3 border-[1.5px] p-3 transition-colors duration-150',
-                  selectedApplicantId === null
-                    ? 'border-brand bg-brand-50'
-                    : 'border-border hover:border-brand-hover',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="applicant"
-                  value=""
-                  checked={selectedApplicantId === null}
-                  onChange={() => setSelectedApplicantId(null)}
-                  className="accent-brand h-4 w-4"
-                />
-                <span className="font-body text-text text-sm">Hired externally</span>
-              </label>
+            <div className="space-y-3">
+              {applicants.length === 0 && (
+                <div className="bg-surface-2 rounded-12 p-4 text-center">
+                  <UserCircle className="text-text-subtle mx-auto mb-2 h-8 w-8" aria-hidden="true" />
+                  <p className="font-body text-text-muted text-sm font-medium">
+                    Nobody is at Offered yet
+                  </p>
+                  <p className="text-text-subtle mt-1 text-xs">
+                    If you hired someone through TopFarms, move them to Offered on the{' '}
+                    <Link
+                      to={applicantsBoard}
+                      className="text-brand-hover focus-visible:outline-brand rounded-8 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      applicants board
+                    </Link>{' '}
+                    first, then come back here.
+                  </p>
+                </div>
+              )}
 
-              {applicants.map((applicant) => (
-                <label
-                  key={applicant.id}
-                  className={cn(
-                    'rounded-8 flex cursor-pointer items-center gap-3 border-[1.5px] p-3 transition-colors duration-150',
-                    selectedApplicantId === applicant.id
-                      ? 'border-brand bg-brand-50'
-                      : 'border-border hover:border-brand-hover',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="applicant"
+              <div
+                role="radiogroup"
+                aria-label="Who did you hire?"
+                className="max-h-48 space-y-2 overflow-y-auto"
+              >
+                {applicants.map((applicant) => (
+                  <OptionRow
+                    key={applicant.id}
                     value={applicant.id}
                     checked={selectedApplicantId === applicant.id}
-                    onChange={() => setSelectedApplicantId(applicant.id)}
-                    className="accent-brand h-4 w-4"
-                  />
-                  <span className="font-body text-text min-w-0 truncate text-sm">
-                    {applicant.display_name} •{' '}
-                    <span className="capitalize">{applicant.status}</span>
-                    {applicant.match_score != null && <> • {applicant.match_score}pts</>}
+                    onSelect={() => setSelectedApplicantId(applicant.id)}
+                  >
+                    <span className="font-body text-text min-w-0 truncate text-sm">
+                      {applicant.display_name} •{' '}
+                      {applicant.status === 'hired' ? 'Hired' : 'Offered'}
+                      {applicant.match_score != null && <> • {applicant.match_score}% match</>}
+                    </span>
+                  </OptionRow>
+                ))}
+
+                <OptionRow
+                  value=""
+                  checked={selectedApplicantId === null}
+                  onSelect={() => setSelectedApplicantId(null)}
+                >
+                  <span className="font-body text-text text-sm">
+                    Hired someone outside TopFarms
                   </span>
-                </label>
-              ))}
+                </OptionRow>
+              </div>
+
+              {applicants.length > 0 && (
+                <p className="text-text-subtle text-xs">
+                  Only people at Offered or Hired are listed. To hire someone else, move them to
+                  Offered on the{' '}
+                  <Link
+                    to={applicantsBoard}
+                    className="text-brand-hover focus-visible:outline-brand rounded-8 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    applicants board
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
           )}
         </div>
+
+        {selected?.status === 'offered' && (
+          <div className="bg-warn-bg border-warn rounded-12 border-[1.5px] p-4">
+            <p className="font-body text-text text-label">
+              Confirming hires <span className="font-bold">{selected.display_name}</span> and
+              sends the placement fee invoice to your email: the fee you agreed when you
+              shortlisted them, + GST.
+            </p>
+            <p className="text-text-muted text-label mt-1.5">Payment due within 14 days.</p>
+          </div>
+        )}
       </div>
     </Dialog>
+  )
+}
+
+function OptionRow({
+  value,
+  checked,
+  onSelect,
+  children,
+}: {
+  value: string
+  checked: boolean
+  onSelect: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <label
+      className={cn(
+        'rounded-8 flex cursor-pointer items-center gap-3 border-[1.5px] p-3 transition-colors duration-150',
+        checked ? 'border-brand bg-brand-50' : 'border-border hover:border-brand-hover',
+      )}
+    >
+      <input
+        type="radio"
+        name="applicant"
+        value={value}
+        checked={checked}
+        onChange={onSelect}
+        className="accent-brand h-4 w-4"
+      />
+      {children}
+    </label>
   )
 }

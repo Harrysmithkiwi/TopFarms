@@ -3,7 +3,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import type { ReactElement } from 'react'
 
 const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: rpcMock, from: vi.fn() } }))
@@ -14,6 +16,9 @@ import { PlacementFeeModal } from '@/pages/dashboard/employer/PlacementFeeModal'
 import { HireConfirmModal } from '@/pages/dashboard/employer/HireConfirmModal'
 import { MarkFilledModal } from '@/pages/jobs/MarkFilledModal'
 
+// MarkFilledModal links to the applicants board, so it needs a router.
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>)
+
 const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8')
 
 beforeEach(() => {
@@ -21,14 +26,15 @@ beforeEach(() => {
 })
 
 describe('MarkFilledModal waits for the list', () => {
-  it('Confirm is disabled while applicants load', async () => {
+  it('Confirm is disabled while applicants load, and until a choice is made', async () => {
     let release: (v: unknown) => void = () => {}
     rpcMock.mockImplementation(() => new Promise((r) => (release = r)))
     render(<MarkFilledModal jobId="j" isOpen onClose={() => {}} onFilled={() => {}} />)
     const confirm = screen.getByRole('button', { name: /confirm filled/i })
     expect(confirm).toBeDisabled()
     release({ data: [], error: null })
-    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(await screen.findByLabelText(/outside TopFarms/i))
+    expect(confirm).toBeEnabled()
   })
 })
 
@@ -91,7 +97,7 @@ describe('MarkFilledModal', () => {
     {
       id: 'a1',
       seeker_id: 's1',
-      status: 'shortlisted',
+      status: 'offered',
       display_name: 'Jane Doe',
       match_score: null,
     },
@@ -101,15 +107,15 @@ describe('MarkFilledModal', () => {
     rpcMock.mockResolvedValue({ data: [], error: null })
     render(<MarkFilledModal jobId="j1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
     screen.getByRole('dialog', { name: 'Mark as filled' })
-    await waitFor(() => expect(screen.getByText('No applicants via TopFarms')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Nobody is at Offered yet')).toBeInTheDocument())
     expect(screen.queryByLabelText(/hire date/i)).toBeNull()
   })
 
-  it('never renders "nullpts" and needs a choice before confirm', async () => {
+  it('never renders "null% match" and needs a choice before confirm', async () => {
     rpcMock.mockResolvedValue({ data: applicants, error: null })
     render(<MarkFilledModal jobId="j1" isOpen onClose={vi.fn()} onFilled={vi.fn()} />)
     await waitFor(() => expect(screen.getByText(/Jane Doe/)).toBeInTheDocument())
-    expect(document.body.textContent).not.toMatch(/nullpts/)
+    expect(document.body.textContent).not.toMatch(/null/)
     const confirm = screen.getByRole('button', { name: /confirm filled/i })
     expect(confirm).toBeDisabled()
     fireEvent.click(screen.getByLabelText(/Jane Doe/))
@@ -125,6 +131,6 @@ describe('MarkFilledModal', () => {
     fireEvent.click(retry)
     await waitFor(() => expect(screen.getByText(/Jane Doe/)).toBeInTheDocument())
     expect(rpcMock).toHaveBeenCalledTimes(2)
-    expect(screen.queryByText('No applicants via TopFarms')).toBeNull()
+    expect(screen.queryByText('Nobody is at Offered yet')).toBeNull()
   })
 })

@@ -16,6 +16,7 @@ import { PlacementFeeModal } from '@/pages/dashboard/employer/PlacementFeeModal'
 import { HireConfirmModal } from '@/pages/dashboard/employer/HireConfirmModal'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
+import { hireApplicant } from '@/lib/hire'
 import { useAuth } from '@/hooks/useAuth'
 import type { PayUnit } from '@/lib/formatPay'
 import type { ApplicationStatus, MatchScore, SeekerContact } from '@/types/domain'
@@ -562,25 +563,11 @@ export function ApplicantDashboard() {
     // snapshot (or the job row) and all context (emails, names) from its own tables.
     const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
 
-    // Call Edge Function to create Stripe Invoice + send seeker hire notification email
-    const { error } = await supabase.functions.invoke('create-placement-invoice', {
-      body: {
-        application_id: pendingHireApp.id,
-        fee_tier: feeCalc.tier,
-        amount_nzd: feeCalc.amount,
-        rating,
-      },
+    // The one hire path (src/lib/hire.ts): invoice, then hired. Mark as filled uses it too.
+    await hireApplicant(pendingHireApp.id, {
+      rating,
+      fee: { tier: feeCalc.tier, amount: feeCalc.amount },
     })
-
-    if (error) throw error
-
-    // Update application status to hired
-    const { error: statusErr } = await supabase
-      .from('applications')
-      .update({ status: 'hired' })
-      .eq('id', pendingHireApp.id)
-
-    if (statusErr) throw statusErr
 
     // Update local state
     setApplicants((prev) =>
