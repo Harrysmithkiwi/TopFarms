@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { reportError } from '@/lib/observability'
+import { isNewApplication } from '@/lib/newApplicants'
 
 // Section labels: sentence case at the 13px label step. Were 11px uppercase tracked
 // semibold with an inline colour (W5-applicants-13).
@@ -66,6 +67,7 @@ interface ApplicantPanelApplication {
   status: ApplicationStatus
   cover_note?: string
   created_at: string
+  viewed_at?: string | null
   interview_accepted_at?: string | null
   seeker_profiles: SeekerProfile
   seeker_skills?: SeekerSkill[]
@@ -251,6 +253,12 @@ export function ApplicantPanel({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="font-body text-text truncate text-[14px] font-bold">{seekerLabel}</p>
+              {/* Not opened yet; cleared by the first expand (ApplicantDashboard). */}
+              {isNewApplication(application) && (
+                <Tag variant="blue" className="flex-shrink-0">
+                  New <span className="sr-only">application, not opened yet</span>
+                </Tag>
+              )}
               {/* Phase 21 plan 21-08 — Track B: visible to employer when seeker has ≥1 approved doc. */}
               <DocumentsVerifiedBadge hasVerifiedDocuments={hasVerifiedDocuments} />
             </div>

@@ -16,7 +16,9 @@ import { PlacementFeeModal } from '@/pages/dashboard/employer/PlacementFeeModal'
 import { HireConfirmModal } from '@/pages/dashboard/employer/HireConfirmModal'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
+import { hireApplicant } from '@/lib/hire'
 import { useAuth } from '@/hooks/useAuth'
+import { markApplicationViewed } from '@/lib/newApplicants'
 import type { PayUnit } from '@/lib/formatPay'
 import type { ApplicationStatus, MatchScore, SeekerContact } from '@/types/domain'
 import {
@@ -487,6 +489,16 @@ export function ApplicantDashboard() {
         a.id === acknowledgedAppId ? { ...a, status: 'shortlisted' as ApplicationStatus } : a,
       ),
     )
+    // Bulk shortlist works from the checkboxes, so the row may never have been expanded.
+    // Shortlisting it is opening it: stop counting it as new.
+    if (!pendingShortlistApp.viewed_at) {
+      void markApplicationViewed(acknowledgedAppId).then((viewedAt) => {
+        if (!viewedAt) return
+        setApplicants((prev) =>
+          prev.map((a) => (a.id === acknowledgedAppId ? { ...a, viewed_at: viewedAt } : a)),
+        )
+      })
+    }
 
     // Fetch newly revealed contacts (RLS now allows access since placement_fees.acknowledged_at is set)
     const seekerUserId = pendingShortlistApp.seeker_profiles.user_id
@@ -562,25 +574,11 @@ export function ApplicantDashboard() {
     // snapshot (or the job row) and all context (emails, names) from its own tables.
     const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
 
-    // Call Edge Function to create Stripe Invoice + send seeker hire notification email
-    const { error } = await supabase.functions.invoke('create-placement-invoice', {
-      body: {
-        application_id: pendingHireApp.id,
-        fee_tier: feeCalc.tier,
-        amount_nzd: feeCalc.amount,
-        rating,
-      },
+    // The one hire path (src/lib/hire.ts): invoice, then hired. Mark as filled uses it too.
+    await hireApplicant(pendingHireApp.id, {
+      rating,
+      fee: { tier: feeCalc.tier, amount: feeCalc.amount },
     })
-
-    if (error) throw error
-
-    // Update application status to hired
-    const { error: statusErr } = await supabase
-      .from('applications')
-      .update({ status: 'hired' })
-      .eq('id', pendingHireApp.id)
-
-    if (statusErr) throw statusErr
 
     // Update local state
     setApplicants((prev) =>
@@ -884,25 +882,15 @@ export function ApplicantDashboard() {
                     expanded={expandedId === app.id}
                     onToggle={() => {
                       setExpandedId((prev) => (prev === app.id ? null : app.id))
-                      // View tracking: set viewed_at on first expand
+                      // First expand marks it opened: clears the New pill here and the
+                      // counts on the next page load. Local state follows the server only.
                       if (!app.viewed_at) {
-                        const viewedAt = new Date().toISOString()
-                        supabase
-                          .from('applications')
-                          .update({ viewed_at: viewedAt })
-                          .eq('id', app.id)
-                          .then(({ error }) => {
-                            // Only mark it viewed locally once the server has it.
-                            if (error) {
-                              reportError('applicant dashboard: mark viewed', error)
-                              return
-                            }
-                            setApplicants((prev) =>
-                              prev.map((a) =>
-                                a.id === app.id ? { ...a, viewed_at: viewedAt } : a,
-                              ),
-                            )
-                          })
+                        void markApplicationViewed(app.id).then((viewedAt) => {
+                          if (!viewedAt) return
+                          setApplicants((prev) =>
+                            prev.map((a) => (a.id === app.id ? { ...a, viewed_at: viewedAt } : a)),
+                          )
+                        })
                       }
                     }}
                     isSelected={selectedIds.has(app.id)}

@@ -8,6 +8,8 @@ import { Menu, X, Leaf } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { dashboardPathFor } from '@/lib/routing'
 import { SEEKER_NAV, isNavItemActive } from '@/lib/seekerNav'
+import { useNewApplicationCounts } from '@/lib/newApplicants'
+import { NewApplicationsBadge } from '@/components/ui/NewApplicationsBadge'
 
 // Keep in step with Sidebar.tsx employerItems (tests/wave5-F-shell.test.tsx checks parity).
 // On a phone this list IS the employer's nav: MobileBottomNav is seeker-only (W5-shell-05).
@@ -48,6 +50,17 @@ export function Nav({ links = true }: { links?: boolean } = {}) {
   const navLinks = session ? (role === 'employer' ? employerLinks : seekerLinks) : publicLinks
 
   const avatarLetter = session?.user?.email?.[0]?.toUpperCase() ?? '?'
+
+  // Employers only (idle for anyone else). Rides on the employer's Dashboard link.
+  const newApps = useNewApplicationCounts()
+  const newBadge = (to: string) =>
+    to === '/dashboard/employer' && newApps.status === 'ready' && newApps.total > 0 ? (
+      // The space keeps the accessible name "Dashboard 3 new applications".
+      <>
+        {' '}
+        <NewApplicationsBadge count={newApps.total} className="ml-1" />
+      </>
+    ) : null
 
   const navLinkClass = (isActive: boolean) =>
     [
@@ -92,6 +105,7 @@ export function Nav({ links = true }: { links?: boolean } = {}) {
                 className={navLinkClass(isNavItemActive(link, pathname))}
               >
                 {link.label}
+                {newBadge(link.to)}
               </Link>
             ))}
         </div>
@@ -211,6 +225,7 @@ export function Nav({ links = true }: { links?: boolean } = {}) {
                 ].join(' ')}
               >
                 {link.label}
+                {newBadge(link.to)}
               </Link>
             ))}
           </div>
