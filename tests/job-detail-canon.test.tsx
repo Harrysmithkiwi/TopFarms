@@ -38,7 +38,7 @@ const { fromMock, toastMock, authState } = vi.hoisted(() => ({
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: fromMock,
-    rpc: vi.fn(),
+    rpc: vi.fn(() => Promise.resolve({ data: [], error: null })),
     functions: { invoke: vi.fn(() => Promise.resolve({ data: null, error: null })) },
   },
 }))

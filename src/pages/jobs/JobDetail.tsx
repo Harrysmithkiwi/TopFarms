@@ -43,7 +43,7 @@ import type {
   EmployerVerification,
   TrustLevel,
   VerificationMethod,
-  MatchScore,
+  SeekerMatch,
 } from '@/types/domain'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -78,7 +78,6 @@ interface SimilarJob {
   region: string
   salary_min?: number
   salary_max?: number
-  matchScore?: number
 }
 
 interface JobDetailData extends JobListing {
@@ -215,7 +214,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
   const [reloadNonce, setReloadNonce] = useState(0)
 
   // Seeker-specific state
-  const [matchScore, setMatchScore] = useState<MatchScore | null>(null)
+  const [matchScore, setMatchScore] = useState<SeekerMatch | null>(null)
   const [seekerProfileId, setSeekerProfileId] = useState<string | null>(null)
   const [hasApplied, setHasApplied] = useState(false)
   const [applyModalOpen, setApplyModalOpen] = useState(false)
@@ -347,17 +346,13 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
         if (profile) {
           setSeekerProfileId(profile.id)
 
-          // Fetch match score
-          const { data: scoreData } = await supabase
-            .from('match_scores')
-            .select('total_score, breakdown, explanation')
-            .eq('seeker_id', profile.id)
-            .eq('job_id', jobId)
-            .maybeSingle()
-          if (scoreData) setMatchScore(scoreData as MatchScore)
+          // The seeker's own match, as words (L-10): get_my_match_bands never returns the number.
+          const { data: bands } = await supabase.rpc('get_my_match_bands', { p_job_ids: [jobId] })
+          const scoreData = ((bands ?? []) as SeekerMatch[])[0] ?? null
+          if (scoreData) setMatchScore(scoreData)
 
           // Trigger async AI explanation if score exists but explanation is missing
-          if (scoreData && !scoreData.explanation) {
+          if (scoreData && !scoreData.has_explanation) {
             supabase.functions
               .invoke('generate-match-explanation', {
                 body: { seeker_id: profile.id, job_id: jobId },
@@ -962,7 +957,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
             {/* Mobile match breakdown (below main content) */}
             {isSeeker && matchScore && (
               <div className="lg:hidden">
-                <MatchBreakdown score={matchScore} />
+                <MatchBreakdown match={matchScore} />
               </div>
             )}
             {isVisitor && (
@@ -978,7 +973,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 of air. At an 80px offset the card tucked under the breadcrumb. */}
             <div className="sticky top-[calc(var(--header-h)+60px)] space-y-4">
               {/* Match breakdown for seekers */}
-              {isSeeker && matchScore && <MatchBreakdown score={matchScore} />}
+              {isSeeker && matchScore && <MatchBreakdown match={matchScore} />}
               {isVisitor && <MatchTeaser jobPath={jobPath} />}
 
               {/* Sidebar: quick facts, similar jobs, farm profile */}
@@ -1042,7 +1037,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
             {matchScore && (
               <div className="flex items-center gap-2 lg:hidden">
-                <MatchBand score={matchScore.total_score} />
+                <MatchBand band={matchScore.band} />
                 <span className="text-sm font-bold text-text">
                   Match
                 </span>
