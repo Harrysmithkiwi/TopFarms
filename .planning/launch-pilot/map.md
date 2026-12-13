@@ -158,7 +158,7 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 
 | Ticket | Done when |
 |---|---|
-| **L-12 · Revoke `compute_match_score`** (Q16) | `has_function_privilege('authenticated', …)` is false. No client code calls it directly (grep 2026-12-13), and every RPC that wraps it is `SECURITY DEFINER` (checked in `pg_proc`). Seeker and employer pages still render a band |
+| **L-12 · Revoke `compute_match_score`** (Q16). **Already done: migration 080; prod ACL checked 2026-12-13 is postgres and service_role only.** Still owed: confirm pages render a band | `has_function_privilege('authenticated', …)` is false. No client code calls it directly (grep 2026-12-13), and every RPC that wraps it is `SECURITY DEFINER` (checked in `pg_proc`). Seeker and employer pages still render a band |
 | **L-10 · Match band computed on the server** (Q14, A4) | The seeker's payload has a band word and no numeric score (checked in the network tab). The 80/60 thresholds live only in that SQL function; `MatchBand` and `MatchCircle` render the word they're given, and L-24 reuses it |
 | **L-11 · Atomic skills save** (Q15) | One RPC in one transaction; a test that fails halfway leaves the old skills intact |
 | **L-14 · `ref` stored on signup** (Q25, Q50) | `/signup?role=seeker&ref=fb` writes `fb`; `?ref=junk` writes `other`; no ref writes NULL |
