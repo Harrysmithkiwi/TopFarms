@@ -144,3 +144,11 @@ describe('seeker components render the words they are given', () => {
     expect(text).not.toMatch(/\d/)
   })
 })
+
+describe('L-10: generate-match-explanation never returns its text to the seeker', () => {
+  it('responds without the explanation body', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('supabase/functions/generate-match-explanation/index.ts', 'utf8')
+    expect(src).not.toMatch(/JSON\.stringify\(\{\s*explanation/)
+  })
+})
