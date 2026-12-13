@@ -125,7 +125,7 @@ export function MatchBreakdown(props: MatchBreakdownProps) {
         ) : (
           <MatchBand band={match!.band} />
         )}
-        <p className="font-body text-text-muted mt-2 text-[12px] font-medium">Overall match</p>
+        <p className="font-body text-text-muted mt-2 text-xs font-medium">Overall match</p>
       </div>
 
       {/* Blockers first: a gate changes whether the role is possible at all, so it belongs
@@ -186,11 +186,11 @@ export function MatchBreakdown(props: MatchBreakdownProps) {
                   )}
                 </div>
                 {score ? (
-                  <span className="font-body text-text-subtle w-10 flex-shrink-0 text-right text-[12px] tabular-nums">
+                  <span className="font-body text-text-subtle w-10 flex-shrink-0 text-right text-xs tabular-nums">
                     {notApplicable ? '—' : `${dimScore}/${dim.max}`}
                   </span>
                 ) : (
-                  <span className="font-body text-text-muted w-14 flex-shrink-0 text-right text-[12px]">
+                  <span className="font-body text-text-muted w-14 flex-shrink-0 text-right text-xs">
                     {word ? DIMENSION_WORDS[word].label : ''}
                   </span>
                 )}

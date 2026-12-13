@@ -7,7 +7,7 @@ time is pure waste.
 
 | Script | Use |
 |---|---|
-| `ledger.mjs` | Regenerates `docs/design/phase-5-ledger.md` — the work list, by surface |
+| `ledger.mjs` | Regenerates `docs/_superseded/2026-12-13/design/phase-5-ledger.md` — the work list, by surface |
 | `migrate.mjs <file>` | Single-property inline colour styles → Tailwind utilities, merged into the enclosing tag className. **Reports what it cannot handle rather than dropping it.** Run on ONE file at a time and read the diff |
 | `shot.mjs <label> <route...>` | Before/after screenshots at 1200 and 360 into the scratchpad. Stubs the Supabase REST `/jobs` response so `/jobs` and `/jobs/:id` render against an empty production marketplace — no seeding |
 

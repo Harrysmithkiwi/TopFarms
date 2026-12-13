@@ -58,7 +58,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
           aria-describedby={describedBy}
           className={cn(
-            'font-body text-text placeholder:text-text-subtle bg-surface block w-full resize-y rounded-8 border px-3 py-2.5 text-base leading-6 md:text-[15px]',
+            'font-body text-text placeholder:text-text-subtle bg-surface block w-full resize-y rounded-8 border px-3 py-2.5 text-base leading-6',
             'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
             'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
             error ? 'border-danger focus:border-danger' : 'border-border focus:border-brand',
@@ -68,11 +68,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {(error || helperText || withCount) && (
           <div className="mt-1 flex items-start justify-between gap-3">
             {error ? (
-              <p id={errorId} className="text-danger-text-on-bg font-body text-[12px]">
+              <p id={errorId} className="text-danger-text-on-bg font-body text-xs">
                 {error}
               </p>
             ) : helperText ? (
-              <p id={helperId} className="text-text-subtle font-body text-[12px]">
+              <p id={helperId} className="text-text-subtle font-body text-xs">
                 {helperText}
               </p>
             ) : (
@@ -82,7 +82,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
               <p
                 id={countId}
                 className={cn(
-                  'font-body shrink-0 text-[12px] tabular-nums',
+                  'font-body shrink-0 text-xs tabular-nums',
                   count! > maxLength! * 0.9 ? 'text-warn-text-on-bg' : 'text-text-subtle',
                 )}
               >

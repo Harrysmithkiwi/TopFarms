@@ -47,7 +47,7 @@ function VerificationCard({
             </span>
           )}
         </div>
-        <p className="text-text-muted text-[12px]">{description}</p>
+        <p className="text-text-muted text-xs">{description}</p>
       </div>
       {!isVerified && onStart && (
         <Button

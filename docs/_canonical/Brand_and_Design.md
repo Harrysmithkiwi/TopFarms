@@ -3,7 +3,7 @@
 > **Status:** CANONICAL · **Version:** v3.0 · **Adopted:** 2026-12-09 (design uplift, Phase 1)
 > **Authoritative live source:** `src/index.css` (Tailwind v4 `@theme` tokens — wins on any hex/value).
 > **Token file:** `docs/_canonical/topfarms-tokens.css` — the `@theme` declarations, copied; `tests/canonical-tokens.test.ts` fails if they differ.
-> **Decisions behind it:** `.planning/design-uplift/DECISIONS.md` (D1–D6, D2a). Source of the values: concept C, `design-lab/src/concept-c.css`.
+> **Decisions behind it:** `.planning/design-uplift/DECISIONS.md` (D1–D6, D2a). Source of the values: concept C, `~/dev/topfarms-design-lab/src/concept-c.css` (outside the repo since 2026-12-13).
 > **Supersedes:** `docs/_superseded/2026-12-09/Brand_and_Design-v2.1.md` (v2.1, 2026-08-25), which itself superseded v2.0 and `v12-DIRECTIVE.md`.
 > **Supersedes (archived):** `_archive/2026-06-20/docs/design-system.md` — retired v1 brand (soil/moss earth-tones + Fraunces/DM Sans). Do not use it.
 

@@ -14,7 +14,7 @@
 | File | Owns | Do not duplicate |
 |---|---|---|
 | **`.planning/NOW.md`** | What the work is, right now, across every stream | the current state |
-| **`.planning/PRE-LAUNCH-CHECKLIST.md`** | Launch readiness. **72/100, engineering ceiling ~81** | **the score** |
+| **`.planning/PRE-LAUNCH-CHECKLIST.md`** | Launch readiness | **the score** (stated only there) |
 
 Six readiness scores used to live in three files, and `LAUNCH.md` contradicted itself in its
 own first ten lines. One score, one file, everywhere else cites it.
@@ -30,10 +30,10 @@ own first ten lines. One score, one file, everywhere else cites it.
 | **`docs/design/MARKETING-DESIGN.md`** | Marketing layout, rhythm, voice. Defers on every value |
 | **`docs/PRODUCT.md`** | Product principles. Auto-discovered: **do not move it** |
 | **`CLAUDE.md`** | How to work in this repo. Every rule traces to an incident |
-| **`.planning/design-uplift/`** | The design uplift programme: `DECISIONS.md` (why v3.0 is what it is) and `HANDOVER.md` (the phases). Current until Phase 4 closes it |
-| **`.planning/launch-pilot/map.md`** | The pilot launch plan: destination, the 2026-12-12 rulings (G-1) and the open tickets to 19 January |
+| **`.planning/_archive/2026-12-13/design-uplift/`** | The design uplift programme: `DECISIONS.md` (why v3.0 is what it is) and `HANDOVER.md` (the phases). Current until Phase 4 closes it |
+| **`.planning/launch-pilot/map.md`** | The pilot launch plan: destination, rulings (G-1, G-2), the dated roadmap to 19 January |
 | **`.planning/cold-start-campaign/map.md`** | The T-08 opt-out doc fix and campaign fog. Its decided tickets point to the pilot map |
-| **`docs/agents/`** | Where the engineering skills keep specs and tickets (`issue-tracker.md`): the design uplift's are under `.planning/design-uplift/waves/` |
+| **`docs/agents/`** | Where the engineering skills keep specs and tickets (`issue-tracker.md`): the design uplift's are under `.planning/_archive/2026-12-13/design-uplift/waves/` |
 
 `docs/_canonical/` also holds `PRD.md`, `Data_Architecture.md`, `TopFarms_Master_Compendium.md`
 and `TopFarms_Outreach_Reply_Config.md`.
@@ -41,14 +41,17 @@ and `TopFarms_Outreach_Reply_Config.md`.
 ## Reference — durable, not canon
 
 `docs/SEEKER-INSIGHTS.md` · `docs/TEST-BACKLOG.md` · `docs/immigration/` ·
-`docs/design/contrast.md` (**generated**) · `docs/design/AUDIT.md` · `supabase/migrations/LEDGER.md`
+`docs/design/contrast.md` (**generated**) · `docs/design/AUDIT.md` · `docs/design/v11-DIRECTIVE.md` (§1.3–1.5 product principles) ·
+`supabase/migrations/LEDGER.md` (read by a test) · `docs/OUTREACH-EMAIL.md` (read by a test) ·
+`docs/STRIPE-TEST-HARNESS.md` (read by a test) · `.planning/retros/AUTH-RETRO.md` · `.planning/codebase/` (GSD codebase map)
 
 ## History — banner-marked, kept, not authoritative
 
-`SPEC.md` · `LAUNCH.md` · `UAT_MASTER_REPORT.md` · `SENSE_CHECK_AUDIT_*` · `AUDIT-AGENTIC-*` ·
 `.planning/ROADMAP.md` · `.planning/PROJECT.md` · `.planning/STATE.md` (a tooling anchor for
-`/gsd:*`, not a status report) · `.planning/_archive/` (361 files of shipped work) ·
-`docs/_superseded/<date>/` · `_archive/<date>/`
+`/gsd:*`, not a status report) · `.planning/_archive/<date>/` · `docs/_superseded/<date>/` · `_archive/<date>/`.
+**2026-12-13 sweep:** the root audits (`SPEC.md`, `LAUNCH.md`, `UAT_MASTER_REPORT.md`, …), every dated
+one-off under `.planning/`, the finished design-uplift programme, and the pre-v3.0 landing comps
+moved into the `2026-12-13` folders. Anything not listed on this page is in one of those three places
 
 ## Prompts are messages, not documents
 

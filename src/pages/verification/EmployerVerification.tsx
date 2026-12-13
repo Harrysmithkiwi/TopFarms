@@ -119,13 +119,13 @@ function VerificationCard({
             <h2 className="font-body text-text text-base font-bold">{label}</h2>
 
             {isVerified && (
-              <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+              <span className="font-body text-success-text-on-bg bg-brand-50 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
                 <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                 Verified
               </span>
             )}
             {isPending && (
-              <span className="font-body bg-warn-bg text-warn-text-on-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+              <span className="font-body bg-warn-bg text-warn-text-on-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 Pending review
               </span>
@@ -133,13 +133,13 @@ function VerificationCard({
             {/* Rejection is the one state that needs the employer to act; before this branch a
                 rejected row rendered no badge at all (found on prod 2026-08-17). */}
             {isRejected && (
-              <span className="font-body text-danger-text-on-bg bg-danger-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+              <span className="font-body text-danger-text-on-bg bg-danger-bg flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
                 <X className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                 Action needed
               </span>
             )}
             {!verification && (
-              <span className="font-body text-text-muted bg-surface-2 rounded-full px-2.5 py-0.5 text-[12px] font-medium">
+              <span className="font-body text-text-muted bg-surface-2 rounded-full px-2.5 py-0.5 text-xs font-medium">
                 Not started
               </span>
             )}
