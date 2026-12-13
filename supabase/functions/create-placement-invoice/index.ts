@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
       supabaseClient.auth.admin.getUserById(callerUserId),
       supabaseClient
         .from('applications')
-        .select('seeker_id, seeker_profiles!inner ( user_id ), jobs!inner ( created_at )')
+        .select('status, seeker_id, seeker_profiles!inner ( user_id ), jobs!inner ( created_at )')
         .eq('id', application_id)
         .single(),
     ])
@@ -193,6 +193,15 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+    // Bill only a real hire: an application the seeker withdrew (or the employer declined) after
+    // the list loaded must not produce an invoice. hired is allowed so a retry is idempotent.
+    const appStatus = (appRes.data as { status?: string } | null)?.status
+    if (appStatus !== 'offered' && appStatus !== 'hired') {
+      return new Response(
+        JSON.stringify({ error: `This applicant is ${appStatus ?? 'unavailable'}, not Offered, so there is nothing to invoice.` }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
     }
     const empProfile = empProfileRes.data
     const farm_name: string | null = empProfile?.farm_name ?? null
