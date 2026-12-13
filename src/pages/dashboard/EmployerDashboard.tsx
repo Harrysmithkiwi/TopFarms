@@ -18,6 +18,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useVerifications } from '@/hooks/useVerifications'
 import type { JobListing, JobStatus } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { NewApplicationsBadge } from '@/components/ui/NewApplicationsBadge'
+import { useNewApplicationCounts } from '@/lib/newApplicants'
 import { Shimmer } from '@/components/ui/Skeleton'
 
 const TOTAL_STEPS = 8
@@ -112,6 +114,8 @@ export function EmployerDashboard() {
   const [appCountMap, setAppCountMap] = useState<Map<string, number>>(new Map())
   // W5-dashboard-11: a failed count used to hide every "View applicants" link silently.
   const [countsError, setCountsError] = useState(false)
+  // Unopened applications per job (migration 119). Page load only; hidden until ready.
+  const newApps = useNewApplicationCounts()
 
   // The filter lives in the URL (?tab=) so back, reload and a shared link keep it.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -568,12 +572,15 @@ export function EmployerDashboard() {
                 </Card>
               ) : (
                 <>
-                  {countsError && (
+                  {(countsError || newApps.status === 'error') && (
                     <ErrorState
                       compact
                       className="mb-4"
                       message="We could not load applicant counts"
-                      onRetry={loadJobs}
+                      onRetry={() => {
+                        void loadJobs()
+                        newApps.reload()
+                      }}
                     />
                   )}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -597,6 +604,15 @@ export function EmployerDashboard() {
                                 className="font-body text-brand-hover focus-visible:outline-brand inline-flex min-h-11 items-center rounded-8 text-sm font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                               >
                                 View applicants ({fmt(appCount)})
+                                {newApps.status === 'ready' && (
+                                  <>
+                                    {' '}
+                                    <NewApplicationsBadge
+                                      count={newApps.byJob.get(job.id) ?? 0}
+                                      className="ml-2"
+                                    />
+                                  </>
+                                )}
                               </Link>
                             </div>
                           )}

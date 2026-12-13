@@ -2,6 +2,8 @@ import { Link, useLocation } from 'react-router'
 import { CirclePlus, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { SEEKER_NAV, isNavItemActive, type SeekerNavItem } from '@/lib/seekerNav'
+import { useNewApplicationCounts } from '@/lib/newApplicants'
+import { NewApplicationsBadge } from '@/components/ui/NewApplicationsBadge'
 
 type NavItem = Pick<SeekerNavItem, 'to' | 'label' | 'icon' | 'also'>
 
@@ -33,6 +35,9 @@ export function Sidebar() {
   const { pathname } = useLocation()
 
   const items = role === 'employer' ? employerItems : seekerItems
+  // Employers only (the hook stays idle for anyone else); hidden while loading or on error.
+  const newApps = useNewApplicationCounts()
+  const newTotal = newApps.status === 'ready' ? newApps.total : 0
 
   return (
     // Sticky under the 56px Nav (W5-shell-08), so Sign out stays by the nav on a long page.
@@ -57,6 +62,13 @@ export function Sidebar() {
             >
               <item.icon size={18} aria-hidden="true" />
               <span>{item.label}</span>
+              {item.to === '/dashboard/employer' && newTotal > 0 && (
+                // The space keeps the accessible name "Dashboard 3 new applications".
+                <>
+                  {' '}
+                  <NewApplicationsBadge count={newTotal} className="ml-auto" />
+                </>
+              )}
             </Link>
           )
         })}
