@@ -17,7 +17,7 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 roadmap runs in five dated weeks: design and copy, backend changes over the holidays, prove the
 loop on prod, ready the pilot, tranche 1 on 19 January. Tickets L-01 to L-26. Critical path
 (audit 2026-12-13): L-17 → L-10 + L-13 → L-24 seeker alerts → L-05 → L-03 phone walks → L-21 → L-23.
-**Audit 2026-12-13:** the verified work list is `.planning/launch-pilot/issues/audit-2026-12-13.md`. **Waiting on Harry:** Q53–Q60 at the end of the map, the farm names (L-21) and the group names (L-22).
+**Audit 2026-12-13:** the verified work list is `.planning/launch-pilot/issues/audit-2026-12-13.md`. Q53–Q60 ruled (map G-3; Vercel stays on Hobby). Week-2 backend build starts now. **Waiting on Harry:** L-17 CI secrets, the farm names (L-21) and the group names (L-22).
 
 PRs #94 (CI on Ubuntu 26.04, react-router patch) and #95 (GST on invoices, legacy document
 URLs, three new sectors, F-07, Day 7) are merged and deployed; CI green on `5fa53e0`.

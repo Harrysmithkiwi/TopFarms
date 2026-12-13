@@ -123,7 +123,7 @@ re-dated; new tickets L-27 (tranche-1 list), L-28 (seeker import rehearsal), L-2
 pointer), L-30 (repo security), L-31 (error visibility). Where it and the tables below disagree,
 the audit wins until the tables are updated.
 
-**19 January holds**, if Q53 and Q55 are answered and L-17 is done by Fri 18 Dec, and Harry can say
+**19 January holds**, now Q53–Q60 are ruled (G-3), if L-17 is done by Fri 18 Dec and Harry can say
 go on the schema PRs over the holidays. Roadmap weeks run Tue–Sat.
 
 ## Roadmap
@@ -141,7 +141,7 @@ real alert) → L-03 (phone walks on the finished build) → L-21 (friendly farm
 | ~~19 Dec~~ | ~~Merge #96 and #97~~ **done 2026-12-13**. Merge #99 (L-25 is not in prod until it does) | |
 | 19 Dec | Put the new seeker test account's details in the CI secrets (I create the account) | L-17 |
 | 22 Dec–2 Jan | Say go on each Phase 3 PR as it turns green, about eight over the holidays | L-09..L-15, L-24 |
-| 19 Dec | Answer the three open questions at the end of this map | Q53–Q55 |
+| ~~19 Dec~~ | ~~Answer the open questions~~ **done 2026-12-13 (G-3)** | Q53–Q60 |
 | after Q54 | Make the repo private (GitHub settings) | L-16 |
 | 19 Dec | Turn on the leaked-password check (Supabase → Auth) | L-18 |
 | 19 Dec | Approve the fee and guarantee wording | L-08 |
@@ -175,10 +175,10 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 | **L-10 · Match band computed on the server** (Q14, A4) | The seeker's payload has a band word and no numeric score (checked in the network tab). The 80/60 thresholds live only in that SQL function; `MatchBand` and `MatchCircle` render the word they're given, and L-24 reuses it |
 | **L-11 · Atomic skills save** (Q15) | One RPC in one transaction; a test that fails halfway leaves the old skills intact |
 | **L-14 · `ref` stored on signup** (Q25, Q50) | `/signup?role=seeker&ref=fb` writes `fb`; `?ref=junk` writes `other`; no ref writes NULL |
-| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45, A1, A2) | First, one `formatPay(min, max, unit, style)` module replaces the 9 local salary formatters (audit list) (they disagree today: "pa", "/yr", "per year", none). `tests/pricing-parity.test.ts` is rewritten to compare results over a table of inputs (hourly, title bumps), not source text. Pricing reads the bands from the constants; Terms stays hand-written. Then: jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 guard is in if Harry rules for it |
+| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45, A1, A2) | First, one `formatPay(min, max, unit, style)` module replaces the 9 local salary formatters (audit list) (they disagree today: "pa", "/yr", "per year", none). `tests/pricing-parity.test.ts` is rewritten to compare results over a table of inputs (hourly, title bumps), not source text. Pricing reads the bands from the constants; Terms stays hand-written. Then: jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 check is in: a job with `pay_unit = hour` must be `casual` |
 | **L-15 · STOP and the do-not-contact list** (Q36, Q39, Q40, Q46, A5) | Smaller than first planned: `lead_suppression` (migration 087) and the single `_lead_intake()` path already exist. L-15 adds a hashed email / Facebook profile URL as an extra key (today's keys are employer name+type and a fingerprint of the post text, so a seeker who posts again slips through), plus the admin "Remove lead (STOP)" button that deletes the row and stores only the hash; the Facebook import and lead harvest both skip a hashed address (a test proves each) |
 | **L-13 · Job-alert consent** (Q29, Q47) | An unticked box at seeker signup and in settings, stored on the profile; existing seekers are false |
-| **L-24 · Seeker job-alert email** (Q48, A3), *critical path* | Consent, the signed unsubscribe and the send-once guard are one module in `supabase/functions/_shared`, so later seeker emails reuse them. A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Q55 decides whether a seeker who signs up after a job went live also gets told |
+| **L-24 · Seeker job-alert email** (Q48, A3), *critical path* | Consent, the signed unsubscribe and the send-once guard are one module in `supabase/functions/_shared`, so later seeker emails reuse them. A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Per Q55, a seeker who signs up after a job went live is not told about it |
 
 ### Week 3 · 5–9 Jan · Prove the whole loop on prod
 
@@ -208,29 +208,20 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 
 The map is done here. Weekly snapshots (Q51) and the six-week Q34 decision are the pilot itself.
 
-## Open questions for Harry (G-3, raised in review 2026-12-13)
+## G-3 · Audit rulings (CLOSED 2026-12-13)
 
-❓ **Q53 · Can hourly pay be used to dodge the fee?** Q44 puts every hourly job in the $200
-band. A farm could list a $90k manager role as "$43/hr" and pay $400 (after the title bump)
-instead of $800. *Recommend:* allow hourly pay only on `casual` jobs, enforced by a database check.
-Relief work is hourly in real life, and permanent roles are advertised by the year.
+Harry agreed every recommendation except Q60.
 
-❓ **Q54 · Does making the repo private switch the merge gate off?** On GitHub's free plan a
-private repo can't enforce branch protection, which would drop the required `quality` and `e2e`
-checks just before eight schema PRs. Claude couldn't read your plan with the current token.
-*Recommend:* check Settings → Billing. If it's Free, either upgrade to GitHub Pro (about US$4 a month)
-or make the repo private only after week 2's PRs have merged.
-
-❓ **Q55 · Do the first jobs alert anyone?** Alerts fire when a job goes live, but Q19 puts the
-friendly farms' jobs up (by 14 January) before seekers sign up (from 15 January). So those jobs
-alert nobody. *Recommend:* accept it. New seekers land on a board that already shows those jobs, and
-alerts are for jobs posted after they join. The alternative is a "jobs that match you" email at
-signup, which is a second email to build on the critical path.
-
-❓ **Q56–Q60 · raised by the audit** (full text in `issues/audit-2026-12-13.md` § 5): Q56 `ref`
-already carries lead-id attribution, so channel refs share the param · Q57 STOP today keeps the
-name in plaintext and the row, against Q36/Q40 · Q58 confirm week 2 starts next session · Q59 close the five
-old PRs · Q60 Vercel's Terms limit Hobby to non-commercial use; move to Pro before tranche 1.
+| # | Question | Ruling |
+|---|---|---|
+| Q53 | Hourly pay dodging the fee | Hourly pay only on `casual` jobs, enforced by a database check. Goes in L-09 |
+| Q54 | Private repo on GitHub Free | Stay public until week 2's PRs merge, then go private on GitHub Pro so `quality` and `e2e` stay required (L-16) |
+| Q55 | First jobs alert nobody | Accepted. Alerts are for jobs posted after a seeker joins; no signup digest |
+| Q56 | `ref` already means a lead id | One `ref` param: a hex or UUID keeps today's lead attribution; `fb`, `email`, `friend` are channels; anything else is `other`. Goes in L-14 |
+| Q57 | STOP keeps the name | L-15 hashes the suppression key, drops `display_name` from the audit entry, deletes the lead row, and covers `lead_staging` |
+| Q58 | When week 2 starts | Next session, a week early |
+| Q59 | Old PRs #2, #3, #37, #38, #85 | Close all five; branches stay |
+| Q60 | Vercel Hobby is non-commercial only | **Declined: stay on Hobby.** Harry's call. Accepted risk: Vercel's Terms allow it to pause a Hobby project used commercially. Revisit if Vercel flags the project or limits are hit |
 
 ## Not yet specified
 
