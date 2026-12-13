@@ -44,7 +44,7 @@ on:
     inputs:
       run_migrations:
         description: >-
-          Attempt `supabase db push`. Leave OFF unless CLAUDE.md §6 pooler auth
+          Attempt `supabase db push`. Leave OFF unless CLAUDE.md (Credential failures) pooler auth
           has been resolved — it fails with SASL 28P01 and turns every manual
           run red for a reason unrelated to what you deployed.
         type: boolean

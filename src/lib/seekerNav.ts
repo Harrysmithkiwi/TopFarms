@@ -14,7 +14,7 @@ import {
  * Before this file existed there were three drifting copies: Nav.tsx said
  * "Find Work", Sidebar.tsx said "Find Jobs", ShellNav.tsx said "Find work",
  * and the mobile slide-out showed a subset that left Dashboard, Saved and
- * Profile unreachable on a phone. One label per intent (CLAUDE.md §10) means
+ * Profile unreachable on a phone. One label per intent (CLAUDE.md (Design)) means
  * one list, consumed everywhere: Sidebar, Nav, ShellNav, MobileBottomNav.
  *
  * `primary` marks the five items that fit a phone bottom bar; the rest are

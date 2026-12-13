@@ -171,7 +171,7 @@ describe('the shared helper keeps its safety properties', () => {
     expect(auth).toMatch(/payload\.aud !== 'authenticated'/)
   })
 
-  it('never calls auth.getUser on a service-role client (BFIX-05 / CLAUDE.md §5)', () => {
+  it('never calls auth.getUser on a service-role client (BFIX-05 / CLAUDE.md (Supabase, verify_jwt))', () => {
     // Strip comments first — the module's own header documents WHY that call must not be
     // made, and matching the warning would be a false positive.
     const code = auth

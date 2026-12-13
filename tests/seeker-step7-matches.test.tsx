@@ -5,7 +5,7 @@
  * supabase mock returns no matches, so the list never renders there.
  *
  * W3-seeker-step7-02 — "Find work" is the only permitted label for that intent
- * (CLAUDE.md §10, v11-DIRECTIVE). This screen said "Browse Jobs" twice and
+ * (CLAUDE.md (Design), v11-DIRECTIVE). This screen said "Browse Jobs" twice and
  * "Browse all jobs" once.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'

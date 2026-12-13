@@ -27,7 +27,7 @@
 //                                              verification decision exists)
 //
 // Deployed verify_jwt = true: called from the admin browser, so the gateway has
-// already validated the JWT (CLAUDE.md §5 — decode locally, do not re-validate).
+// already validated the JWT (CLAUDE.md (Supabase, verify_jwt) — decode locally, do not re-validate).
 // ============================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'

@@ -3,7 +3,7 @@
  *
  * Three things the page could only be wrong about at runtime:
  *
- *   a) Labels. One label per intent sitewide (CLAUDE.md §10, spec §Labels): "Find work",
+ *   a) Labels. One label per intent sitewide (CLAUDE.md (Design), spec §Labels): "Find work",
  *      "Sign in", "Create a profile". The page shipped "Log In" and "Sign Up Free", and
  *      "Apply Now" where the in-flow action is "Apply".
  *   b) Share. `navigator.clipboard.writeText` returns a promise and the page ignored it,

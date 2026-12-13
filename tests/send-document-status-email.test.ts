@@ -2,7 +2,7 @@
 //
 // Static-source test (no Deno runtime, no jsdom): readFileSync + regex across
 // the function body + supabase/config.toml. Verifies the function preserves
-// CLAUDE.md §5 gateway-trust + Phase 18.1 SC-3 WEBHOOK_SECRET + RESEARCH.md
+// CLAUDE.md (Supabase, verify_jwt) gateway-trust + Phase 18.1 SC-3 WEBHOOK_SECRET + RESEARCH.md
 // §Pattern 4 (3 templates: approved / rejected / needs_resubmission) across
 // future refactors. Pure-Node; runtime <50ms.
 //
