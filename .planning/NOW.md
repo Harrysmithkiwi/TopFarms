@@ -9,13 +9,15 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 
 ---
 
-## 🧭 PILOT LAUNCH PLAN — 2026-12-12. Charted, nothing started.
+## 🧭 PILOT LAUNCH PLAN — 2026-12-13. Dated roadmap, L-01 and L-02 in PR.
 
 **Read `.planning/launch-pilot/map.md`.** Destination: a six-week Canterbury pilot from about
-19 January 2027 that produces one confirmed hire. Harry ruled on 36 open questions (map § G-1);
-the design ones are also in `design-uplift/DECISIONS.md` § P5. Phases 1–4 (prove the loop,
-money path, backend changes, settings and privacy) run in parallel; tickets L-01 to L-23.
-**Waiting on Harry:** the 3–5 farm names (L-21) and the Facebook group names (L-22).
+19 January 2027 that produces one confirmed hire. Harry ruled on 52 questions (map § G-1 and
+§ G-2); the design and pricing ones are also in `design-uplift/DECISIONS.md` § P5 and § P6. The
+roadmap runs in five dated weeks: design and copy, backend changes over the holidays, prove the
+loop on prod, ready the pilot, tranche 1 on 19 January. Tickets L-01 to L-26. Critical path:
+L-24 seeker alerts → L-03 phone walks → L-05 → L-21 → L-23.
+**Waiting on Harry:** Q53–Q55 at the end of the map, the farm names (L-21) and the group names (L-22).
 
 PRs #94 (CI on Ubuntu 26.04, react-router patch) and #95 (GST on invoices, legacy document
 URLs, three new sectors, F-07, Day 7) are merged and deployed; CI green on `5fa53e0`.

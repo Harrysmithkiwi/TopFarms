@@ -239,3 +239,12 @@ Answered in the launch-pilot grilling (`.planning/launch-pilot/map.md` § G-1). 
 - **Placeholder photographs ship for the pilot.** Owned photography replaces them after it.
 - **Manager-role fee: the copy follows the code.** Pricing, onboarding Step 6 and the Terms say "manager roles move up one band", because a flat $800 overcharges a manager on an entry salary.
 - **F-07 required-skill chips are grey meta chips** and **the Day 7 greeting is "Hi there,"**: both shipped in PR #95 (`5fa53e0`). This supersedes the P4-2 bullet that kept "Great news!".
+
+## P6 · Follow-up rulings (Harry, 2026-12-13)
+
+From the launch-pilot follow-up grilling (`.planning/launch-pilot/map.md` § G-2).
+
+- **The fee bump covers more titles than "manager"** (Q37). The copy names all four keywords the code uses: manager, head, senior and supervisor roles move up one band.
+- **Hourly roles are the $200 band** (Q44), and the title bump still applies. Pricing says so in one line.
+- **"Casual and relief: no guarantee"** is added to the Guarantee card (Q49).
+- **Type sizes follow the canon** (Q41). `docs/DESIGN.md` says body 16 and label 14; `--text-label` moves from 13px to 14px, checked at 390 and 1440.
