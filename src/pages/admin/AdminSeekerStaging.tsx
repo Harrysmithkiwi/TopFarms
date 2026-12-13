@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Link2, ClipboardPaste, Ban } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { Link2, ClipboardPaste } from 'lucide-react'
 import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
 import { AdminTable, RowOpenButton } from '@/components/admin/AdminTable'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -9,6 +8,7 @@ import { KpiCard } from '@/components/admin/KpiCard'
 import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
 import { PasteCapture } from '@/components/admin/PasteCapture'
 import { Button } from '@/components/ui/Button'
+import { StopLeadControl } from '@/components/admin/StopLeadControl'
 import { Tag } from '@/components/ui/Tag'
 import { sourceLabel } from '@/lib/leadDisplay'
 
@@ -152,68 +152,6 @@ function statusOf(row: SeekerStagingRow): { label: string; variant: 'green' | 'w
   if (row.responded_at) return { label: 'Replied', variant: 'warn' }
   if (row.sent_at) return { label: 'Messaged', variant: 'grey' }
   return { label: 'To review', variant: 'grey' }
-}
-
-/**
- * Record that a seeker asked not to be contacted.
- *
- * This screen had no such control at all. 087 closed the gap for PROMOTED leads
- * (`admin_lead_suppress` + a button on Leads), but the seeker lane never promotes — outreach
- * state lives on `lead_staging` and the only action here was "copy link". So a reply of
- * "stop" to a DM had nowhere to go, which is the failure UEMA 2007 actually cares about.
- *
- * `admin_lead_reject` already accepted `p_suppress`; it just had no caller on this screen.
- * Migration 092 makes the suppression it writes hold across a second Facebook handle.
- *
- * Two-step rather than a confirm dialog: a browser modal blocks the extension driving this
- * page, and suppression is not reversible from any UI.
- */
-function OptOutControl({ row, onDone }: { row: SeekerStagingRow; onDone: () => void }) {
-  const [confirming, setConfirming] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  async function suppress() {
-    setSaving(true)
-    const { error } = await supabase.rpc('admin_lead_reject', {
-      p_staging_id: row.id,
-      p_suppress: true,
-      p_reason: 'opted_out',
-    })
-    setSaving(false)
-    if (error) {
-      toast.error(`Could not record the opt-out: ${error.message}`)
-      return
-    }
-    toast.success('Opt-out recorded — they will not resurface on a re-capture')
-    onDone()
-  }
-
-  if (!confirming) {
-    return (
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setConfirming(true)}>
-        <Ban size={14} aria-hidden="true" />
-        They asked not to be contacted
-      </Button>
-    )
-  }
-
-  return (
-    <div className="border-border space-y-2 rounded-8 border-[1.5px] p-3">
-      <p className="text-[13px] leading-6" style={{ color: 'var(--color-text)' }}>
-        Records the opt-out and removes them from the queue. Re-capturing this post — or the
-        same post under a different handle — will be blocked from here on. This cannot be
-        undone from the admin screens.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" size="sm" pending={saving} onClick={() => void suppress()}>
-          Record opt-out
-        </Button>
-        <Button variant="outline" size="sm" disabled={saving} onClick={() => setConfirming(false)}>
-          Cancel
-        </Button>
-      </div>
-    </div>
-  )
 }
 
 export function AdminSeekerStaging() {
@@ -438,9 +376,11 @@ export function AdminSeekerStaging() {
                 <Link2 size={14} />
                 Copy signup link
               </Button>
-              <OptOutControl
-                row={selected}
-                onDone={() => {
+              {/* L-15: a seeker never promotes, so STOP works on the staging row itself. */}
+              <StopLeadControl
+                stagingId={selected.id}
+                name={selected.structured.display_name}
+                onRemoved={() => {
                   setSelected(null)
                   setRefreshKey((k) => k + 1)
                 }}

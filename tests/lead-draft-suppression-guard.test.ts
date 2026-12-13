@@ -32,13 +32,13 @@ describe('lead-draft-email refuses suppressed and dead leads', () => {
     expect(draftAt).toBeGreaterThan(-1)
   })
 
-  it('checks lead_suppression with the region-less 087 key', () => {
-    expect(FN).toContain("from('lead_suppression')")
-    // The mirrored key: normalised name + '|' + type — and never region, which is null on
-    // ~1 row in 11 and was exactly how the original F-21 leak happened.
-    const keyExpr = FN.match(/const suppressionKey =[\s\S]*?\n\n/)?.[0] ?? ''
-    expect(keyExpr).toContain("replace(/[^a-zA-Z0-9]+/g, '')")
-    expect(keyExpr).not.toContain('region')
+  it('asks SQL whether the lead is suppressed, not a plaintext key rebuilt in TS', () => {
+    // 114 (L-15): keys are sha256 hashes built by _lead_identity_keys. A TS copy of the old
+    // plaintext name|type key would silently stop matching anything.
+    expect(FN).toContain("rpc('_lead_suppressed'")
+    expect(FN).not.toContain("from('lead_suppression')")
+    const guardAt = FN.indexOf("rpc('_lead_suppressed'")
+    expect(FN.indexOf('await draftWithClaude(', guardAt)).toBeGreaterThan(guardAt)
   })
 
   it('a failed suppression read refuses rather than drafting anyway', () => {
