@@ -183,6 +183,12 @@ export interface SeekerProfileData {
   housing_sub_options?: string[]
   preferred_regions?: string[]
   notice_period_text?: string
+  /**
+   * L-13: opted in to job-alert emails. NOT NULL DEFAULT false in the database (migration
+   * 111), so an existing seeker reads false. Read it with `=== true`: a row loaded before the
+   * column existed has no field at all, and that must never read as consent.
+   */
+  job_alert_consent?: boolean
   // Phase 11 — document upload
   /** @deprecated Replaced by `seeker_documents` table (migration 019, Phase 14 BFIX-03).
    *  New uploads write to `seeker_documents` only; this column is preserved for
