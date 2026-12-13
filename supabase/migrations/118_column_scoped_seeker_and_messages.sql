@@ -6,7 +6,9 @@
 -- row they own:
 --   seeker_profiles   profile_complete_pct, open_to_work, created_at, job_alert_consent_updated_at
 --                     (the consent record's own timestamp), document_urls;
---   seeker_contacts   email (operator-curated; useSeekerContact.ts:96-106 avoids rewriting it);
+--   seeker_contacts   email by UPDATE (operator-curated; useSeekerContact.ts:96-106 avoids
+--                     rewriting it). DELETE stays granted, so delete-and-reinsert can still set
+--                     it: open, not closed here;
 --   message_threads   contact_released, on a thread the user is party to (policy is FOR ALL TO
 --                     public); no UI uses messaging at all.
 --
@@ -33,7 +35,10 @@ BEGIN;
 --   onboarding  SeekerOnboarding.tsx:206 — user_id, onboarding_step, onboarding_complete, and
 --               the setProfileData keys at :120-152 (incl. job_alert_consent);
 --   profile     SeekerProfile.tsx:293 — user_id and the setProfile keys at :246-268;
---   consent     SeekerProfile.tsx:324 — job_alert_consent.
+--   consent     SeekerProfile.tsx:324 — job_alert_consent;
+--   matches     121 (live in prod, on feat/email-budget, not yet on main) granted
+--               UPDATE (matches_seen_at) for SeekerDashboard.tsx:374 on that branch. The table-wide
+--               REVOKE below also revokes column grants, so it is granted again here.
 -- user_id is in UPDATE because the upsert's SET list carries it; the policy's WITH CHECK pins it
 -- to auth.uid(). job_alert_consent_updated_at is stamped by the BEFORE trigger
 -- stamp_job_alert_consent (column privileges are checked on the statement, not the trigger).
@@ -53,14 +58,15 @@ GRANT INSERT (
   herd_sizes_worked, dairynz_level, region, open_to_relocate, accommodation_needed,
   housing_type_pref, pets, couples_seeking, family, visa_status, min_salary, availability_date,
   licence_types, certifications, housing_sub_options, preferred_regions, notice_period_text,
-  job_alert_consent
+  job_alert_consent, matches_seen_at
 ) ON public.seeker_profiles TO authenticated;
 
 -- ── 2. seeker_contacts ─────────────────────────────────────────────────────────
 -- INSERT: useSeekerContact.ts:107 — upsert { user_id, email } with ignoreDuplicates, i.e.
 --   INSERT ... ON CONFLICT DO NOTHING (no UPDATE privilege needed).
 -- UPDATE: useSeekerContact.ts:112 — first_name, last_name, phone.
--- email is INSERT-only: once the row exists it is operator-curated.
+-- email is not in UPDATE: once the row exists it is operator-curated. (A seeker can still
+-- DELETE their row and re-insert it with another email; that is left open, see the PR.)
 REVOKE INSERT, UPDATE ON public.seeker_contacts FROM anon, authenticated;
 GRANT INSERT (user_id, email) ON public.seeker_contacts TO authenticated;
 GRANT UPDATE (first_name, last_name, phone) ON public.seeker_contacts TO authenticated;

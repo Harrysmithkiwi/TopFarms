@@ -103,6 +103,23 @@ describe('column-scoped client writes (117, 118)', () => {
     ).toEqual([])
   })
 
+  it('no migration from 118 on grants anything on the message tables to a client role', () => {
+    const offenders = files
+      .filter((f) => parseInt(f.slice(0, 3), 10) >= 118)
+      .flatMap((f) =>
+        statements(readFileSync(resolve(DIR, f), 'utf8'))
+          .filter(
+            (s) =>
+              /^GRANT /i.test(s) &&
+              /\bTO\b.*\b(anon|authenticated|public)\b/i.test(s) &&
+              (CLOSED_118.some((t) => new RegExp(`public\\.${t}\\b`).test(s)) ||
+                /ALL TABLES IN SCHEMA public/i.test(s)),
+          )
+          .map((s) => `${f}: ${s}`),
+      )
+    expect(offenders, 'message_threads and messages are closed to clients (118)').toEqual([])
+  })
+
   it('the detector catches the shapes it guards against', () => {
     expect(tableWideGrants('GRANT UPDATE ON public.jobs TO authenticated;')).toHaveLength(1)
     expect(
