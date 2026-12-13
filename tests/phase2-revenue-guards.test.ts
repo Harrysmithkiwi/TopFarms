@@ -46,8 +46,8 @@ describe('pricing parity — client copy is display-only and must not drift', ()
     expect(pricing).toMatch(/\['manager',\s*'head',\s*'senior',\s*'supervisor'\]/)
     // Sanity-run the client copy so a behavioural change is caught even if the
     // constants above are refactored.
-    expect(calculatePlacementFee(80000, 100000, 'Farm Worker').amount).toBe(80000)
-    expect(calculatePlacementFee(null, null, 'Farm Hand').amount).toBe(20000)
+    expect(calculatePlacementFee(80000, 100000, 'Farm Worker', 'year').amount).toBe(80000)
+    expect(calculatePlacementFee(null, null, 'Farm Hand', 'year').amount).toBe(20000)
   })
 
   // Pricing model v3 (directive 1.19): listing fees are GONE. This guard used to

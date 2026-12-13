@@ -1,5 +1,8 @@
 import { X } from 'lucide-react'
 import { sectorLabel } from '@/lib/savedSearch'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay } from '@/lib/formatPay'
+import { labelFrom } from '@/types/domain'
 
 interface ActiveFilterPillsProps {
   searchParams: URLSearchParams
@@ -12,7 +15,7 @@ const PILL_LABEL_MAP: Record<string, (v: string) => string> = {
   shed_type: (v) => `Shed: ${v}`,
   region: (v) => `Region: ${v}`,
   role_type: (v) => `Role: ${v.replace(/_/g, ' ')}`,
-  contract_type: (v) => `Contract: ${v}`,
+  contract_type: (v) => `Contract: ${labelFrom(CONTRACT_TYPE_PREFS, v)}`,
   herd_size: (v) => `Herd: ${v}`,
   accommodation_type: (v) => `Accommodation: ${v.replace(/_/g, ' ')}`,
   // Audit F-17: `q` was READ by JobSearch and sent by OpenRolesSection, but appeared in no
@@ -48,13 +51,13 @@ export function ActiveFilterPills({ searchParams, onRemove }: ActiveFilterPillsP
     pills.push({
       key: 'salary_min',
       value: salaryMin,
-      label: `Min: $${(Number(salaryMin) / 1000).toFixed(0)}k`,
+      label: `Min: ${formatPay(Number(salaryMin), Number(salaryMin))}`,
     })
   if (salaryMax)
     pills.push({
       key: 'salary_max',
       value: salaryMax,
-      label: `Max: $${(Number(salaryMax) / 1000).toFixed(0)}k`,
+      label: `Max: ${formatPay(Number(salaryMax), Number(salaryMax))}`,
     })
 
   if (pills.length === 0) return null

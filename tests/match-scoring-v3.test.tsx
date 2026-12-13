@@ -126,8 +126,21 @@ describe('v3: a blocker reads as a blocker, not as lost points', () => {
   it('tells a worker what is in the way without showing them a number', () => {
     // §1.4 forbids the worker a score for themselves. It does not forbid telling them WHY a
     // role does not fit — that is the half they can act on.
-    const { container } = render(<MatchBreakdown score={BLOCKED} audience="worker" />)
+    // L-10: the worker's shape names the fired gate and carries no number.
+    const { container } = render(
+      <MatchBreakdown
+        match={{
+          job_id: 'j',
+          band: 'possible',
+          dimensions: { role: 'differs', contract: 'differs', location: 'strong' },
+          blockers: ['terms'],
+          has_explanation: false,
+        }}
+        audience="worker"
+      />,
+    )
     expect(container.textContent).toMatch(/Blocker/)
+    expect(container.textContent).toMatch(/not the kind of engagement you asked for/i)
     expect((container.textContent ?? '').match(/\d+/g) ?? []).toEqual([])
   })
 

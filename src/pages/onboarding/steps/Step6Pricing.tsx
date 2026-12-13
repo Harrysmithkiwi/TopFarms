@@ -20,7 +20,7 @@ interface Step6Props {
 const BANDS: Array<[string, string]> = [
   ['Under $55,000', PLACEMENT_FEE_TIERS.entry.displayAmount],
   ['$55,000 to $80,000', PLACEMENT_FEE_TIERS.experienced.displayAmount],
-  ['$80,000 and above, and manager roles', PLACEMENT_FEE_TIERS.senior.displayAmount],
+  ['$80,000 and above', PLACEMENT_FEE_TIERS.senior.displayAmount],
 ]
 
 export function Step6Pricing({ onComplete, onBack }: Step6Props) {
@@ -57,6 +57,9 @@ export function Step6Pricing({ onComplete, onBack }: Step6Props) {
             </div>
           ))}
         </dl>
+        <p className="text-text-muted mt-3 text-[13px]">
+          Manager, head, senior and supervisor roles move up one band.
+        </p>
 
         <p className="text-text-muted mt-4 text-[13px]">
           Every placement fee includes a replacement guarantee: 90 days on permanent roles,

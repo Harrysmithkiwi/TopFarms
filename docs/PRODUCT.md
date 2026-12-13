@@ -62,7 +62,7 @@ Audience-specific: many seekers are on older Android devices on rural-NZ data â€
 
 ## Operative documents
 
-- **Authoritative brand spec**: `.planning/v2-migration/TopFarms_Brand_Spec_v2.md`
+- **Authoritative brand spec**: `docs/_canonical/Brand_and_Design.md` (tokens: `src/index.css`)
 - **Migration audit (Phase 0â€“6 plan)**: `.planning/v2-migration/TopFarms_Migration_Audit.md`
 - **Empirical baseline (V1_CLEAN scan)**: `SENSE_CHECK_AUDIT_2026-05-01.md` (repo root)
 

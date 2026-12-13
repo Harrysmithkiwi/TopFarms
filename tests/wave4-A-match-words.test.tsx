@@ -7,7 +7,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
 import { MatchBreakdown } from '@/components/ui/MatchBreakdown'
-import type { JobListing, MatchScore } from '@/types/domain'
+import type { JobListing, MatchScore, SeekerMatch } from '@/types/domain'
 
 const BREAKDOWN: MatchScore['breakdown'] = {
   role: 18,
@@ -24,19 +24,37 @@ const BREAKDOWN: MatchScore['breakdown'] = {
   accommodation: 1,
 }
 
+// The worker's shape for the same pair (L-10, get_my_match_bands): words only.
+const MATCH: SeekerMatch = {
+  job_id: 'job-1',
+  band: 'possible',
+  dimensions: {
+    role: 'strong',
+    salary: 'differs',
+    skills: 'partly',
+    timing: 'partly',
+    contract: 'partly',
+    location: 'partly',
+    herd_size: 'partly',
+    shed_type: 'partly',
+    experience: 'partly',
+    accommodation: 'partly',
+  },
+  blockers: [],
+  has_explanation: true,
+}
+
 const JOB = { id: 'job-1', title: 'Herd manager', description_overview: 'A rotary.' } as JobListing
 
-function openMatchTab(audience?: 'worker' | 'employer') {
+function openMatchTab() {
   const r = render(
     <MemoryRouter>
       <ExpandableCardTabs
         job={JOB}
-        matchBreakdown={BREAKDOWN}
-        totalScore={40}
+        match={MATCH}
         isLoggedIn
         appliedStatus={null}
         onApply={async () => {}}
-        audience={audience}
       />
     </MemoryRouter>,
   )
@@ -58,11 +76,6 @@ describe('ExpandableCardTabs worker view', () => {
     expect(container.innerHTML).not.toMatch(RED_OR_AMBER)
     expect(container.innerHTML).not.toMatch(/--color-(danger|warn)/)
   })
-
-  it('employer still sees points', () => {
-    const { container } = openMatchTab('employer')
-    expect(container.textContent).toMatch(/18\/18/)
-  })
 })
 
 describe('MatchBreakdown explanation', () => {
@@ -73,7 +86,8 @@ describe('MatchBreakdown explanation', () => {
   } as MatchScore
 
   it('is hidden from the worker', () => {
-    const { container } = render(<MatchBreakdown score={score} />)
+    // The worker's payload carries only whether an explanation exists, never its text (L-10).
+    const { container } = render(<MatchBreakdown match={MATCH} />)
     expect(container.textContent).not.toMatch(/Why this match|18\/25/)
   })
 

@@ -18,8 +18,11 @@ the pilot is running. Measuring it is the pilot itself, not this map.
 - **Where it sits.** `.planning/NOW.md` is the cross-stream index. `.planning/cold-start-campaign/map.md`
   still owns T-08 (the opt-out doc fix) and its fog; its decided tickets now point
   here. `.planning/PRE-LAUNCH-CHECKLIST.md` owns the readiness score; this map never states one.
-- **Tickets live inline** until one is picked up, then get `issues/NN-<slug>.md`, the same
-  convention as the cold-start map. Each names the command or evidence that proves it done.
+- **Tickets are files** (since 2026-12-13): every open item is `issues/NN-<slug>.md`, numbered
+  01–31 in critical-path order, with `status`, `owner`, `needed_by`, `blocked_by` and `done_when`
+  in the frontmatter (`docs/agents/issue-tracker.md` conventions). The roadmap tables below are
+  the plan; the files are the live state. **Frontier:** `ready-for-agent` tickets whose
+  `blocked_by` are all `done`: `grep -l "status: ready-for-agent" issues/[0-9]*.md`.
 - **Tags:** **[O]** only Harry · **[C]** Claude can do it · **[M]** needs real users.
 - **Standing rules:** CLAUDE.md applies. Schema, RLS, prod data, push and deploy still need Harry
   in chat. Frontend work goes through `impeccable`. Questions to Harry in prose.
@@ -33,6 +36,8 @@ the pilot is running. Measuring it is the pilot itself, not this map.
 | Staged leads | **394**, all employer, all pending, none contacted. 132 in the last 30 days, 29 of those in Canterbury. Newest 2026-12-11 |
 | Seeker leads ever staged | **0** |
 
+*Re-measured 2026-12-13:* 363 in `lead_staging` (all pending) + 2 in `leads`, not 394; the weekly 90-day purge ran that morning. 0 jobs have **ever** existed in prod. See the audit below.
+
 ## Decisions so far
 
 - [G-1 · Charting grilling](#g-1--charting-grilling-closed-2026-12-12): 36 rulings on pilot
@@ -40,6 +45,9 @@ the pilot is running. Measuring it is the pilot itself, not this map.
 - [G-2 · Follow-up grilling](#g-2--follow-up-grilling-closed-2026-12-13): 16 more rulings, Q37–Q52.
   Fee wording follows the code, hourly pay and the $200 band, STOP and a do-not-contact list,
   and a new ticket: seeker job-alert emails (L-24).
+- [G-3 · Audit rulings](#g-3--audit-rulings-closed-2026-12-13): Q53–Q60. Hourly only on casual,
+  repo private after week 2, one `ref` param, STOP deletes and hashes. Vercel stays on Hobby.
+- [Audit 2026-12-13](issues/audit-2026-12-13.md): the verified list, now split into tickets 01–31.
 
 ## G-1 · Charting grilling (CLOSED 2026-12-12)
 
@@ -113,22 +121,33 @@ A3 alert consent and unsubscribe live in `_shared` · A4 band thresholds only in
 extends `lead_suppression` · A6 nothing else before the pilot. Report: `architecture-review-20261213-1104.html`
 (temp file, not in the repo).
 
+## Verified work list (audit 2026-12-13)
+
+**`issues/audit-2026-12-13.md` is the verified list of what is left**: every open ticket and
+checklist box with evidence, owner, date and blocker; 17 corrections to this map; the critical path
+re-dated; new tickets L-27 (tranche-1 list), L-28 (seeker import rehearsal), L-29 (PRODUCT.md
+pointer), L-30 (repo security), L-31 (error visibility). Where it and the tables below disagree,
+the audit wins until the tables are updated.
+
+**19 January holds**, now Q53–Q60 are ruled (G-3), if L-17 is done by Fri 18 Dec and Harry can say
+go on the schema PRs over the holidays. Roadmap weeks run Tue–Sat.
+
 ## Roadmap
 
 Five weeks, from 15 December 2026 to tranche 1 on 19 January 2027. Each ticket names what proves it
 done. A ticket isn't done until that proof exists; ticking the box doesn't count.
 
-**Critical path:** L-24 (seeker alerts) → L-03 (phone walks on the finished build) → L-05 (first
-real alert) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips past 9 January, tranche 1 slips with it.
+**Critical path** (re-ordered by the 2026-12-13 audit): L-17 (CI seeker) → L-10 + L-13 → L-24 (seeker alerts) → L-05 (first
+real alert) → L-03 (phone walks on the finished build) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips past 9 January, tranche 1 slips with it.
 
 **Harry's own list**, with the week each is needed:
 
 | By | What | Ticket |
 |---|---|---|
-| 19 Dec | Merge #96 and #97 (say the word) | |
+| ~~19 Dec~~ | ~~Merge #96 and #97~~ **done 2026-12-13**. Merge #99 (L-25 is not in prod until it does) | |
 | 19 Dec | Put the new seeker test account's details in the CI secrets (I create the account) | L-17 |
 | 22 Dec–2 Jan | Say go on each Phase 3 PR as it turns green, about eight over the holidays | L-09..L-15, L-24 |
-| 19 Dec | Answer the three open questions at the end of this map | Q53–Q55 |
+| ~~19 Dec~~ | ~~Answer the open questions~~ **done 2026-12-13 (G-3)** | Q53–Q60 |
 | after Q54 | Make the repo private (GitHub settings) | L-16 |
 | 19 Dec | Turn on the leaked-password check (Supabase → Auth) | L-18 |
 | 19 Dec | Approve the fee and guarantee wording | L-08 |
@@ -145,7 +164,7 @@ real alert) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips p
 | **L-02 · NOW.md and BEFORE-FIRST-PUSH** | C | **Done 2026-12-12** |
 | **L-25 · Type sizes to canon** (Q41) — **done 2026-12-13, PR #99** | C | DESIGN.md says 16/14; `--text-label` is 14px; design-gate, `tests/canonical-tokens.test.ts` and vitest pass; screenshots at 390 and 1440 show no wrapped labels |
 | **L-20 · Move `design-lab/`** (Q42) — **done 2026-12-13** | C | The folder is at `~/dev/topfarms-design-lab/`, and `git status` no longer lists it |
-| **L-08 · Fee and guarantee copy** (Q37, Q44, Q49) | C, then Harry approves | Pricing, onboarding Step 6 and the FAQ say: the bands, "manager, head, senior and supervisor roles move up one band", "hourly roles are $200", "Casual and relief: no guarantee". The craft ratchet rule 4 (GST) passes |
+| **L-08 · Fee and guarantee copy** (Q37, Q44, Q49). *Audit: the manager rule is wrong in three files (`Pricing.tsx:55`, `Step6Pricing.tsx:23`, `Terms.tsx:72-73`), not one; the guarantee line is in* | C, then Harry approves | Pricing, onboarding Step 6 and the FAQ say: the bands, "manager, head, senior and supervisor roles move up one band", "hourly roles are $200", "Casual and relief: no guarantee". The craft ratchet rule 4 (GST) passes |
 | **L-19 · Legal drafts** (Q29, Q33, Q35, Q36, Q37) | C drafts | Terms and Privacy carry the fee wording, alert consent, retention wording and the support line. Harry's read-through is in week 4 |
 | **L-17 · Replace the seeker test account** (moved up from week 3). *2026-12-13: the fault is in CI, not local. The local account is a real seeker with a profile; the CI secrets point at a seeker-role account with no profile. Remaining: Harry copies the local values into the two GitHub secrets, then Claude deletes the old account* | C with O | A real seeker account with a seeker profile in the CI secrets; the old employer-shaped one deleted; local and CI run the same suite. It comes first because every seeker-side proof in week 2 passes without testing anything if the seeker account is an employer |
 | **L-16 · Repo private** (after Q54) | O, then C | GitHub shows Private. `gh api repos/Harrysmithkiwi/TopFarms/branches/main/protection` still returns the `quality` and `e2e` checks. Claude watches Actions minutes for a week |
@@ -162,10 +181,10 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 | **L-10 · Match band computed on the server** (Q14, A4) | The seeker's payload has a band word and no numeric score (checked in the network tab). The 80/60 thresholds live only in that SQL function; `MatchBand` and `MatchCircle` render the word they're given, and L-24 reuses it |
 | **L-11 · Atomic skills save** (Q15) | One RPC in one transaction; a test that fails halfway leaves the old skills intact |
 | **L-14 · `ref` stored on signup** (Q25, Q50) | `/signup?role=seeker&ref=fb` writes `fb`; `?ref=junk` writes `other`; no ref writes NULL |
-| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45, A1, A2) | First, one `formatPay(min, max, unit, style)` module replaces the 8 local salary formatters (they disagree today: "pa", "/yr", "per year", none). `tests/pricing-parity.test.ts` is rewritten to compare results over a table of inputs (hourly, title bumps), not source text. Pricing reads the bands from the constants; Terms stays hand-written. Then: jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 guard is in if Harry rules for it |
+| **L-09 · Pay unit and the part-time label** (Q38, Q44, Q45, A1, A2) | First, one `formatPay(min, max, unit, style)` module replaces the 9 local salary formatters (audit list) (they disagree today: "pa", "/yr", "per year", none). `tests/pricing-parity.test.ts` is rewritten to compare results over a table of inputs (hourly, title bumps), not source text. Pricing reads the bands from the constants; Terms stays hand-written. Then: jobs have `pay_unit` (`year` or `hour`). The job form, card and detail show "$28–32/hr". Both pricing files return the $200 band for hourly jobs (`tests/pricing-parity.test.ts` covers it). Match score v3 treats hourly pay as not stated. The label reads "Casual, relief or part-time". Every salary reader is handled: the `/jobs` salary filter and sort, saved searches (`savedSearch.ts`), the applicant dashboard, and the JobPosting JSON-LD in `routes/job-detail.tsx` (`unitText: HOUR`). No hourly "28" ever reads as $28 a year. The Q53 check is in: a job with `pay_unit = hour` must be `casual` |
 | **L-15 · STOP and the do-not-contact list** (Q36, Q39, Q40, Q46, A5) | Smaller than first planned: `lead_suppression` (migration 087) and the single `_lead_intake()` path already exist. L-15 adds a hashed email / Facebook profile URL as an extra key (today's keys are employer name+type and a fingerprint of the post text, so a seeker who posts again slips through), plus the admin "Remove lead (STOP)" button that deletes the row and stores only the hash; the Facebook import and lead harvest both skip a hashed address (a test proves each) |
 | **L-13 · Job-alert consent** (Q29, Q47) | An unticked box at seeker signup and in settings, stored on the profile; existing seekers are false |
-| **L-24 · Seeker job-alert email** (Q48, A3), *critical path* | Consent, the signed unsubscribe and the send-once guard are one module in `supabase/functions/_shared`, so later seeker emails reuse them. A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Q55 decides whether a seeker who signs up after a job went live also gets told |
+| **L-24 · Seeker job-alert email** (Q48, A3), *critical path* | Consent, the signed unsubscribe and the send-once guard are one module in `supabase/functions/_shared`, so later seeker emails reuse them. A new active job emails each consenting seeker it matches at Strong or Good, once (`sendOnceEmail`). The email shows the band word, no number, and a one-click unsubscribe: a new `alert-unsubscribe` function (`verify_jwt` off) takes a signed per-seeker token and sets consent false without signing in. A forged or old token is refused. Tests: no consent means no email; a Possible match means no email; a resumed job sends nothing again; a bad token is refused. Per Q55, a seeker who signs up after a job went live is not told about it |
 
 ### Week 3 · 5–9 Jan · Prove the whole loop on prod
 
@@ -173,7 +192,7 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 |---|---|---|
 | **L-03 · Phone walks** | O | Employer, seeker and reset walks done on a phone against prod; every defect filed. PRE-LAUNCH-CHECKLIST B1, B2, B4 |
 | **L-04 · Match score sanity** | C | Checklist B3: a test job against the test seeker gives the band that the score rules predict |
-| **L-05 · First production runs** | C+O | A document upload opens in the admin view; L-24 delivers a real alert to the seeker test account from L-17; a job expires at 30 days (checked by date in SQL). Checklist E |
+| **L-05 · First production runs** | C+O | A document upload opens in the admin view; L-24 delivers a real alert to the seeker test account from L-17; a job expires at 30 days. *Audit: no job can age 30 days by 9 Jan; prove it by running the cron's `UPDATE` on a back-dated test row inside a rolled-back transaction (Harry's go)*. Checklist E |
 | **L-07 · Stripe test-mode dry run** (Q17) | C, O for keys | On a preview: shortlist, hire, invoice, paid. The test invoice shows the 15% GST line and `placements` has the row |
 
 ### Week 4 · 12–16 Jan · Ready the pilot
@@ -195,24 +214,20 @@ the merge, revokes just after the deploy (Q43). The only thing Harry does is say
 
 The map is done here. Weekly snapshots (Q51) and the six-week Q34 decision are the pilot itself.
 
-## Open questions for Harry (G-3, raised in review 2026-12-13)
+## G-3 · Audit rulings (CLOSED 2026-12-13)
 
-❓ **Q53 · Can hourly pay be used to dodge the fee?** Q44 puts every hourly job in the $200
-band. A farm could list a $90k manager role as "$43/hr" and pay $400 (after the title bump)
-instead of $800. *Recommend:* allow hourly pay only on `casual` jobs, enforced by a database check.
-Relief work is hourly in real life, and permanent roles are advertised by the year.
+Harry agreed every recommendation except Q60.
 
-❓ **Q54 · Does making the repo private switch the merge gate off?** On GitHub's free plan a
-private repo can't enforce branch protection, which would drop the required `quality` and `e2e`
-checks just before eight schema PRs. Claude couldn't read your plan with the current token.
-*Recommend:* check Settings → Billing. If it's Free, either upgrade to GitHub Pro (about US$4 a month)
-or make the repo private only after week 2's PRs have merged.
-
-❓ **Q55 · Do the first jobs alert anyone?** Alerts fire when a job goes live, but Q19 puts the
-friendly farms' jobs up (by 14 January) before seekers sign up (from 15 January). So those jobs
-alert nobody. *Recommend:* accept it. New seekers land on a board that already shows those jobs, and
-alerts are for jobs posted after they join. The alternative is a "jobs that match you" email at
-signup, which is a second email to build on the critical path.
+| # | Question | Ruling |
+|---|---|---|
+| Q53 | Hourly pay dodging the fee | Hourly pay only on `casual` jobs, enforced by a database check. Goes in L-09 |
+| Q54 | Private repo on GitHub Free | Stay public until week 2's PRs merge, then go private on GitHub Pro so `quality` and `e2e` stay required (L-16) |
+| Q55 | First jobs alert nobody | Accepted. Alerts are for jobs posted after a seeker joins; no signup digest |
+| Q56 | `ref` already means a lead id | One `ref` param: a hex or UUID keeps today's lead attribution; `fb`, `email`, `friend` are channels; anything else is `other`. Goes in L-14 |
+| Q57 | STOP keeps the name | L-15 hashes the suppression key, drops `display_name` from the audit entry, deletes the lead row, and covers `lead_staging` |
+| Q58 | When week 2 starts | Next session, a week early |
+| Q59 | Old PRs #2, #3, #37, #38, #85 | Close all five; branches stay |
+| Q60 | Vercel Hobby is non-commercial only | **Declined: stay on Hobby.** Harry's call. Accepted risk: Vercel's Terms allow it to pause a Hobby project used commercially. Revisit if Vercel flags the project or limits are hit |
 
 ## Not yet specified
 

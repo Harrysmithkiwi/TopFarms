@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
 import { FARM_TYPE_OPTIONS } from '@/types/domain'
-import { NZ_REGIONS, roleLabel, ROLE_TYPES } from '@/lib/constants'
+import { NZ_REGIONS, roleLabel, ROLE_TYPES, CONTRACT_TYPE_PREFS } from '@/lib/constants'
 
 const schema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(100, 'Title too long'),
@@ -36,12 +36,6 @@ interface Step1Props {
 
 // Shared with the seeker lane via lib/constants — see ROLE_TYPES there for why.
 const ROLE_TYPE_OPTIONS = ROLE_TYPES.map((r) => ({ value: r, label: roleLabel(r) }))
-
-const CONTRACT_TYPE_OPTIONS = [
-  { value: 'permanent', label: 'Permanent' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'casual', label: 'Casual' },
-]
 
 // Region list DELETED here: it was a hand-written copy of NZ_REGIONS, and this component
 // writes the column compute_match_score compares by exact string equality. Two copies is how
@@ -128,7 +122,7 @@ export function JobStep1Basics({ onComplete, defaultValues, pending }: Step1Prop
               label="Contract type"
               required
               placeholder="Select contract type"
-              options={CONTRACT_TYPE_OPTIONS}
+              options={[...CONTRACT_TYPE_PREFS]}
               value={field.value}
               onValueChange={field.onChange}
               error={errors.contract_type?.message}

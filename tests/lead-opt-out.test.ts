@@ -27,6 +27,10 @@ const SQL = readFileSync(
   'utf-8',
 )
 const ADMIN_LEADS = readFileSync(join(process.cwd(), 'src/pages/admin/AdminLeads.tsx'), 'utf-8')
+const STOP_CONTROL = readFileSync(
+  join(process.cwd(), 'src/components/admin/StopLeadControl.tsx'),
+  'utf-8',
+)
 
 /** Body of a `CREATE OR REPLACE FUNCTION <name>` block, up to the closing `$$;`/`$function$;`. */
 function fnBody(sql: string, name: string): string {
@@ -93,9 +97,12 @@ describe('F-21 — a promoted lead can be suppressed', () => {
   })
 
   it('the admin UI reaches it, behind a confirm', () => {
-    expect(ADMIN_LEADS).toMatch(/rpc\('admin_lead_suppress'/)
-    // Irreversible from that screen, so it must not be a single stray click.
-    expect(ADMIN_LEADS).toMatch(/setConfirming/)
+    // L-15 (migration 114): the Leads drawer now calls admin_lead_stop, which deletes the row
+    // and keeps only hashes. admin_lead_suppress survives only as a wrapper over it.
+    expect(ADMIN_LEADS).toMatch(/<StopLeadControl[\s\S]*leadId=\{lead\.id\}/)
+    expect(STOP_CONTROL).toMatch(/rpc\('admin_lead_stop'/)
+    // Irreversible, so it must not be a single stray click.
+    expect(STOP_CONTROL).toMatch(/setConfirming/)
     // And it must stay distinct from the lifecycle chips: `dead` is our judgement about a
     // lead, an opt-out is their instruction, and conflating them is the original defect.
     expect(ADMIN_LEADS).toMatch(/const STATUSES: LeadRow\['status'\]\[\] = \['new', 'contacted', 'onboarded', 'dead'\]/)

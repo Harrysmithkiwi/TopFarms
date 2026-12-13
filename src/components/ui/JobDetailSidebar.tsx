@@ -9,7 +9,8 @@ import { StarRating } from '@/components/ui/StarRating'
 // only comparison that covers both, and the prop types now admit null so the compiler
 // keeps them honest.
 import { MatchBand } from '@/components/ui/MatchBand'
-import type { JobListing } from '@/types/domain'
+import type { JobListing, MatchBandWord } from '@/types/domain'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
 
 interface SimilarJob {
   id: string
@@ -18,7 +19,9 @@ interface SimilarJob {
   region: string
   salary_min?: number
   salary_max?: number
-  matchScore?: number | null
+  pay_unit?: PayUnit
+  /** Server-computed band (L-10). Never a score: this is the seeker's view. */
+  band?: MatchBandWord | null
 }
 
 interface FarmProfile {
@@ -39,15 +42,6 @@ interface JobDetailSidebarProps {
   isSaved: boolean
   onSaveToggle: () => void
   onShare: () => void
-}
-
-function formatSalaryShort(min?: number, max?: number): string {
-  if (!min && !max) return 'Negotiable'
-  const fmt = (n: number) => `$${Math.round(n / 1000)}k`
-  if (min && max) return `${fmt(min)} – ${fmt(max)}`
-  if (min) return `From ${fmt(min)}`
-  if (max) return `Up to ${fmt(max)}`
-  return 'Negotiable'
 }
 
 const closingSoon = (iso: string) => new Date(iso).getTime() - Date.now() <= 7 * 86_400_000
@@ -90,7 +84,7 @@ export function JobDetailSidebar({
             <li className="flex items-center gap-2">
               <DollarSign className="text-text-subtle h-4 w-4 flex-shrink-0" />
               <span className="font-body text-text-muted text-[13px]">
-                {formatSalaryShort(job.salary_min, job.salary_max)}
+                {formatPay(job.salary_min, job.salary_max, job.pay_unit)}
               </span>
             </li>
           )}
@@ -176,13 +170,13 @@ export function JobDetailSidebar({
                     </p>
                     {(sj.salary_min || sj.salary_max) && (
                       <p className="font-body text-text-subtle text-xs">
-                        {formatSalaryShort(sj.salary_min, sj.salary_max)}
+                        {formatPay(sj.salary_min, sj.salary_max, sj.pay_unit)}
                       </p>
                     )}
                   </div>
-                  {sj.matchScore != null && (
+                  {sj.band != null && (
                     <div className="flex-shrink-0">
-                      <MatchBand score={sj.matchScore} />
+                      <MatchBand band={sj.band} />
                     </div>
                   )}
                 </Link>
