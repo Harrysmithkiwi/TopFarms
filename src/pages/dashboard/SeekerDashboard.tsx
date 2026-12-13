@@ -24,6 +24,7 @@ import { Card } from '@/components/ui/Card'
 import { TrainingDemandCard } from '@/components/ui/TrainingDemandCard'
 import { ApplicationCard } from '@/components/ui/ApplicationCard'
 import { MatchBand } from '@/components/ui/MatchBand'
+import { Tag } from '@/components/ui/Tag'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
@@ -56,6 +57,8 @@ interface SeekerProfile {
   shed_types_experienced?: string[]
   herd_sizes_worked?: string[]
   min_salary?: number
+  /** When they last looked at their matches here (migration 121). Null: never. */
+  matches_seen_at?: string | null
 }
 
 type ApplicationWithJob = Application & {
@@ -63,6 +66,7 @@ type ApplicationWithJob = Application & {
 }
 
 type RecommendedJob = SeekerMatch & {
+  isNew?: boolean
   jobs: {
     id: string
     title: string
@@ -230,6 +234,7 @@ export function SeekerDashboard() {
   )
   const [pendingInterviews, setPendingInterviews] = useState(0)
   const [recommended, setRecommended] = useState<RecommendedJob[]>([])
+  const [newMatchCount, setNewMatchCount] = useState(0)
   const [savedJobs, setSavedJobs] = useState<SavedJobEntry[]>([])
   const [savedTotal, setSavedTotal] = useState(0)
   const [tabsLoading, setTabsLoading] = useState(true)
@@ -300,6 +305,9 @@ export function SeekerDashboard() {
   // The job strip, once the profile says the seeker is onboarded. Its own loading flag, so
   // its retry shows the strip skeleton and never an empty tab (W4-dash-02).
   const seekerId = profile?.onboarding_complete ? profile.id : null
+  // Read once with the profile, before this visit stamps it: "new" means since the LAST visit.
+  // `undefined` (column not there yet) reads as never looked.
+  const matchesSeenAt = profile?.matches_seen_at ?? null
   useEffect(() => {
     if (!seekerId || !userId) return
     let cancelled = false
@@ -322,6 +330,7 @@ export function SeekerDashboard() {
         fetchMyTopMatches<RecommendedJob['jobs']>(
           'id, title, region, status, contract_type, employer_profiles:marketplace_employer_profiles(farm_name)',
           5,
+          matchesSeenAt,
         ),
         supabase
           .from('saved_jobs')
@@ -355,7 +364,19 @@ export function SeekerDashboard() {
           rows.filter((r) => r.status === 'interview' && !r.interview_accepted_at).length,
         )
       }
-      if (recRes.data) setRecommended(recRes.data)
+      if (recRes.data) {
+        setRecommended(recRes.data)
+        setNewMatchCount(recRes.newCount ?? 0)
+        // They have now seen these. Not awaited and not fatal: a failed stamp only means the
+        // same matches read as new next visit.
+        void supabase
+          .from('seeker_profiles')
+          .update({ matches_seen_at: new Date().toISOString() })
+          .eq('id', seekerId!)
+          .then(({ error }) => {
+            if (error) console.error('SeekerDashboard: could not record matches seen', error)
+          })
+      }
       if (savedRes.data) setSavedJobs(savedRes.data as unknown as SavedJobEntry[])
       if (!savedCountRes.error) setSavedTotal(savedCountRes.count ?? 0)
       setTabsLoading(false)
@@ -364,7 +385,7 @@ export function SeekerDashboard() {
     return () => {
       cancelled = true
     }
-  }, [seekerId, userId, tabsNonce])
+  }, [seekerId, userId, tabsNonce, matchesSeenAt])
 
   function retryProfile() {
     setLoadError(false)
@@ -441,7 +462,7 @@ export function SeekerDashboard() {
     : []
 
   const tabs: { key: HomeTab; label: string }[] = [
-    { key: 'foryou', label: 'For you' },
+    { key: 'foryou', label: newMatchCount > 0 ? `For you (${newMatchCount} new)` : 'For you' },
     { key: 'saved', label: savedTotal > 0 ? `Saved (${savedTotal})` : 'Saved' },
     {
       key: 'applied',
@@ -520,7 +541,16 @@ export function SeekerDashboard() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                right={<MatchBand band={rec.band} />}
+                right={
+                  rec.isNew ? (
+                    <span className="flex items-center gap-1.5">
+                      <Tag variant="blue">New</Tag>
+                      <MatchBand band={rec.band} />
+                    </span>
+                  ) : (
+                    <MatchBand band={rec.band} />
+                  )
+                }
               />
             ))}
           </ul>

@@ -13,7 +13,7 @@
 // told about it, and send-once alone would not stop that, because they have no claim row yet).
 // Per (seeker, job) send-once still guards pg_net delivering the same webhook twice.
 
-import { sendOnceEmail, type SendOutcome } from './notify.ts'
+import { DEFERRED_ERROR, sendOnceEmail, type SendOutcome } from './notify.ts'
 import { appUrl, esc, link, note, para, renderEmail, type RenderedEmail } from './email.ts'
 
 /** notification_sends.kind for these emails. One row per (job, recipient). */
@@ -259,7 +259,7 @@ export async function sendJobAlerts(
     pauseMs?: number
   },
 ): Promise<Record<SendOutcome | 'skipped', number>> {
-  const counts: Record<SendOutcome | 'skipped', number> = { sent: 0, duplicate: 0, failed: 0, claim_error: 0, skipped: 0 }
+  const counts: Record<SendOutcome | 'skipped', number> = { sent: 0, duplicate: 0, failed: 0, claim_error: 0, deferred: 0, skipped: 0 }
   let sent = 0
   for (const c of a.candidates) {
     if (!isAlertable(c)) {
@@ -288,13 +288,15 @@ export async function sendJobAlerts(
     // Only first activation alerts, so a failed send is never retried later. A failure releases
     // its claim (notification_sends_claim_key is partial on failed_at IS NULL), so one paced
     // retry here is safe. ponytail: one retry and a fixed pace; a queue if pilot volume outgrows it.
+    // A deferral (daily budget, _shared/notify.ts) calls no provider, so it needs no pause and no
+    // retry here: the daily sweep, retryDeferredAlerts, sends it on a later day.
     if (sent > 0) await pause(a.pauseMs ?? SEND_PAUSE_MS)
     let r = await send()
     if (r.outcome === 'failed') {
       await pause((a.pauseMs ?? SEND_PAUSE_MS) * 3)
       r = await send()
     }
-    sent++
+    if (r.outcome !== 'deferred') sent++
     counts[r.outcome]++
   }
   return counts
@@ -342,4 +344,98 @@ export async function runSeekerAlerts(
     console.error('seekerAlerts: threw — seeker alerts NOT completed', e)
     return null
   }
+}
+
+// ── deferred alerts ─────────────────────────────────────────────────────────────────────
+
+// One `from` covering every call the sweep makes, so the client type is a single interface. An
+// intersection with notify.ts's ClaimClient made `from` an overload pair, and deno check gave up
+// matching the real supabase-js client against it (TS2589).
+type Rows = PromiseLike<{ data: unknown; error: unknown }>
+type ClaimFrom = ReturnType<Parameters<typeof sendOnceEmail>[0]['from']>
+interface RetryClient {
+  rpc(fn: string, args: Record<string, unknown>): Rows
+  from(table: string): Omit<ClaimFrom, 'select'> & {
+    select(columns: string): ReturnType<ClaimFrom['select']> & {
+      // Rows, then .gte for the deferral read; awaited bare for the one-job read. `.in()` is not
+      // used: its generic signature alone trips TS2589 against supabase-js.
+      match(query: Record<string, string>): Rows & { gte(column: string, value: string): Rows }
+    }
+  }
+}
+
+/** How far back the sweep looks. A deferral older than this is dropped as stale news. */
+export const DEFERRED_WINDOW_DAYS = 7
+
+/**
+ * Send the seeker alerts the daily budget deferred. Run once a day by cron (migration 121), via
+ * notify-job-matches with body `{"retry":"deferred_alerts"}`.
+ *
+ * Only the recipients a deferral row names are retried, never a fresh candidate list: a seeker
+ * who joined after the job went live is not told about it (Q55). Consent and band are re-checked
+ * through job_alert_candidates, so an unsubscribe in between holds. Jobs no longer active are
+ * skipped. A recipient already sent comes back `duplicate` from the claim, so a deferral row that
+ * was sent later costs one refused insert. Over budget again: deferred again, new row, next day.
+ *
+ * ponytail: re-reads every deferral row in the window each run. Fine at the pilot's tens a day;
+ * mark rows done if the window ever holds thousands.
+ */
+export async function retryDeferredAlerts(
+  client: RetryClient,
+  a: { secret: string; pauseMs?: number; now?: Date },
+): Promise<Record<SendOutcome | 'skipped', number> | null> {
+  if (!a.secret) {
+    console.error('seekerAlerts: ALERT_UNSUBSCRIBE_SECRET unset — deferred alerts NOT retried')
+    return null
+  }
+  const since = new Date((a.now ?? new Date()).getTime() - DEFERRED_WINDOW_DAYS * 864e5).toISOString()
+  const { data: rows, error } = await client
+    .from('notification_sends')
+    .select('subject_id, recipient')
+    .match({ kind: ALERT_KIND, error: DEFERRED_ERROR })
+    .gte('claimed_at', since)
+  if (error) {
+    console.error('seekerAlerts: could not read deferred alerts', error)
+    return null
+  }
+  const byJob = new Map<string, Set<string>>()
+  for (const r of (rows ?? []) as { subject_id: string; recipient: string }[]) {
+    const set = byJob.get(r.subject_id) ?? new Set<string>()
+    set.add(r.recipient.toLowerCase())
+    byJob.set(r.subject_id, set)
+  }
+  const total: Record<SendOutcome | 'skipped', number> = { sent: 0, duplicate: 0, failed: 0, claim_error: 0, deferred: 0, skipped: 0 }
+  if (byJob.size === 0) return total
+
+  for (const [jobId, wanted] of byJob) {
+    const { data: jobRows, error: jobErr } = await client
+      .from('jobs')
+      .select('id, title, region, status, employer_profiles(farm_name)')
+      .match({ id: jobId })
+    if (jobErr) {
+      console.error(`seekerAlerts: could not read deferred job ${jobId}`, jobErr)
+      continue
+    }
+    const job = ((jobRows ?? []) as {
+      id: string; title: string | null; region: string | null; status: string
+      employer_profiles: { farm_name: string | null } | null
+    }[])[0]
+    if (job?.status !== 'active') continue
+    const { data, error: candErr } = await client.rpc('job_alert_candidates', { p_job_id: job.id })
+    if (candErr) {
+      console.error(`seekerAlerts: job_alert_candidates failed for deferred job ${job.id}`, candErr)
+      continue
+    }
+    const candidates = ((data ?? []) as AlertCandidate[]).filter((c) => c.email && wanted.has(c.email.toLowerCase()))
+    const counts = await sendJobAlerts(client, {
+      job: { id: job.id, title: job.title, region: job.region },
+      farmName: job.employer_profiles?.farm_name ?? null,
+      candidates,
+      secret: a.secret,
+      pauseMs: a.pauseMs,
+    })
+    for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += counts[k]
+  }
+  console.log(`seekerAlerts: deferred retry ${JSON.stringify(total)}`)
+  return total
 }
