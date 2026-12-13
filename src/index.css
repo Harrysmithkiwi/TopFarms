@@ -234,7 +234,7 @@
 
          text-micro   11px  <- ADDED   tags, badges, the floor
          text-xs      12px  built-in   timestamps, secondary meta
-         text-label   13px  <- ADDED   form labels, table headers, dense UI
+         text-label   14px  <- ADDED   form labels, table headers (canon Label 14/17, Q41)
          text-sm      14px  built-in   body — prose the user actually reads
          text-base    16px  built-in   card and section titles
          text-lg      18px  built-in
@@ -247,8 +247,8 @@
      looking at the render, not by rule. */
   --text-micro: 11px;
   --text-micro--line-height: 14px;
-  --text-label: 13px;
-  --text-label--line-height: 16px;
+  --text-label: 14px;
+  --text-label--line-height: 17px;
   /* Display M, 28px: portal page titles (canon v3.0; the display floor). Satoshi 900. */
   --text-display-m: 28px;
   --text-display-m--line-height: 31px;

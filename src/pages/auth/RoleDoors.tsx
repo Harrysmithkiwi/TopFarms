@@ -63,7 +63,7 @@ export function RoleDoors({ prompt, value, onSelect, saving = false, errorId }: 
   const promptId = useId()
   return (
     <div>
-      <p id={promptId} className="text-text mb-3 text-[15px] font-medium">
+      <p id={promptId} className="text-text mb-3 text-base font-medium">
         {prompt}
       </p>
       <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby={promptId} aria-describedby={errorId}>
@@ -86,7 +86,7 @@ export function RoleDoors({ prompt, value, onSelect, saving = false, errorId }: 
               )}
             >
               <Icon aria-hidden="true" size={28} />
-              <span className="flex items-center gap-1.5 text-[15px] font-bold">
+              <span className="flex items-center gap-1.5 text-base font-bold">
                 {title}
                 {isSelected && <Check aria-hidden="true" size={16} />}
               </span>

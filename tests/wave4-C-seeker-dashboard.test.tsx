@@ -42,6 +42,11 @@ vi.mock('@/lib/supabase', () => {
   }
   return { supabase: { from: (t: string) => chain(t) } }
 })
+// L-10: "For you" reads get_my_match_bands through fetchMyTopMatches (words only). Routed
+// through the same handler under the key 'my_match_bands'.
+vi.mock('@/lib/seekerMatches', () => ({
+  fetchMyTopMatches: () => Promise.resolve(h.handler('my_match_bands', [])),
+}))
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ session: { user: { id: 'u-1', email: 'a@b.nz' } } }),
 }))
@@ -66,7 +71,10 @@ const PROFILE = {
 
 const MATCH = {
   job_id: 'j-1',
-  total_score: 83,
+  band: 'strong',
+  dimensions: {},
+  blockers: [],
+  has_explanation: false,
   jobs: {
     id: 'j-1',
     title: 'Herd Manager',
@@ -93,7 +101,7 @@ function defaults(opts: { firstName?: string | null; profile?: object; liveJobs?
               : { first_name: opts.firstName ?? 'Aroha', last_name: 'T', phone: '' },
           error: null,
         }
-      case 'match_scores':
+      case 'my_match_bands':
         return { data: [MATCH], error: null }
       case 'saved_jobs':
         return isHead ? { count: 0, error: null } : { data: [], error: null }
@@ -184,7 +192,7 @@ describe('SeekerDashboard retry re-enters loading', () => {
     const pending = deferred<Result>()
     const base = defaults()
     h.handler = (table, calls) => {
-      if (table === 'match_scores') {
+      if (table === 'my_match_bands') {
         if (fail) {
           fail = false
           return { data: null, error: { message: 'boom' } }
@@ -230,7 +238,7 @@ describe('SeekerDashboard waitlist and onboarding states', () => {
   it('waitlisted: straw panel, no search and no Find work into an empty board', async () => {
     h.handler = defaults({ liveJobs: 0 })
     const base = h.handler
-    h.handler = (t, c) => (t === 'match_scores' ? { data: [], error: null } : base(t, c))
+    h.handler = (t, c) => (t === 'my_match_bands' ? { data: [], error: null } : base(t, c))
     renderPage()
     const panel = await screen.findByRole('heading', { name: /on the list/i })
     expect(panel.closest('section')).toHaveClass('bg-straw')

@@ -13,11 +13,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 const limitMock = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/supabase', () => ({
-  supabase: {
-    from: () => ({ select: () => ({ eq: () => ({ order: () => ({ limit: limitMock }) }) }) }),
-  },
-}))
+// L-10: Step 7 reads matches through get_my_match_bands (fetchMyTopMatches), words only.
+vi.mock('@/lib/seekerMatches', () => ({ fetchMyTopMatches: limitMock }))
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -26,7 +23,11 @@ vi.mock('sonner', () => ({
 import { SeekerStep7Complete } from '@/pages/onboarding/steps/SeekerStep7Complete'
 
 const MATCH = {
-  total_score: 83,
+  job_id: 'job-1',
+  band: 'strong',
+  dimensions: {},
+  blockers: [],
+  has_explanation: false,
   jobs: {
     id: 'job-1',
     title: 'Herd Manager',

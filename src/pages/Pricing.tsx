@@ -1,6 +1,7 @@
 import { PublicShell } from '@/components/shell/PublicShell'
 import { usePageMeta } from '@/lib/usePageMeta'
 import { Container, Display, Btn } from '@/components/landing/v12/V12Kit'
+import { PLACEMENT_FEE_TIERS } from '@/types/domain'
 
 // v12 port (docs/design/v12-DIRECTIVE.md §0 scope line): ONE route, audience-switched view.
 // Pricing model v3 (directive 1.19) is a COMMERCIAL fact, not a design decision, so a port
@@ -10,7 +11,7 @@ import { Container, Display, Btn } from '@/components/landing/v12/V12Kit'
 // Wave 2 ticket 02 (P3-4) changed the WORDING of the fees, not the amounts: TopFarms is
 // GST-registered, so every fee figure carries "+ GST", the range takes an en dash, and the
 // unsourced agency statistic in the recruiter answer is gone. The guarantee and recruiter
-// answers are verbatim from `.planning/design-uplift/waves/wave-2/legal-draft.md`.
+// answers are verbatim from `.planning/_archive/2026-12-13/design-uplift/waves/wave-2/legal-draft.md`.
 //
 // Carried forward from the v13 page, deliberately and unchanged:
 //   1.12 — pricing lives at /pricing; pinned by test.
@@ -26,6 +27,15 @@ import { Container, Display, Btn } from '@/components/landing/v12/V12Kit'
 // highlighted tier reads on `fern-100` rather than a dark fill — v12 §2 bans `fern-500` as
 // text on dark panels (3.54:1) and the pale plate keeps the emphasis without going near that
 // rule. Featured ($99) remains deliberately absent, not forgotten.
+
+// The fee amounts come from the same table calculatePlacementFee reads (ruling A2), so the
+// page cannot quote a figure the invoice disagrees with. Terms stays hand-written on purpose.
+// Hourly roles (casual only) take the entry fee before any title bump (Q44, L-09).
+const FEE = {
+  entry: PLACEMENT_FEE_TIERS.entry.displayAmount,
+  experienced: PLACEMENT_FEE_TIERS.experienced.displayAmount,
+  senior: PLACEMENT_FEE_TIERS.senior.displayAmount,
+}
 
 const tiers = [
   {
@@ -44,16 +54,17 @@ const tiers = [
   },
   {
     name: 'Placement',
-    price: '$200–800',
+    price: `${FEE.entry}–${FEE.senior.slice(1)}`,
     gst: true,
     period: 'once, only if you hire',
     description: 'Set by the salary band on your listing. You know it before anyone applies.',
     highlight: true,
     features: [
-      'Under $55k: $200 + GST',
-      '$55k to $80k: $400 + GST',
+      `Under $55k: ${FEE.entry} + GST`,
+      `$55k to $80k: ${FEE.experienced} + GST`,
       '$80k and above: $800 + GST',
       'Manager, head, senior and supervisor roles move up one band',
+      `Hourly roles: ${FEE.entry} + GST`,
       'Invoiced Net-14 on confirmed hire',
     ],
   },
@@ -80,7 +91,7 @@ const faqs = [
   },
   {
     q: 'Is there a fee when I hire someone?',
-    a: 'Yes, one. A one-off placement fee of $200, $400 or $800 + GST, set by the salary band on your listing. You accept it when you shortlist a candidate, which is what unlocks their phone, email and CV, and it is invoiced on Net-14 terms when you confirm the hire. Until you shortlist, you see their full profile, match breakdown and summary free.',
+    a: `Yes, one. A one-off placement fee of ${FEE.entry}, ${FEE.experienced} or ${FEE.senior} + GST, set by the salary band on your listing. You accept it when you shortlist a candidate, which is what unlocks their phone, email and CV, and it is invoiced on Net-14 terms when you confirm the hire. Until you shortlist, you see their full profile, match breakdown and summary free.`,
   },
   {
     q: 'What happens if the person does not work out?',

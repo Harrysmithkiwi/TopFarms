@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button'
 import { Pending } from '@/components/ui/Pending'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { FARM_TYPE_OPTIONS, labelFrom } from '@/types/domain'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
 
 interface JobPreviewData {
   id: string
@@ -19,6 +21,7 @@ interface JobPreviewData {
   shed_type?: string[]
   salary_min?: number
   salary_max?: number
+  pay_unit?: PayUnit
   benefits?: string[]
   description_overview?: string
   description_daytoday?: string
@@ -120,21 +123,6 @@ function DescriptionBlock({ label, text }: { label: string; text?: string }) {
   )
 }
 
-const CONTRACT_LABELS: Record<string, string> = {
-  permanent: 'Permanent',
-  contract: 'Contract',
-  casual: 'Casual',
-}
-
-function formatSalary(min?: number, max?: number): string | null {
-  if (!min && !max) return null
-  const fmt = (n: number) => `$${n.toLocaleString()}`
-  if (min && max) return `${fmt(min)} – ${fmt(max)} per year`
-  if (min) return `From ${fmt(min)} per year`
-  if (max) return `Up to ${fmt(max)} per year`
-  return null
-}
-
 export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6Props) {
   const [job, setJob] = useState<JobPreviewData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -186,7 +174,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
     )
   }
 
-  const salaryDisplay = formatSalary(job.salary_min, job.salary_max)
+  const salaryDisplay = formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long')
   const requiredSkills = job.job_skills?.filter((js) => js.requirement_level === 'required') ?? []
   const preferredSkills = job.job_skills?.filter((js) => js.requirement_level === 'preferred') ?? []
 
@@ -218,7 +206,7 @@ export function JobStep6Preview({ jobId, onComplete, onBack, onGoToStep }: Step6
             <div className="mt-2 space-y-1">
               <DataRow
                 label="Contract type"
-                value={CONTRACT_LABELS[job.contract_type] ?? job.contract_type}
+                value={labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}
               />
               {job.start_date && (
                 <DataRow

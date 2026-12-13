@@ -17,6 +17,7 @@ import { HireConfirmModal } from '@/pages/dashboard/employer/HireConfirmModal'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
+import type { PayUnit } from '@/lib/formatPay'
 import type { ApplicationStatus, MatchScore, SeekerContact } from '@/types/domain'
 import {
   APPLICATION_STATUS_LABELS,
@@ -122,6 +123,7 @@ export function ApplicantDashboard() {
   const [jobTitle, setJobTitle] = useState<string>('')
   const [jobSalaryMin, setJobSalaryMin] = useState<number | null>(null)
   const [jobSalaryMax, setJobSalaryMax] = useState<number | null>(null)
+  const [jobPayUnit, setJobPayUnit] = useState<PayUnit>('year')
   const [empProfileId, setEmpProfileId] = useState<string | null>(null)
   const [farmName, setFarmName] = useState<string>('')
   const [applicants, setApplicants] = useState<Applicant[]>([])
@@ -210,7 +212,7 @@ export function ApplicantDashboard() {
       // Load job details and verify ownership
       const { data: jobData, error: jobError } = await supabase
         .from('jobs')
-        .select('title, employer_id, salary_min, salary_max')
+        .select('title, employer_id, salary_min, salary_max, pay_unit')
         .eq('id', activeJobId)
         .single()
 
@@ -229,6 +231,7 @@ export function ApplicantDashboard() {
       setJobTitle(jobData.title)
       setJobSalaryMin(jobData.salary_min ?? null)
       setJobSalaryMax(jobData.salary_max ?? null)
+      setJobPayUnit(jobData.pay_unit ?? 'year')
 
       // Load all employer jobs for the sidebar listing selector
       const { data: jobsList } = await supabase
@@ -456,7 +459,7 @@ export function ApplicantDashboard() {
 
     // Display-only calculation — the server derives the real fee from the job row
     // (Phase 2 Task 2.1) and logs a warning if these disagree.
-    const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle)
+    const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
 
     // Call Edge Function to write placement_fees row via service role
     const { error: fnError } = await supabase.functions.invoke('acknowledge-placement-fee', {
@@ -557,7 +560,7 @@ export function ApplicantDashboard() {
 
     // Display-only calculation — the server derives the fee from the acknowledged
     // snapshot (or the job row) and all context (emails, names) from its own tables.
-    const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle)
+    const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
 
     // Call Edge Function to create Stripe Invoice + send seeker hire notification email
     const { error } = await supabase.functions.invoke('create-placement-invoice', {
@@ -593,11 +596,11 @@ export function ApplicantDashboard() {
 
   // Compute fee info for the pending app (only when modal is open)
   const pendingFeeCalc = pendingShortlistApp
-    ? calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle)
+    ? calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
     : null
 
   const hireFeeCalc = pendingHireApp
-    ? calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle)
+    ? calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
     : null
 
   // Dashboard stats for sidebar. "Applied" = every live applicant (any stage
@@ -640,7 +643,7 @@ export function ApplicantDashboard() {
             <h1 className="font-body text-danger-text-on-bg text-[17px] font-bold">
               We could not open this listing
             </h1>
-            <p className="font-body text-text-muted mt-1 text-[15px]">
+            <p className="font-body text-text-muted mt-1 text-base">
               It isn't one of your listings, or it no longer exists.
             </p>
           </div>

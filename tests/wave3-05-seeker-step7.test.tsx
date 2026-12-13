@@ -7,17 +7,18 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 const limitMock = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/supabase', () => ({
-  supabase: {
-    from: () => ({ select: () => ({ eq: () => ({ order: () => ({ limit: limitMock }) }) }) }),
-  },
-}))
+// L-10: Step 7 reads matches through get_my_match_bands (fetchMyTopMatches), words only.
+vi.mock('@/lib/seekerMatches', () => ({ fetchMyTopMatches: limitMock }))
 vi.mock('@/lib/observability', () => ({ reportError: vi.fn() }))
 
 import { SeekerStep7Complete } from '@/pages/onboarding/steps/SeekerStep7Complete'
 
 const MATCH = {
-  total_score: 83,
+  job_id: 'job-1',
+  band: 'strong',
+  dimensions: {},
+  blockers: [],
+  has_explanation: false,
   jobs: {
     id: 'job-1',
     title: 'Herd Manager',
@@ -52,11 +53,11 @@ describe('SeekerStep7Complete', () => {
     expect(container.textContent).not.toMatch(/\b83\b/)
   })
 
-  it('formats salary with Intl NZD and labels sectors', async () => {
+  it('formats pay through formatPay and labels sectors', async () => {
     limitMock.mockResolvedValue({ data: [MATCH], error: null })
     const { container } = renderStep()
     await screen.findByRole('link', { name: /Herd Manager/ })
-    expect(container.textContent).toContain('$55,500–$75,000')
+    expect(container.textContent).toContain('$55.5k–75k/yr')
     expect(container.textContent).toContain('Sheep & Beef')
     expect(container.textContent).not.toContain('sheep_beef')
   })

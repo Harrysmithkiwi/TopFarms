@@ -72,7 +72,9 @@ export type RoleType = (typeof ROLE_TYPES)[number]
 export const CONTRACT_TYPE_PREFS = [
   { value: 'permanent', label: 'Permanent' },
   { value: 'contract', label: 'Fixed term / contract' },
-  { value: 'casual', label: 'Casual or relief' },
+  // Q38: part-time work is `casual` too; no separate value until relief workers prove a
+  // large share. Casual is also the only type that may be paid by the hour (Q53).
+  { value: 'casual', label: 'Casual, relief or part-time' },
 ] as const
 
 export type ContractTypePref = (typeof CONTRACT_TYPE_PREFS)[number]['value']

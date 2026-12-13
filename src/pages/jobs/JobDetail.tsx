@@ -38,12 +38,15 @@ import { useSavedJobs } from '@/hooks/useSavedJobs'
 import { storeReturnTo } from '@/lib/returnTo'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { RouteSkeleton } from '@/components/ui/Skeleton'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
+import { labelFrom } from '@/types/domain'
 import type {
   JobListing,
   EmployerVerification,
   TrustLevel,
   VerificationMethod,
-  MatchScore,
+  SeekerMatch,
 } from '@/types/domain'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -78,7 +81,7 @@ interface SimilarJob {
   region: string
   salary_min?: number
   salary_max?: number
-  matchScore?: number
+  pay_unit?: PayUnit
 }
 
 interface JobDetailData extends JobListing {
@@ -98,7 +101,7 @@ interface JobDetailData extends JobListing {
 function MatchTeaser({ jobPath }: { jobPath: string }) {
   return (
     <div className="bg-surface border-border flex flex-col items-center rounded-12 border p-6 text-center">
-      <p className="font-body text-[15px] font-bold" style={{ color: 'var(--color-text)' }}>
+      <p className="font-body text-base font-bold" style={{ color: 'var(--color-text)' }}>
         See how you match
       </p>
       <p
@@ -136,17 +139,9 @@ function computeTrustLevel(verifications: EmployerVerification[]): TrustLevel {
   return 'unverified'
 }
 
-// Both pin their locale, and formatDate its zone. This page is server-rendered, so an
-// unpinned format reads the ambient locale/zone and the server and the browser can disagree
-// — the figure and the date flicker on hydration.
-function formatSalary(min?: number, max?: number): string {
-  if (!min && !max) return 'Salary negotiable'
-  const fmt = (n: number) => `$${n.toLocaleString('en-NZ')}`
-  if (min && max) return `${fmt(min)} to ${fmt(max)} per year`
-  if (min) return `From ${fmt(min)} per year`
-  if (max) return `Up to ${fmt(max)} per year`
-  return 'Salary negotiable'
-}
+// formatDate pins its locale and zone (formatPay pins its locale). This page is
+// server-rendered, so an unpinned format reads the ambient locale/zone and the server and
+// the browser can disagree — the figure and the date flicker on hydration.
 
 function formatDate(dateStr?: string): string | null {
   if (!dateStr) return null
@@ -215,7 +210,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
   const [reloadNonce, setReloadNonce] = useState(0)
 
   // Seeker-specific state
-  const [matchScore, setMatchScore] = useState<MatchScore | null>(null)
+  const [matchScore, setMatchScore] = useState<SeekerMatch | null>(null)
   const [seekerProfileId, setSeekerProfileId] = useState<string | null>(null)
   const [hasApplied, setHasApplied] = useState(false)
   const [applyModalOpen, setApplyModalOpen] = useState(false)
@@ -316,7 +311,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
       const { data: similarData } = await supabase
         .from('jobs')
         .select(
-          'id, title, salary_min, salary_max, employer_profiles:marketplace_employer_profiles(farm_name, region)',
+          'id, title, salary_min, salary_max, pay_unit, employer_profiles:marketplace_employer_profiles(farm_name, region)',
         )
         .eq('status', 'active')
         .eq('region', loadedJob.region ?? '')
@@ -333,6 +328,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           region: j.employer_profiles?.region ?? '',
           salary_min: j.salary_min,
           salary_max: j.salary_max,
+          pay_unit: j.pay_unit,
         })),
       )
 
@@ -347,17 +343,13 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
         if (profile) {
           setSeekerProfileId(profile.id)
 
-          // Fetch match score
-          const { data: scoreData } = await supabase
-            .from('match_scores')
-            .select('total_score, breakdown, explanation')
-            .eq('seeker_id', profile.id)
-            .eq('job_id', jobId)
-            .maybeSingle()
-          if (scoreData) setMatchScore(scoreData as MatchScore)
+          // The seeker's own match, as words (L-10): get_my_match_bands never returns the number.
+          const { data: bands } = await supabase.rpc('get_my_match_bands', { p_job_ids: [jobId] })
+          const scoreData = ((bands ?? []) as SeekerMatch[])[0] ?? null
+          if (scoreData) setMatchScore(scoreData)
 
           // Trigger async AI explanation if score exists but explanation is missing
-          if (scoreData && !scoreData.explanation) {
+          if (scoreData && !scoreData.has_explanation) {
             supabase.functions
               .invoke('generate-match-explanation', {
                 body: { seeker_id: profile.id, job_id: jobId },
@@ -599,11 +591,11 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 )}
                 <span className="flex items-center gap-1.5">
                   <DollarSign className="h-4 w-4 flex-shrink-0" />
-                  {formatSalary(job.salary_min, job.salary_max)}
+                  {(formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable')}
                 </span>
-                <span className="flex items-center gap-1.5 capitalize">
+                <span className="flex items-center gap-1.5">
                   <Briefcase className="h-4 w-4 flex-shrink-0" />
-                  {job.contract_type}
+                  {labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}
                 </span>
                 {job.start_date && (
                   <span className="flex items-center gap-1.5">
@@ -619,7 +611,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
               stats={[
                 { label: 'Applications', value: applicationCount },
                 { label: 'Views', value: '-' },
-                { label: 'Salary', value: formatSalary(job.salary_min, job.salary_max) },
+                { label: 'Salary', value: (formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable') },
                 { label: 'Posted', value: formatDate(job.created_at) ?? '-' },
               ]}
             />
@@ -813,7 +805,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                     <span
                       className="text-sm font-bold text-text"
                     >
-                      {formatSalary(job.salary_min, job.salary_max)}
+                      {(formatPay(job.salary_min, job.salary_max, job.pay_unit, 'long') ?? 'Salary negotiable')}
                     </span>
                   </div>
                   {job.benefits && job.benefits.length > 0 && (
@@ -962,7 +954,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
             {/* Mobile match breakdown (below main content) */}
             {isSeeker && matchScore && (
               <div className="lg:hidden">
-                <MatchBreakdown score={matchScore} />
+                <MatchBreakdown match={matchScore} />
               </div>
             )}
             {isVisitor && (
@@ -978,7 +970,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
                 of air. At an 80px offset the card tucked under the breadcrumb. */}
             <div className="sticky top-[calc(var(--header-h)+60px)] space-y-4">
               {/* Match breakdown for seekers */}
-              {isSeeker && matchScore && <MatchBreakdown score={matchScore} />}
+              {isSeeker && matchScore && <MatchBreakdown match={matchScore} />}
               {isVisitor && <MatchTeaser jobPath={jobPath} />}
 
               {/* Sidebar: quick facts, similar jobs, farm profile */}
@@ -1042,7 +1034,7 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
             {matchScore && (
               <div className="flex items-center gap-2 lg:hidden">
-                <MatchBand score={matchScore.total_score} />
+                <MatchBand band={matchScore.band} />
                 <span className="text-sm font-bold text-text">
                   Match
                 </span>

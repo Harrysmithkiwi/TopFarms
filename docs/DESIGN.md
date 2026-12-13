@@ -54,17 +54,17 @@ typography:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 700
-    lineHeight: "24px"
-    letterSpacing: "-0.005em"
+    lineHeight: "23px"
+    letterSpacing: "0"
   bodyLarge:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "17px"
+    fontSize: "18px"
     fontWeight: 400
-    lineHeight: "26px"
+    lineHeight: "27px"
     letterSpacing: "0"
   body:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "16px"
     fontWeight: 400
     lineHeight: "24px"
     letterSpacing: "0"
@@ -82,10 +82,10 @@ typography:
     letterSpacing: "0"
   label:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 700
-    lineHeight: "16px"
-    letterSpacing: "0.04em"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: "17px"
+    letterSpacing: "0"
   micro:
     fontFamily: "Satoshi, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"

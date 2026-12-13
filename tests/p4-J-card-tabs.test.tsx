@@ -7,7 +7,16 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
-import type { JobListing } from '@/types/domain'
+import type { JobListing, SeekerMatch } from '@/types/domain'
+
+// The match tab only appears with a match. Words only since L-10.
+const MATCH: SeekerMatch = {
+  job_id: 'job-1',
+  band: 'good',
+  dimensions: {},
+  blockers: [],
+  has_explanation: false,
+}
 
 const JOB = { id: 'job-1', title: 'Herd manager', description_overview: 'Milk cows.' } as JobListing
 
@@ -16,8 +25,7 @@ function renderTabs(props: Partial<Parameters<typeof ExpandableCardTabs>[0]> = {
     <MemoryRouter>
       <ExpandableCardTabs
         job={JOB}
-        matchBreakdown={null}
-        totalScore={60}
+        match={MATCH}
         isLoggedIn
         appliedStatus={null}
         onApply={async () => {}}
@@ -58,8 +66,7 @@ describe('ExpandableCardTabs is a tablist', () => {
       <MemoryRouter>
         <ExpandableCardTabs
           job={JOB}
-          matchBreakdown={null}
-          totalScore={60}
+          match={MATCH}
           isLoggedIn
           appliedStatus="applied"
           onApply={async () => {}}
@@ -78,8 +85,7 @@ describe('ExpandableCardTabs is a tablist', () => {
           <ExpandableCardTabs
             key={i}
             job={JOB}
-            matchBreakdown={null}
-            totalScore={60}
+            match={MATCH}
             isLoggedIn
             appliedStatus={null}
             onApply={async () => {}}

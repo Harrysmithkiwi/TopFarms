@@ -150,8 +150,9 @@ Deno.serve(async (req) => {
         .eq('job_id', job_id)
     }
 
-    // Return 200 with explanation (may be null — graceful degradation)
-    return new Response(JSON.stringify({ explanation }), {
+    // L-10: never send the text back. The caller is the seeker, and the prompt carries
+    // their score, so the text could quote a number (product rule: no score for workers).
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

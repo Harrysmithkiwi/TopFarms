@@ -1,4 +1,5 @@
 import { Tag } from '@/components/ui/Tag'
+import type { MatchBandWord } from '@/types/domain'
 
 /**
  * The worker-facing match indicator. A word, never a number.
@@ -16,26 +17,30 @@ import { Tag } from '@/components/ui/Tag'
  *
  * The ladder is positive-only by design. A negative word ("Weak", "Poor")
  * reintroduces exactly the ranking sting §1.4 removes — arguably worse than the
- * number, because a number is at least specific. Bands match the thresholds
- * MatchCircle already uses, so the two audiences agree on where the lines fall.
+ * number, because a number is at least specific.
+ *
+ * L-10: the band is computed on the server (`public.match_band`, migration 109) and
+ * arrives as a word. This component never sees a score, so the 80/60 cut-offs live
+ * only in that SQL function.
  */
-const BANDS = [
-  { min: 80, word: 'Strong', variant: 'green' as const },
+
+const BANDS: Record<MatchBandWord, { word: string; variant: 'green' | 'grey' }> = {
+  strong: { word: 'Strong', variant: 'green' },
   // Green, not `warn`: amber is the caution colour, and "Good" is a positive signal
   // (W3-seeker-step7-06). Both positive words share the green pill; the word carries the step.
-  { min: 60, word: 'Good', variant: 'green' as const },
-  { min: 0, word: 'Possible', variant: 'grey' as const },
-]
-
-function matchBandFor(score: number) {
-  return BANDS.find((b) => score >= b.min) ?? BANDS[BANDS.length - 1]
+  good: { word: 'Good', variant: 'green' },
+  possible: { word: 'Possible', variant: 'grey' },
 }
 
-export function MatchBand({ score, className }: { score: number; className?: string }) {
-  const band = matchBandFor(score)
+/** Display order, best first. For sorting seeker lists by band. */
+// eslint-disable-next-line react-refresh/only-export-components -- a constant beside its component, like DIMENSIONS
+export const BAND_RANK: Record<MatchBandWord, number> = { strong: 0, good: 1, possible: 2 }
+
+export function MatchBand({ band, className }: { band: MatchBandWord; className?: string }) {
+  const b = BANDS[band] ?? BANDS.possible
   return (
-    <Tag variant={band.variant} className={className}>
-      {band.word} match
+    <Tag variant={b.variant} className={className}>
+      {b.word} match
     </Tag>
   )
 }

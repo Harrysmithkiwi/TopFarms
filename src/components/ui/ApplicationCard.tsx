@@ -9,7 +9,7 @@ import type {
   Application,
   ApplicationEvent,
   ApplicationStatus,
-  MatchScore,
+  SeekerMatch,
   JobListing,
 } from '@/types/domain'
 import { ApplicationTimeline } from '@/components/ui/ApplicationTimeline'
@@ -57,7 +57,8 @@ interface ApplicationCardProps {
   application: Application & {
     jobs: JobListing & { employer_profiles: { farm_name: string; region: string } }
   } & { viewed_at?: string | null }
-  matchScore?: MatchScore | null
+  /** The seeker's own match, words only (L-10). */
+  match?: SeekerMatch | null
   /** application_events rows for this application (migration 107). When
    *  present, a quiet History disclosure renders under the card body. */
   events?: ApplicationEvent[]
@@ -68,7 +69,7 @@ interface ApplicationCardProps {
 
 export function ApplicationCard({
   application,
-  matchScore,
+  match,
   events,
   onWithdraw,
   onAcceptInterview,
@@ -200,10 +201,10 @@ export function ApplicationCard({
           )}
         </div>
 
-        {/* Match circle */}
-        {matchScore != null && (
+        {/* Match band */}
+        {match != null && (
           <div className="flex-shrink-0 self-start">
-            <MatchBand score={matchScore.total_score} />
+            <MatchBand band={match.band} />
           </div>
         )}
       </div>

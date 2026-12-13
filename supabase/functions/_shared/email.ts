@@ -6,7 +6,7 @@
 //
 // Material is v3.0 (docs/_canonical/Brand_and_Design.md, src/index.css), as literal hexes
 // because mail clients cannot read CSS variables. Font stack and the mso override are
-// .planning/design-uplift/research/email-font-fallback.md §3-4: no Satoshi @font-face,
+// .planning/_archive/2026-12-13/design-uplift/research/email-font-fallback.md §3-4: no Satoshi @font-face,
 // weights 400/700 only.
 //
 // Pure TS (no Deno or remote imports) so it unit-tests under vitest, same as

@@ -71,7 +71,7 @@ export function Select({
             // 16px below md (R1). The trigger only: the popup items are not a focusable
             // input, so no browser zooms on them.
             // Inputs are white on the ground, 46px (canon §Components: Inputs), like Input.
-            'font-body bg-surface min-h-11.5 rounded-8 border px-3 py-2 text-base md:text-[15px]',
+            'font-body bg-surface min-h-11.5 rounded-8 border px-3 py-2 text-base',
             'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
             'cursor-pointer transition-colors duration-150',
             'disabled:cursor-not-allowed disabled:opacity-50',
@@ -106,7 +106,7 @@ export function Select({
                   key={option.value}
                   value={option.value}
                   className={cn(
-                    'font-body cursor-pointer rounded-8 px-3 py-2 text-[15px]',
+                    'font-body cursor-pointer rounded-8 px-3 py-2 text-base',
                     // The highlight is the only keyboard indicator for an option, so it must
                     // be visible: a 2px inset brand ring (the old grey wash was 1.1:1).
                     'outline-none',
@@ -128,7 +128,7 @@ export function Select({
       </SelectPrimitive.Root>
 
       {error && (
-        <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-[12px]">
+        <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-xs">
           {error}
         </p>
       )}

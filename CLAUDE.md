@@ -4,7 +4,8 @@ NZ farm-jobs marketplace. React Router 7 (framework mode) on Vercel, Supabase (P
 Edge Functions), Stripe, Resend.
 
 **Read first:** `.planning/NOW.md` for where the work is. `docs/DOCUMENTATION.md` says which docs
-are current; a doc not listed there is history (this repo has 500+ stale Markdown files).
+are current; anything not listed there is history and lives in a dated `_archive` or `_superseded`
+folder. `docs/agents/` tells the engineering skills where the issue tracker and labels are.
 
 ## Commands
 
@@ -26,7 +27,7 @@ All five pass before anything goes to main. Playwright doesn't read `.env`: run
 - **Never rewrite history** (`reset --hard`, `rebase`, `push --force`, `branch -D`, `clean -f`,
   `checkout --` over work) unless Harry typed it. If one seems needed, stop and say so.
   (2026-05-05: a reset destroyed a phase of planning; recovered from reflog in `70a6601`.)
-- **Stage explicit paths**, never `git add -A`. Never commit `design-lab/`, `.gstack/`, `.codex/`
+- **Stage explicit paths**, never `git add -A`. Never commit `.gstack/`, `.codex/`
   or font files.
 - **One phase per commit.**
 - **Show the diff before writing** SQL, code or docs that change behaviour.
