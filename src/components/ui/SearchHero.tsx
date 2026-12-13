@@ -108,7 +108,7 @@ export function SearchHero({
           // 16px below md (R1): under it, iOS zooms the page on focus and the seeker loses
           // their place.
           className={cn(
-            'text-text placeholder:text-text-muted min-w-0 flex-1 basis-full border-0 bg-transparent px-3 py-2 text-base sm:basis-0 md:text-[15px]',
+            'text-text placeholder:text-text-muted min-w-0 flex-1 basis-full border-0 bg-transparent px-3 py-2 text-base sm:basis-0',
           )}
         />
         <Select

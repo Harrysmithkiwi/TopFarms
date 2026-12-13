@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendOnceEmail } from '../_shared/notify.ts'
+import { runSeekerAlerts } from '../_shared/seekerAlerts.ts'
 import { appUrl, C, escapeHtml, FONT, link, note, para, renderEmail, type RenderedEmail } from '../_shared/email.ts'
 
 const corsHeaders = {
@@ -15,6 +16,10 @@ const OPERATOR_EMAIL = Deno.env.get('OPERATOR_EMAIL') ?? 'admin.topfarms@gmail.c
 // Defence-in-depth header validation (verify_jwt:false fn).
 // Pattern: notify-job-filled:15,118-130 — guarded by tests/webhook-secret-presence.test.ts.
 const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? ''
+
+// L-24: signs the one-click unsubscribe link in seeker alerts. Unset = no seeker alerts (fail
+// closed: an alert without a working unsubscribe must not go out). The operator digest still sends.
+const ALERT_UNSUBSCRIBE_SECRET = Deno.env.get('ALERT_UNSUBSCRIBE_SECRET') ?? ''
 
 // ---------------------------------------------------------------------------
 // Resend email helper (notify-job-filled:21-40)
@@ -148,6 +153,22 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     )
 
+    // Farm name for the subject lines (seeker alerts and the operator digest)
+    const { data: employer } = await supabaseClient
+      .from('employer_profiles')
+      .select('farm_name')
+      .eq('id', record.employer_id)
+      .single()
+    const farmName = employer?.farm_name ?? 'an employer'
+
+    // ── L-24 seeker alerts ─────────────────────────────────────────────────────────────
+    // First activation only; who is emailed is decided in _shared/seekerAlerts.ts. Never
+    // throws, so a failure here never blocks the operator digest below.
+    await runSeekerAlerts(supabaseClient, payload, {
+      secret: ALERT_UNSUBSCRIBE_SECRET,
+      farmName: employer?.farm_name ?? null,
+    })
+
     // Match scores were written synchronously by job_match_rescore in the same
     // transaction that fired this webhook — they are committed by the time
     // pg_net delivers the request.
@@ -192,14 +213,6 @@ Deno.serve(async (req) => {
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
-
-    // Farm name for the subject line
-    const { data: employer } = await supabaseClient
-      .from('employer_profiles')
-      .select('farm_name')
-      .eq('id', record.employer_id)
-      .single()
-    const farmName = employer?.farm_name ?? 'an employer'
 
     // Batch-fetch profiles and contacts (two queries, not 2N)
     const seekerIds = eligible.map((m) => m.seeker_id)

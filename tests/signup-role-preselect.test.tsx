@@ -220,6 +220,30 @@ describe('SignUp form', () => {
     )
   })
 
+  // L-14 / Q56: one `?ref=`, two readings, both reach signUpWithRole.
+  it.each([
+    ['/signup?role=seeker&ref=fb', null, 'fb'],
+    ['/signup?role=seeker&ref=junk', null, 'other'],
+    ['/signup?role=seeker', null, null],
+    // A lead id still attributes the lead, and sets no channel.
+    ['/signup?role=seeker&ref=3f2a9c1b', '3f2a9c1b', null],
+  ])('passes %s through as lead ref %s, channel %s', async (path, leadRef, channel) => {
+    const user = userEvent.setup()
+    renderSignUp(path)
+
+    await submitSignUp(user, { email: 'kea@example.com', password: 'harvest123' })
+
+    await waitFor(() =>
+      expect(mocks.signUpWithRole).toHaveBeenCalledWith(
+        'kea@example.com',
+        'harvest123',
+        'seeker',
+        leadRef,
+        channel,
+      ),
+    )
+  })
+
   // W1-signup-08. Supabase hashes with bcrypt, which takes 72 bytes, so this used to reach
   // the server and come back as an error with no hint. 38 characters, 74 bytes: a character
   // count would let it through.

@@ -54,7 +54,7 @@ const METHOD_LABELS: Record<VerificationMethod, string> = {
 const LISTED_METHODS: VerificationMethod[] = ['email', 'nzbn', 'document', 'farm_photo']
 
 const PILL =
-  'font-body inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium'
+  'font-body inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium'
 
 /**
  * Aggregate trust-level badge. Expandable, it is a disclosure button listing each method's
@@ -127,7 +127,7 @@ export function VerificationBadge({
             id={listId}
             className="bg-surface border-border rounded-12 absolute top-full left-0 z-20 mt-1.5 min-w-[240px] border py-2 shadow-md"
           >
-            <p className="font-body text-text-muted px-3 py-1 text-[12px] font-medium">
+            <p className="font-body text-text-muted px-3 py-1 text-xs font-medium">
               Verification status
             </p>
             <ul>
@@ -155,7 +155,7 @@ export function VerificationBadge({
 
                     <span
                       className={cn(
-                        'font-body ml-auto text-[12px]',
+                        'font-body ml-auto text-xs',
                         isVerified
                           ? 'text-success-text-on-bg'
                           : isPending

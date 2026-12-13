@@ -1,5 +1,5 @@
 // Phase 5 Stage 1 — migration ledger generator.
-// Emits docs/design/phase-5-ledger.md: every file with an inline style, its
+// Emits docs/_superseded/2026-12-13/design/phase-5-ledger.md: every file with an inline style, its
 // occurrence counts, surface class, and whether it sits on a Phase 4 axe route.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
@@ -102,7 +102,7 @@ Then page commits, heaviest-first within surface, seeker/employer before admin
 Sanctioned exception per Task 5.3; gets a comment saying why.
 `
 
-writeFileSync(`${ROOT}/docs/design/phase-5-ledger.md`, out)
+writeFileSync(`${ROOT}/docs/_superseded/2026-12-13/design/phase-5-ledger.md`, out)
 console.log(`ledger: ${files.length} files, ${sum(rows, 'total')} style={{, ${sum(rows, 'colour')} colour refs`)
 for (const s of ORDER) {
   const rs = rows.filter((r) => r.surface === s)

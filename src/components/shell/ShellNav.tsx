@@ -102,7 +102,7 @@ export function ShellNav() {
 
   const linkClass = (isActive: boolean) =>
     [
-      'inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-[15px] font-medium transition-colors',
+      'inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-base font-medium transition-colors',
       isActive ? 'bg-brand-50 text-text' : 'text-text-muted hover:text-text',
     ].join(' ')
 
@@ -144,7 +144,7 @@ export function ShellNav() {
                 type="button"
                 ref={userBtn}
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="bg-brand focus-visible:outline-brand flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="bg-brand focus-visible:outline-brand flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-base font-bold text-white transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2"
                 aria-label="User menu"
                 aria-expanded={userMenuOpen}
                 aria-controls={userMenuOpen ? USER_MENU_ID : undefined}
@@ -193,7 +193,7 @@ export function ShellNav() {
             <>
               <Link
                 to="/login"
-                className="text-text hover:text-brand-900 inline-flex min-h-11 items-center px-3 text-[15px] font-bold underline decoration-2 underline-offset-4"
+                className="text-text hover:text-brand-900 inline-flex min-h-11 items-center px-3 text-base font-bold underline decoration-2 underline-offset-4"
               >
                 Sign in
               </Link>

@@ -131,7 +131,7 @@ export function Step8Complete({ profileData, onComplete }: Step8CompleteProps) {
             </p>
           </div>
           <div className="space-y-3 p-4">
-            <p className="font-body text-text-subtle text-[12px]">
+            <p className="font-body text-text-subtle text-xs">
               {profileData?.region || 'Region'}
             </p>
             {profileData?.farm_types && profileData.farm_types.length > 0 && (
@@ -151,7 +151,7 @@ export function Step8Complete({ profileData, onComplete }: Step8CompleteProps) {
                 Accommodation
               </span>
             )}
-            <p className="font-body text-text-muted line-clamp-3 text-[12px]">
+            <p className="font-body text-text-muted line-clamp-3 text-xs">
               {profileData?.about_farm || 'Add a few lines about your farm and they show here.'}
             </p>
           </div>

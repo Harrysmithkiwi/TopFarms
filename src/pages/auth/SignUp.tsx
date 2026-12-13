@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/lib/usePageMeta'
 import { passwordPolicy, passwordStrength } from '@/lib/passwordPolicy'
 import { sanitizeReturnTo, storeReturnTo } from '@/lib/returnTo'
+import { parseSignupRef } from '@/lib/signupRef'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({
@@ -64,17 +65,12 @@ export function SignUp() {
   const roleParam = searchParams.get('role')
   const initialRole = roleParam === 'employer' || roleParam === 'seeker' ? roleParam : null
 
-  // Attribution: `?ref=` on an outreach link, carrying the first 8 hex characters of a
-  // lead_staging id (a full UUID is still accepted — links already sent stay valid).
-  // Validated rather than passed through: it lands in user metadata permanently, and a
-  // junk value would sit there forever pretending to be a lead. Absent or malformed
-  // simply means organic, which is a real and common case.
-  const refParam = searchParams.get('ref')
-  const attributionRef =
-    refParam &&
-    /^[0-9a-f]{8}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(refParam)
-      ? refParam.toLowerCase()
-      : null
+  // `?ref=` has two readings (Q56, src/lib/signupRef.ts). A lead id (8 hex or a full UUID)
+  // is outreach attribution and lands in user metadata as `ref`, as before; `fb`, `email`,
+  // `friend` or anything else is the signup channel, stored on user_roles by the trigger.
+  const { leadRef: attributionRef, channel: signupChannel } = parseSignupRef(
+    searchParams.get('ref'),
+  )
 
   // Return target from `?next=` (e.g. "Sign up" on a job page). The email path
   // round-trips through the user's inbox, so it is parked in localStorage and
@@ -117,7 +113,13 @@ export function SignUp() {
     if (!data.role) return
     setIsSubmitting(true)
     try {
-      const result = await signUpWithRole(data.email, data.password, data.role, attributionRef)
+      const result = await signUpWithRole(
+        data.email,
+        data.password,
+        data.role,
+        attributionRef,
+        signupChannel,
+      )
       if (result.error) {
         toast.error(result.error.message, {
           duration: Infinity,
@@ -208,7 +210,7 @@ export function SignUp() {
             errorId={errors.role ? 'role-error' : undefined}
           />
           {errors.role && (
-            <p id="role-error" role="alert" className="text-danger-text-on-bg mt-1 text-[12px]">
+            <p id="role-error" role="alert" className="text-danger-text-on-bg mt-1 text-xs">
               {errors.role.message}
             </p>
           )}
@@ -282,7 +284,7 @@ export function SignUp() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className={cn('mt-1 min-h-4 text-[12px]', strength.textClass)}
+                  className={cn('mt-1 min-h-4 text-xs', strength.textClass)}
                 >
                   {strength.label}
                 </p>
@@ -325,7 +327,7 @@ export function SignUp() {
                 </span>
               </label>
               {errors.terms && (
-                <p id="terms-error" className="text-danger-text-on-bg mt-1 text-[12px]">
+                <p id="terms-error" className="text-danger-text-on-bg mt-1 text-xs">
                   {errors.terms.message}
                 </p>
               )}
