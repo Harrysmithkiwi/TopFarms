@@ -38,7 +38,13 @@ BEGIN
   INSERT INTO public.user_roles (user_id, role, signup_channel)
   VALUES (
     NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'role', 'seeker'),
+    -- Signup metadata is client-controlled (supabase.auth.signUp options.data), so only the two
+    -- self-serve roles are accepted. Anything else, 'admin' included, becomes 'seeker'.
+    -- Before this, signUp({ data: { role: 'admin' } }) made the caller an admin (found 2026-12-13).
+    CASE
+      WHEN NEW.raw_user_meta_data->>'role' IN ('employer', 'seeker') THEN NEW.raw_user_meta_data->>'role'
+      ELSE 'seeker'
+    END,
     CASE
       WHEN nullif(v_channel, '') IS NULL THEN NULL
       WHEN v_channel IN ('fb', 'email', 'friend') THEN v_channel

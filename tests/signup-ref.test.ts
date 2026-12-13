@@ -21,3 +21,12 @@ describe('parseSignupRef', () => {
     expect(parseSignupRef(raw)).toEqual(expected)
   })
 })
+
+describe('migration 113: signup metadata cannot grant admin', () => {
+  it('only employer or seeker is taken from client metadata', async () => {
+    const { readFileSync } = await import('node:fs')
+    const sql = readFileSync('supabase/migrations/113_signup_ref_channel.sql', 'utf8')
+    expect(sql).not.toMatch(/COALESCE\(NEW\.raw_user_meta_data->>'role'/)
+    expect(sql).toMatch(/raw_user_meta_data->>'role' IN \('employer', 'seeker'\)/)
+  })
+})
