@@ -100,7 +100,7 @@ export function SearchJobCard({
             {/* Title: single interactive toggle for the whole header. The focus ring is drawn on
                 the stretched ::after (positioned by the card, outside the truncating h3), because
                 a ring on the button itself is clipped by the h3's overflow (final audit F-01). */}
-            <h3 className="font-body text-text truncate text-[15px] leading-snug font-bold">
+            <h3 className="font-body text-text truncate text-base leading-snug font-bold">
               <button
                 type="button"
                 onClick={onToggle}

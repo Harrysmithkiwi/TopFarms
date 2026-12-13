@@ -621,10 +621,10 @@ export function EmployerDashboard() {
                       className="bg-surface border-border flex items-center justify-between gap-4 rounded-12 border-[1.5px] p-5"
                     >
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-body text-text truncate text-[15px] font-bold">
+                        <h3 className="font-body text-text truncate text-base font-bold">
                           {job.title}
                         </h3>
-                        <p className="font-body text-text-muted mt-0.5 text-[12px]">
+                        <p className="font-body text-text-muted mt-0.5 text-xs">
                           {[job.region, 'Draft'].filter(Boolean).join(' · ')}
                         </p>
                       </div>

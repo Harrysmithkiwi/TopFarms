@@ -98,7 +98,7 @@ interface JobDetailData extends JobListing {
 function MatchTeaser({ jobPath }: { jobPath: string }) {
   return (
     <div className="bg-surface border-border flex flex-col items-center rounded-12 border p-6 text-center">
-      <p className="font-body text-[15px] font-bold" style={{ color: 'var(--color-text)' }}>
+      <p className="font-body text-base font-bold" style={{ color: 'var(--color-text)' }}>
         See how you match
       </p>
       <p

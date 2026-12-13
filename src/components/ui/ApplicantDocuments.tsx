@@ -140,7 +140,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
         >
           Documents
         </p>
-        <p className="font-body text-[12px] italic" style={{ color: 'var(--color-danger)' }}>
+        <p className="font-body text-xs italic" style={{ color: 'var(--color-danger)' }}>
           {errorState}
         </p>
       </div>
@@ -154,14 +154,14 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
   const lockedCvNote = !cvUnlocked && (
     <div>
       <p
-        className="font-body mb-1.5 text-[12px] font-bold"
+        className="font-body mb-1.5 text-xs font-bold"
         style={{ color: 'var(--color-text-muted)' }}
       >
         {DOCUMENT_TYPE_LABELS.cv}
       </p>
       <div className="border-border bg-surface-2 flex items-center gap-3 rounded-12 border border-dashed p-2">
         <Lock className="text-text-subtle h-4 w-4 flex-shrink-0" />
-        <p className="font-body text-text-subtle text-[12px]">
+        <p className="font-body text-text-subtle text-xs">
           The CV unlocks when you shortlist this candidate (placement fee applies). Their
           profile, match breakdown and AI summary are available now.
         </p>
@@ -179,7 +179,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
           Documents
         </p>
         {lockedCvNote || (
-          <p className="font-body text-[12px] italic" style={{ color: 'var(--color-text-muted)' }}>
+          <p className="font-body text-xs italic" style={{ color: 'var(--color-text-muted)' }}>
             No documents uploaded by this applicant
           </p>
         )}
@@ -203,7 +203,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
           return (
             <div key={type}>
               <p
-                className="font-body mb-1.5 text-[12px] font-bold"
+                className="font-body mb-1.5 text-xs font-bold"
                 style={{ color: 'var(--color-text-muted)' }}
               >
                 {title}
@@ -225,7 +225,7 @@ export function ApplicantDocuments({ applicationId, seekerId, cvUnlocked }: Appl
                       type="button"
                       onClick={() => handleView(doc)}
                       className={cn(
-                        'font-body flex-shrink-0 text-[12px] font-bold',
+                        'font-body flex-shrink-0 text-xs font-bold',
                         'text-brand-hover hover:underline',
                       )}
                     >

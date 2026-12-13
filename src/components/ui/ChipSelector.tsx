@@ -146,7 +146,7 @@ export function ChipSelector({
         })}
       </div>
       {error && (
-        <p id={errorId} className="text-danger font-body mt-1 text-[12px]">
+        <p id={errorId} className="text-danger font-body mt-1 text-xs">
           {error}
         </p>
       )}

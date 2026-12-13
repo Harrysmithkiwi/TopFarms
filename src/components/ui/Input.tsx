@@ -30,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         aria-describedby={describedBy}
         className={cn(
           // 16px below md (R1): under it, iOS zooms the page when the field takes focus.
-          'font-body text-text placeholder:text-text-subtle bg-surface min-h-11.5 w-full rounded-8 border px-3 py-2 text-base md:text-[15px]',
+          'font-body text-text placeholder:text-text-subtle bg-surface min-h-11.5 w-full rounded-8 border px-3 py-2 text-base',
           'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
           'transition-colors duration-150',
           error ? 'border-danger focus:border-danger' : 'border-border focus:border-brand',
@@ -65,7 +65,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {startAdornment && (
               <span
                 aria-hidden="true"
-                className="text-text-muted font-body pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base md:text-[15px]"
+                className="text-text-muted font-body pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base"
               >
                 {startAdornment}
               </span>
@@ -77,12 +77,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           inputEl
         )}
         {error && (
-          <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-[12px]">
+          <p id={errorId} className="text-danger-text-on-bg font-body mt-1 text-xs">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={helperId} className="text-text-subtle font-body mt-1 text-[12px]">
+          <p id={helperId} className="text-text-subtle font-body mt-1 text-xs">
             {helperText}
           </p>
         )}
