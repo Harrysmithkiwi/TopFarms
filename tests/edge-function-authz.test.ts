@@ -35,6 +35,10 @@ const sourceOf = (fn: string) => readFileSync(resolve(FN_DIR, fn, 'index.ts'), '
  * an entry here is an assertion that the function is gated some other way, not a pass.
  */
 const NON_USER_INVOKED: Record<string, { mechanism: RegExp; why: string }> = {
+  'alert-unsubscribe': {
+    mechanism: /handleUnsubscribe\(/,
+    why: 'opened from an email with no session; auth is the signed per-seeker token (verifyUnsubscribeToken)',
+  },
   'stripe-webhook': {
     mechanism: /constructEventAsync\(/,
     why: 'Stripe sends no Authorization header; auth is the stripe-signature check',
