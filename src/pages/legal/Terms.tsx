@@ -56,7 +56,7 @@ export function Terms() {
       </ul>
 
       {/* P3-4 ruled this section word for word. The draft is
-          .planning/design-uplift/waves/wave-2/legal-draft.md and tests/legal-pages.test.tsx
+          .planning/_archive/2026-12-13/design-uplift/waves/wave-2/legal-draft.md and tests/legal-pages.test.tsx
           holds it to the letter. Do not reword it without the operator. */}
       <h2>5. Fees and payments</h2>
       <p>

@@ -29,6 +29,7 @@ import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 
 const SRC = resolve(__dirname, '..', 'src')
 
@@ -174,5 +175,24 @@ describe('retired design tokens do not come back', () => {
 
   it.each(RETIRED_FACES)('the `%s` typeface is not loaded or declared', (face) => {
     expect(faceHits(face), `${face} is retired — ${faceHits(face).join('\n')}`).toEqual([])
+  })
+})
+
+// Live canon docs may name a retired face only to retire it. A doc that still teaches
+// Newsreader or Inter as current is how an agent rebuilds the old look (2026-12-13 sweep).
+describe('live design docs do not teach retired faces', () => {
+  const DOCS = [
+    'docs/_canonical/Brand_and_Design.md',
+    'docs/_canonical/TopFarms_Master_Compendium.md',
+    'docs/DESIGN.md',
+    'docs/PRODUCT.md',
+    'docs/design/MARKETING-DESIGN.md',
+    'CLAUDE.md',
+  ]
+  it.each(DOCS)('%s', (doc) => {
+    // Drop the "## Retired" section; the rest may mention a face only on a line that retires it.
+    const text = readFileSync(resolve(__dirname, '..', doc), 'utf8').replace(/^## Retired[\s\S]*?(?=^## |$(?![\s\S]))/m, '')
+    const bad = text.split('\n').filter((l) => /\b(Newsreader|Inter)\b/.test(l) && !/retir|pre-v3/i.test(l))
+    expect(bad).toEqual([])
   })
 })

@@ -62,8 +62,8 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --text-micro: 11px;
   --text-micro--line-height: 14px;
-  --text-label: 13px;
-  --text-label--line-height: 16px;
+  --text-label: 14px;
+  --text-label--line-height: 17px;
   /* Display M, 28px: portal page titles (canon v3.0; the display floor). Satoshi 900. */
   --text-display-m: 28px;
   --text-display-m--line-height: 31px;

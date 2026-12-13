@@ -851,7 +851,7 @@ function ResultsArea({
             onChange={(e) => onSortChange(e.target.value)}
             // 16px below md (R1), and a 44px target. The value stays `match`; only the
             // label changes — a seeker is never shown a number for themselves (§1.4).
-            className="text-text border-border bg-surface focus:border-brand min-h-11 cursor-pointer rounded-8 border px-2 py-1 text-base md:text-[15px]"
+            className="text-text border-border bg-surface focus:border-brand min-h-11 cursor-pointer rounded-8 border px-2 py-1 text-base"
           >
             {isLoggedIn && <option value="match">Best match</option>}
             <option value="recent">Most recent</option>

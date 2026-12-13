@@ -88,7 +88,7 @@ describe('SearchHero on canon', () => {
     render(<SearchHero />)
     const input = screen.getByPlaceholderText('Search jobs, roles, farms…')
     expect(input.className).toContain('text-base')
-    expect(input.className).toContain('md:text-[15px]')
+    expect(input.className).not.toMatch(/md:text-/)
   })
 
   it('gives every quick-filter pill a 44px touch target', () => {
@@ -163,7 +163,7 @@ describe('the board chrome', () => {
     renderBoard()
     const [sort] = await screen.findAllByLabelText('Sort results')
     expect(sort.className).toContain('text-base')
-    expect(sort.className).toContain('md:text-[15px]')
+    expect(sort.className).not.toMatch(/md:text-/)
     expect(sort.className).toContain('min-h-11')
   })
 
