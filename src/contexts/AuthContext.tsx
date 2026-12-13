@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { SignupChannel } from '@/lib/signupRef'
 import { AuthError, type Session, type User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { setUser } from '@/lib/observability'
@@ -25,6 +26,8 @@ export interface AuthHookReturn {
      * `admin_leads_staging_list` reads it back to mark a lead converted.
      */
     ref?: string | null,
+    /** Signup channel from `?ref=` (L-14, src/lib/signupRef.ts); stored server-side. */
+    channel?: SignupChannel | null,
   ) => Promise<
     | Awaited<ReturnType<typeof supabase.auth.signUp>>
     | { data: { user: User | null; session: Session | null }; error: AuthError }
@@ -180,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password,
     userRole,
     ref,
+    channel,
   ) => {
     const result = await supabase.auth.signUp({
       email,
@@ -187,7 +191,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: {
         // `ref` is omitted entirely when absent rather than written as null, so an
         // organic signup carries no attribution key at all.
-        data: { role: userRole, ...(ref ? { ref } : {}) },
+        data: {
+          role: userRole,
+          ...(ref ? { ref } : {}),
+          // L-14: read once by handle_new_user into user_roles.signup_channel (113).
+          ...(channel ? { signup_channel: channel } : {}),
+        },
         emailRedirectTo: `${window.location.origin}/auth/verify`,
       },
     })
