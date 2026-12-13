@@ -8,6 +8,7 @@ import { DrawerShell, DrawerSection } from '@/components/admin/DrawerShell'
 import { ContactGlyphs, LeadContactCard, type LeadContact } from '@/components/admin/LeadContact'
 import { Tag } from '@/components/ui/Tag'
 import { Button } from '@/components/ui/Button'
+import { StopLeadControl } from '@/components/admin/StopLeadControl'
 import { supabase } from '@/lib/supabase'
 import { sourceLabel } from '@/lib/leadDisplay'
 import { Textarea } from '@/components/ui/Textarea'
@@ -74,71 +75,6 @@ interface Suggestion {
   candidate_user_id: string
   candidate_email: string
   match: 'email' | 'farm_name'
-}
-
-/**
- * Audit F-21 — record that a lead asked not to be contacted.
- *
- * `lead_suppression` had exactly one writer, `admin_lead_reject`, which needs a *staging*
- * row. Once a lead was promoted there was no control at all, so the procedure in
- * `docs/OUTREACH-EMAIL.md:52` was not executable and anyone replying "stop" could be
- * re-surfaced by the next harvest.
- *
- * Two-step confirm because it is irreversible from this screen and it deliberately does two
- * things: writes the suppression AND marks the lead dead.
- */
-function OptOutControl({ lead, onSuppressed }: { lead: LeadRow; onSuppressed: () => void }) {
-  const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  async function suppress() {
-    setBusy(true)
-    try {
-      const { error } = await supabase.rpc('admin_lead_suppress', {
-        p_lead_id: lead.id,
-        p_reason: 'opted_out',
-      })
-      if (error) {
-        toast.error(`Failed: ${error.message}`)
-        return
-      }
-      toast.success('Opt-out recorded — they will not be re-surfaced')
-      onSuppressed()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <DrawerSection label="Opt-out">
-      {!confirming ? (
-        <div className="space-y-2">
-          <p className="text-label text-text-muted leading-5">
-            Use this when they have asked not to be contacted. Records the opt-out against the
-            name so a future harvest cannot re-surface them, and marks the lead dead.
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
-            Record opt-out
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <p className="text-label text-text-muted leading-5">
-            Suppress <span className="font-bold">{lead.display_name}</span>? This cannot be
-            undone from here.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" pending={busy} onClick={suppress}>
-              Confirm opt-out
-            </Button>
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-    </DrawerSection>
-  )
 }
 
 /**
@@ -422,11 +358,18 @@ function LeadDrawer({
         </div>
       </DrawerSection>
 
-      {/* Audit F-21. Deliberately NOT a fifth lifecycle chip above: `dead` records our
-          judgement about a lead, this records THEIR instruction, and conflating the two is
-          what left the documented opt-out procedure unexecutable. Separate section, separate
-          confirm, and it writes lead_suppression so the next harvest cannot re-surface them. */}
-      <OptOutControl key={`opt-out-${lead.id}`} lead={lead} onSuppressed={onSaved} />
+      {/* Audit F-21, L-15. Deliberately NOT a fifth lifecycle chip above: `dead` records our
+          judgement about a lead, a STOP is THEIR instruction. It deletes the row and its
+          staging captures and keeps only a hash, so the next import or harvest refuses them
+          (migration 114). */}
+      <DrawerSection label="STOP">
+        <StopLeadControl
+          key={`stop-${lead.id}`}
+          leadId={lead.id}
+          name={lead.display_name}
+          onRemoved={onSaved}
+        />
+      </DrawerSection>
 
       {/* Park / categorise — keyed by lead id so local state resets per selection. */}
       <CategoriseForm key={`park-${lead.id}`} lead={lead} onSaved={onSaved} />

@@ -40,8 +40,8 @@ export function SeekerStep4Skills({
       .eq('seeker_id', seekerId)
       .then(({ data, error }) => {
         if (error) {
-          // Phase 5.6 — DATA LOSS, not a display bug. handleSubmit below deletes
-          // every seeker_skills row then re-inserts selectedSkills. If this
+          // Phase 5.6 — DATA LOSS, not a display bug. handleSubmit below replaces
+          // the seeker's whole skills set with selectedSkills. If this
           // prefill failed, selectedSkills is empty, so saving wipes the skills
           // the seeker already had -- and 20 points of their match score with
           // them. Block the save rather than silently render "nothing selected".
@@ -77,41 +77,19 @@ export function SeekerStep4Skills({
         return
       }
 
-      // ponytail: BACKEND GAP (W3-seeker-step4-01). Delete-then-insert is not atomic: a
-      // failed insert after a successful delete loses every skill. The fix is a server-side
-      // replace (one RPC in one transaction); the client cannot make two requests atomic.
-      // Delete existing seeker_skills for this seeker
-      const { error: deleteError } = await supabase
-        .from('seeker_skills')
-        .delete()
-        .eq('seeker_id', seekerId)
+      // One RPC, one transaction (migration 112): the server resolves the profile from
+      // the session and replaces the set atomically, so a failure leaves the old skills.
+      const { error: saveError } = await supabase.rpc('save_my_seeker_skills', {
+        p_skills: selectedSkills.map((s) => ({ skill_id: s.skill_id, proficiency: s.proficiency })),
+      })
 
-      if (deleteError) {
-        toast.error('Failed to update skills. Please try again.')
-        reportError('seeker onboarding step 4: delete skills', deleteError)
-        setSaving(false)
+      if (saveError) {
+        toast.error('Failed to save skills. Please try again.')
+        reportError('seeker onboarding step 4: save skills', saveError)
         return
       }
 
-      // Insert newly selected skills if any
-      if (selectedSkills.length > 0) {
-        const rows = selectedSkills.map((s) => ({
-          seeker_id: seekerId,
-          skill_id: s.skill_id,
-          proficiency: s.proficiency,
-        }))
-
-        const { error: insertError } = await supabase.from('seeker_skills').insert(rows)
-
-        if (insertError) {
-          toast.error('Failed to save skills. Please try again.')
-          reportError('seeker onboarding step 4: insert skills', insertError)
-          setSaving(false)
-          return
-        }
-      }
-
-      // Skills saved directly to seeker_skills — no profile data to merge
+      // Skills saved to seeker_skills by the RPC — no profile data to merge
       onComplete({})
     } finally {
       setSaving(false)

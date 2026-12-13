@@ -30,6 +30,10 @@ const SQL = readFileSync(
   join(process.cwd(), 'supabase/migrations/092_seeker_opt_out_holds_across_handles.sql'),
   'utf-8',
 )
+const STOP_CONTROL = readFileSync(
+  join(process.cwd(), 'src/components/admin/StopLeadControl.tsx'),
+  'utf-8',
+)
 const SEEKER_STAGING = readFileSync(
   join(process.cwd(), 'src/pages/admin/AdminSeekerStaging.tsx'),
   'utf-8',
@@ -130,27 +134,27 @@ describe('B1 — the writer stores what the reader looks up', () => {
 })
 
 describe('B1 — the seeker queue can record an opt-out at all', () => {
-  it('AdminSeekerStaging calls the suppressing form of admin_lead_reject', () => {
-    expect(SEEKER_STAGING).toMatch(/rpc\('admin_lead_reject'/)
-    expect(SEEKER_STAGING).toMatch(/p_suppress: true/)
-    // Distinct from a judgement about the lead. `opted_out` is their instruction.
-    expect(SEEKER_STAGING).toMatch(/p_reason: 'opted_out'/)
+  it('AdminSeekerStaging removes the staged seeker with STOP (L-15, migration 114)', () => {
+    // Was admin_lead_reject + p_suppress, which kept the row and the post text. Q36 says a
+    // STOP removes the lead, so the seeker queue now passes its staging id to admin_lead_stop.
+    expect(SEEKER_STAGING).toMatch(/<StopLeadControl[\s\S]*stagingId=\{selected\.id\}/)
+    expect(STOP_CONTROL).toMatch(/rpc\('admin_lead_stop'/)
   })
 
   it('is behind a confirm, and not a browser dialog', () => {
     // Irreversible from the admin screens, so it must not be one stray click. window.confirm
     // blocks the extension that drives this page.
-    expect(SEEKER_STAGING).toMatch(/setConfirming/)
-    expect(SEEKER_STAGING).not.toMatch(/window\.confirm|\bconfirm\(/)
+    expect(STOP_CONTROL).toMatch(/setConfirming/)
+    expect(STOP_CONTROL).not.toMatch(/window\.confirm|\bconfirm\(/)
   })
 
   it('reports its own failure', () => {
     // The F-11 lesson: a swallowed denial that still toasts success is worse than no control,
     // because it tells the operator an opt-out is recorded when it is not.
-    const fn = SEEKER_STAGING.slice(SEEKER_STAGING.indexOf('function OptOutControl'))
-    const body = fn.slice(0, fn.indexOf('\nexport function'))
-    expect(body).toMatch(/if \(error\)[\s\S]{0,120}toast\.error/)
-    // and returns before the success toast
-    expect(body.indexOf('toast.error')).toBeLessThan(body.indexOf('toast.success'))
+    // L-15: the control is StopLeadControl now; it shows the error inline (role="alert")
+    // and returns before the success toast.
+    expect(STOP_CONTROL).toMatch(/if \(rpcError\) \{[\s\S]{0,160}return/)
+    expect(STOP_CONTROL.indexOf('if (rpcError)')).toBeLessThan(STOP_CONTROL.indexOf('toast.success'))
+    expect(STOP_CONTROL).toMatch(/role="alert"/)
   })
 })

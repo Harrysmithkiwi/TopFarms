@@ -113,3 +113,11 @@ policy = "per_worker"
 # (admin_delete_account, admin_mark_document_purged) refuse while any object
 # survives, so this function's purge is ordered by the database, not by trust.
 verify_jwt = true
+
+[functions.alert-unsubscribe]
+# L-24 unsubscribe from seeker job alerts. Called by the signed-out app page
+# /alerts/unsubscribe (POST { token }), so there may be no user JWT and the gateway check is off.
+# Only POST changes consent; GET answers 405 so a mail scanner opening a link changes nothing. Auth is the signed per-seeker
+# token (HMAC-SHA256 with ALERT_UNSUBSCRIBE_SECRET, versioned), verified inside the handler by
+# verifyUnsubscribeToken in _shared/seekerAlerts.ts; a forged, malformed or old token gets 400.
+verify_jwt = false

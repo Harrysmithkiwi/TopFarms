@@ -196,7 +196,8 @@ describe('Pricing — the numbers are untouched', () => {
     expect(screen.getByText('$200–800')).toHaveTextContent('$200–800 + GST')
     expect(screen.getByText('Under $55k: $200 + GST')).toBeInTheDocument()
     expect(screen.getByText('$55k to $80k: $400 + GST')).toBeInTheDocument()
-    expect(screen.getByText('$80k and above, and managers: $800 + GST')).toBeInTheDocument()
+    expect(screen.getByText('$80k and above: $800 + GST')).toBeInTheDocument()
+    expect(screen.getByText('Manager, head, senior and supervisor roles move up one band')).toBeInTheDocument()
   })
 
   it('shows no fee figure without "+ GST"', () => {
