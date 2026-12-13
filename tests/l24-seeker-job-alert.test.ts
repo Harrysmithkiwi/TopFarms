@@ -44,6 +44,8 @@ function fakeClient() {
               updates.push({ table, values, id })
               const row = rows.find((r) => r.id === id)
               if (row) Object.assign(row, values)
+              // Mirrors notification_sends_claim_key: partial on failed_at IS NULL, so a failure frees the claim.
+              if (row && values.failed_at) live.delete(key(row))
               return { error: null }
             },
           }
@@ -83,6 +85,7 @@ const send = async (candidates: Array<Record<string, unknown>>, client = fakeCli
     candidates: candidates as never,
     secret: SECRET,
     supabaseUrl: SUPA,
+    pauseMs: 0,
   })
   return { counts, client }
 }
@@ -245,5 +248,17 @@ describe('wiring', () => {
     expect(returns).not.toMatch(/score/)
     expect(sql).toMatch(/public\.match_band\(ms\.total_score\)/)
     expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.job_alert_candidates\(uuid\) TO service_role;/)
+  })
+})
+
+describe('a failed send is retried once (only first activation alerts, so there is no later retry)', () => {
+  it('a Resend 429 then success counts as sent', async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}), text: async () => 'rate limited' })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'r2' }), text: async () => '' })
+    const { counts } = await send([cand()])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(counts.sent).toBe(1)
+    expect(counts.failed).toBe(0)
   })
 })

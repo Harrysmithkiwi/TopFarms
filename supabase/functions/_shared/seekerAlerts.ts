@@ -195,6 +195,9 @@ export function jobAlertEmail(a: {
 
 // ── sending ─────────────────────────────────────────────────────────────────────────────
 
+const SEND_PAUSE_MS = 600
+const pause = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve())
+
 /**
  * Email every alertable candidate once for this job. Returns a count per outcome, plus
  * `skipped` for candidates who were not alertable.
@@ -211,9 +214,12 @@ export async function sendJobAlerts(
     candidates: AlertCandidate[]
     secret: string
     supabaseUrl: string
+    /** Gap between sends; Resend's default limit is 2 requests a second. Tests pass 0. */
+    pauseMs?: number
   },
 ): Promise<Record<SendOutcome | 'skipped', number>> {
   const counts: Record<SendOutcome | 'skipped', number> = { sent: 0, duplicate: 0, failed: 0, claim_error: 0, skipped: 0 }
+  let sent = 0
   for (const c of a.candidates) {
     if (!isAlertable(c)) {
       counts.skipped++
@@ -229,14 +235,25 @@ export async function sendJobAlerts(
       region: a.job.region,
       unsubscribeHref: unsubscribeUrl(a.supabaseUrl, token),
     })
-    const r = await sendOnceEmail(client, {
-      kind: ALERT_KIND,
-      subjectId: a.job.id,
-      recipient: c.email as string,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    })
+    const send = () =>
+      sendOnceEmail(client, {
+        kind: ALERT_KIND,
+        subjectId: a.job.id,
+        recipient: c.email as string,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+      })
+    // Only first activation alerts, so a failed send is never retried later. A failure releases
+    // its claim (notification_sends_claim_key is partial on failed_at IS NULL), so one paced
+    // retry here is safe. ponytail: one retry and a fixed pace; a queue if pilot volume outgrows it.
+    if (sent > 0) await pause(a.pauseMs ?? SEND_PAUSE_MS)
+    let r = await send()
+    if (r.outcome === 'failed') {
+      await pause((a.pauseMs ?? SEND_PAUSE_MS) * 3)
+      r = await send()
+    }
+    sent++
     counts[r.outcome]++
   }
   return counts
