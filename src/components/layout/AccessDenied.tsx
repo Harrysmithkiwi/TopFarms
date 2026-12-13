@@ -31,7 +31,7 @@ export function AccessDenied({
               user navigating by heading found no heading at all here. role="alert" on the
               container still announces it on arrival; the two are complementary. */}
           <h1 className="font-body text-danger-text-on-bg text-[17px] font-bold">Access denied</h1>
-          <p className="font-body text-text-muted mt-1 text-[15px]">{REASON[requiredRole]}</p>
+          <p className="font-body text-text-muted mt-1 text-base">{REASON[requiredRole]}</p>
         </div>
         {/* W4-shell-06: the shared pill (700, press scale, focus ring), not a hand-rolled
             rounded-8 link. */}

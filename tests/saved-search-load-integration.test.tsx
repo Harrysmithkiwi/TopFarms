@@ -60,16 +60,16 @@ describe('Saved-search load integration (SRCH-14 regression)', () => {
     expect(source).not.toMatch(/\[searchParams,\s*authLoading,\s*recentSavedSearches\]/)
   })
 
-  it('match_scores embedded join shape preserved (commit 7401116 sibling guard)', () => {
+  it('match batch fetch shape preserved (commit 7401116 sibling guard)', () => {
     // The 7401116 fix targeted SeekerStep7Complete.tsx (not JobSearch.tsx).
     // JobSearch's analogous resilience is JOBS-01 (c6066ea) — fetchJobs gated
     // on authLoading. This test guards both: (a) the auth gate is in place,
-    // (b) the match_scores fetch structure (single .from('match_scores')
-    // .select(...).eq(...).in(...)) is unchanged.
+    // (b) the match fetch is still ONE batch call for the page's job ids. Since L-10 that is
+    // get_my_match_bands({ p_job_ids }), not a match_scores select (words only for seekers).
     const source = readFileSync(JOB_SEARCH_PATH, 'utf8')
     expect(source).toContain('if (authLoading) return')
-    expect(source).toContain(".from('match_scores')")
-    // The .in('job_id', newJobIds) call is the load-bearing batch shape — guard it
-    expect(source).toContain(".in('job_id'")
+    expect(source).not.toContain(".from('match_scores')")
+    // The batch over newJobIds is the load-bearing shape — guard it
+    expect(source).toMatch(/rpc\('get_my_match_bands', \{\s*p_job_ids: newJobIds,?\s*\}\)/)
   })
 })

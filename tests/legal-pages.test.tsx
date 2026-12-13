@@ -11,7 +11,7 @@ import { usePageMeta } from '@/lib/usePageMeta'
 // Wave 2 ticket 03 — the legal pages carry pricing v3 (P3-4, legal-draft.md).
 //
 // Every expected string below was extracted mechanically from
-// .planning/design-uplift/waves/wave-2/legal-draft.md, not retyped. The draft is the
+// .planning/_archive/2026-12-13/design-uplift/waves/wave-2/legal-draft.md, not retyped. The draft is the
 // operator's ruling and it is the independent source of truth: if the page and the draft
 // ever disagree, this file is what says so.
 //

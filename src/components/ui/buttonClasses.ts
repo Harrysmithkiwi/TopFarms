@@ -17,7 +17,7 @@ const variantClasses = {
 // the pointer is a thumb (R2: a 36px button keeps its look and grows its hit area on touch).
 const sizeClasses = {
   sm: 'h-11 md:h-9 px-4 text-[13px]',
-  md: 'h-11 px-5 text-[15px]',
+  md: 'h-11 px-5 text-base',
   lg: 'h-13.5 px-7 text-base',
 }
 

@@ -509,11 +509,33 @@ export interface MatchBreakdown {
   }
 }
 
+/** Employer-side row. A seeker never receives this shape: see SeekerMatch. */
 export interface MatchScore {
   total_score: number
   breakdown: MatchBreakdown
   explanation?: string | null
   algorithm_version?: number
+}
+
+/** Worker band, computed by `public.match_band` (migration 109). The 80/60 cut-offs live only there. */
+export type MatchBandWord = 'strong' | 'good' | 'possible'
+/** Per-dimension word. `null` means the row predates scoring v3 and the dimension was not counted. */
+export type DimensionWord = 'strong' | 'partly' | 'differs'
+export type DimensionKey = Exclude<keyof MatchBreakdown, 'gates' | '_meta'>
+export type GateKey = keyof NonNullable<MatchBreakdown['gates']>
+
+/**
+ * A seeker's own match, as `get_my_match_bands` returns it (L-10, migration 109). Words only:
+ * v11-DIRECTIVE §1.4, a worker never receives a score for themselves.
+ */
+export interface SeekerMatch {
+  job_id: string
+  band: MatchBandWord
+  dimensions: Partial<Record<DimensionKey, DimensionWord | null>>
+  /** Gates that fired, e.g. ['visa']. */
+  blockers: GateKey[]
+  /** Whether the AI explanation exists yet. The text itself is employer-only. */
+  has_explanation: boolean
 }
 
 // Application record type

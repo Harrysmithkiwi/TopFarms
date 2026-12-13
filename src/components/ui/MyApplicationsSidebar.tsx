@@ -125,7 +125,7 @@ export function MyApplicationsSidebar({
         {savedJobs.length === 0 ? (
           <div>
             <p className="font-body text-text-muted text-[13px]">No saved jobs.</p>
-            <p className="font-body text-text-subtle mt-0.5 text-[12px]">
+            <p className="font-body text-text-subtle mt-0.5 text-xs">
               Bookmark a job to save it for later.
             </p>
           </div>
