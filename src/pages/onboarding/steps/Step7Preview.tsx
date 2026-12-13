@@ -11,6 +11,7 @@ import {
   labelFrom,
 } from '@/types/domain'
 import type { EmployerProfileData } from '../EmployerOnboarding'
+import { formatPay } from '@/lib/formatPay'
 
 interface Step7Props {
   onComplete: () => void
@@ -51,15 +52,6 @@ const VEHICLE_TYPE_OPTIONS: Options = [
 
 const labels = (options: Options, values?: string[] | null) =>
   values?.length ? values.map((v) => labelFrom(options, v)).join(', ') : undefined
-
-const nzd = (n: number) => `$${n.toLocaleString('en-NZ')}`
-
-function salaryRange(min?: number, max?: number): string | undefined {
-  if (min && max) return `${nzd(min)} to ${nzd(max)}`
-  if (min) return `From ${nzd(min)}`
-  if (max) return `Up to ${nzd(max)}`
-  return undefined
-}
 
 interface SectionProps {
   title: string
@@ -195,7 +187,7 @@ export function Step7Preview({ onComplete, onBack, onGoToStep, profileData: p }:
             label="Hiring frequency"
             value={labelFrom(HIRING_FREQUENCY_OPTIONS, p.hiring_frequency)}
           />
-          <DataRow label="Salary range" value={salaryRange(p.salary_min, p.salary_max)} />
+          <DataRow label="Salary range" value={formatPay(p.salary_min, p.salary_max, 'year', 'long') ?? undefined} />
         </PreviewSection>
       </div>
 

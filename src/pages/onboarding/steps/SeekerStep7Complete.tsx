@@ -8,6 +8,7 @@ import { MatchBand } from '@/components/ui/MatchBand'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { fetchMyTopMatches } from '@/lib/seekerMatches'
 import { reportError } from '@/lib/observability'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
 import type { SeekerMatch, SeekerProfileData } from '@/types/domain'
 import { FARM_TYPE_OPTIONS, labelFrom, visaLabel } from '@/types/domain'
 
@@ -29,19 +30,6 @@ const CHECKLIST_ITEMS: { label: string; keys: (keyof SeekerProfileData)[] }[] = 
   { label: 'Life situation details added', keys: ['accommodation_needed'] },
 ]
 
-const nzd = new Intl.NumberFormat('en-NZ', {
-  style: 'currency',
-  currency: 'NZD',
-  maximumFractionDigits: 0,
-})
-
-function salaryText(min: number | null, max: number | null): string | null {
-  if (min && max) return `${nzd.format(min)}–${nzd.format(max)}`
-  if (min) return `From ${nzd.format(min)}`
-  if (max) return `Up to ${nzd.format(max)}`
-  return null
-}
-
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
@@ -52,6 +40,7 @@ type MatchedJob = SeekerMatch & {
     region: string
     salary_min: number | null
     salary_max: number | null
+    pay_unit: PayUnit
     // Nullable: embedded via marketplace_employer_profiles view; an employer
     // with no listed jobs yields null (same edge as JobDetail).
     employer_profiles: {
@@ -82,7 +71,7 @@ function useMatchScoresPoll(seekerProfileId: string | null) {
       // employer_profiles under RLS (a direct embed returns null and crashed this
       // screen — UAT 2026-07-23). Same pattern as JobSearch/JobDetail (RLS-MKT-01).
       const { data, error } = await fetchMyTopMatches<MatchedJob['jobs']>(
-        'id, title, region, salary_min, salary_max, employer_profiles:marketplace_employer_profiles ( farm_name )',
+        'id, title, region, salary_min, salary_max, pay_unit, employer_profiles:marketplace_employer_profiles ( farm_name )',
         3,
       )
 
@@ -263,9 +252,9 @@ export function SeekerStep7Complete({
                           ? `${match.jobs.employer_profiles.farm_name} · ${match.jobs.region}`
                           : match.jobs.region}
                       </p>
-                      {salaryText(match.jobs.salary_min, match.jobs.salary_max) && (
+                      {(match.jobs.salary_min || match.jobs.salary_max) && (
                         <p className="font-body text-xs text-text-subtle">
-                          {salaryText(match.jobs.salary_min, match.jobs.salary_max)}
+                          {formatPay(match.jobs.salary_min, match.jobs.salary_max, match.jobs.pay_unit)}
                         </p>
                       )}
                     </div>

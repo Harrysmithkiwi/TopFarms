@@ -23,6 +23,7 @@ import { Shimmer } from '@/components/ui/Skeleton'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { SHED_TYPES, labelFrom } from '@/types/domain'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { formatPay, type PayUnit } from '@/lib/formatPay'
 
 const STEP_LABELS = [
   'Basics',
@@ -73,6 +74,8 @@ export interface JobPostingData {
   // Step 4 (existing + new)
   salary_min?: number
   salary_max?: number
+  /** `hour` only while contract_type is casual (Q53). */
+  pay_unit?: PayUnit
   benefits?: string[]
   pay_frequency?: string
   on_call_allowance?: boolean
@@ -101,15 +104,6 @@ export interface EmployerProfileDefaults {
  *  string the matcher and the listing would both read as an answer. */
 function orNull<T>(v: T | '' | undefined | null): T | null {
   return v === '' || v === undefined ? null : v
-}
-
-/** Sidebar salary: "$65k–$80k", one figure when min equals max. */
-function salaryRange(min?: number, max?: number): string | undefined {
-  const fmt = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`)
-  if (min && max) return min === max ? fmt(min) : `${fmt(min)}–${fmt(max)}`
-  if (min) return `From ${fmt(min)}`
-  if (max) return `Up to ${fmt(max)}`
-  return undefined
 }
 
 /** First load: the wizard's own shape (title, steps, card), announced once. Same shape as the
@@ -260,6 +254,7 @@ function PostJobWizard() {
             accommodation: acc ?? undefined,
             salary_min: job.salary_min,
             salary_max: job.salary_max,
+            pay_unit: job.pay_unit,
             benefits: job.benefits,
             description_overview: job.description_overview,
             description_daytoday: job.description_daytoday,
@@ -341,6 +336,14 @@ function PostJobWizard() {
 
   async function saveStep1(stepData: Partial<JobPostingData>): Promise<boolean> {
     const updatedData = { ...jobData, ...stepData }
+    // Hourly pay is casual-only (Q53, jobs_pay_unit_casual_only). Moving an hourly draft off
+    // casual drops the hourly figures rather than letting a 28 stand as $28 a year.
+    const dropHourly = updatedData.contract_type !== 'casual' && updatedData.pay_unit === 'hour'
+    if (dropHourly) {
+      updatedData.pay_unit = 'year'
+      updatedData.salary_min = undefined
+      updatedData.salary_max = undefined
+    }
     setJobData(updatedData)
 
     if (!jobId) {
@@ -394,6 +397,7 @@ function PostJobWizard() {
           contract_type: updatedData.contract_type,
           start_date: updatedData.start_date || null,
           region: updatedData.region,
+          ...(dropHourly && { pay_unit: 'year', salary_min: null, salary_max: null }),
         })
         .eq('id', jobId)
 
@@ -430,6 +434,7 @@ function PostJobWizard() {
           : null,
         salary_min: updatedData.salary_min ?? null,
         salary_max: updatedData.salary_max ?? null,
+        pay_unit: updatedData.pay_unit ?? 'year',
         benefits: updatedData.benefits ?? null,
         description_overview: orNull(updatedData.description_overview),
         description_daytoday: orNull(updatedData.description_daytoday),
@@ -621,9 +626,11 @@ function PostJobWizard() {
                 pending={saving}
                 onComplete={(data) => handleStepComplete(data)}
                 onBack={() => wizard.prevStep()}
+                contractType={jobData.contract_type}
                 defaultValues={{
                   salary_min: jobData.salary_min,
                   salary_max: jobData.salary_max,
+                  pay_unit: jobData.pay_unit ?? 'year',
                   benefits: jobData.benefits ?? [],
                   pay_frequency: jobData.pay_frequency,
                   on_call_allowance: jobData.on_call_allowance,
@@ -678,7 +685,9 @@ function PostJobWizard() {
                         title: jobData.title,
                         farmName: employerProfile.farm_name ?? '',
                         location: jobData.region ?? '',
-                        salaryRange: salaryRange(jobData.salary_min, jobData.salary_max),
+                        salaryRange:
+                          formatPay(jobData.salary_min, jobData.salary_max, jobData.pay_unit) ??
+                          undefined,
                         tags: [
                           ...(jobData.shed_type ?? []).map((s) => labelFrom(SHED_TYPES, s)),
                           ...(jobData.accommodation?.available ? ['Accommodation'] : []),

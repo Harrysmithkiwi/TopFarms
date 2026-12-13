@@ -335,6 +335,11 @@ export function JobSearch() {
           query = query.lte('salary_min', Number(salaryMax))
         }
 
+        // The slider is a yearly salary (L-09). An hourly 28 would pass `lte salary_min` for
+        // every max, so hourly roles leave the results while either bound is set; the sidebar
+        // says so.
+        if (salaryMin || salaryMax) query = query.eq('pay_unit', 'year')
+
         const herdSizes = searchParams.getAll('herd_size')
         if (herdSizes.length > 0) {
           // Audit F-18. This used to build strings like
@@ -413,8 +418,12 @@ export function JobSearch() {
 
         // Sort handling
         const sortParam = searchParams.get('sort') ?? 'match'
+        // Salaries first, then hourly rates: 'year' sorts after 'hour', so descending puts
+        // yearly figures on top and an hourly 32 never outranks a $32,000 salary.
         if (sortParam === 'salary_desc')
-          query = query.order('salary_max', { ascending: false, nullsFirst: false })
+          query = query
+            .order('pay_unit', { ascending: false })
+            .order('salary_max', { ascending: false, nullsFirst: false })
         else if (sortParam === 'location_nearest')
           query = query.order('region', { ascending: true })
         else if (sortParam === 'recent') query = query.order('created_at', { ascending: false })

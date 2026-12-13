@@ -53,11 +53,11 @@ describe('SeekerStep7Complete', () => {
     expect(container.textContent).not.toMatch(/\b83\b/)
   })
 
-  it('formats salary with Intl NZD and labels sectors', async () => {
+  it('formats pay through formatPay and labels sectors', async () => {
     limitMock.mockResolvedValue({ data: [MATCH], error: null })
     const { container } = renderStep()
     await screen.findByRole('link', { name: /Herd Manager/ })
-    expect(container.textContent).toContain('$55,500–$75,000')
+    expect(container.textContent).toContain('$55.5k–75k/yr')
     expect(container.textContent).toContain('Sheep & Beef')
     expect(container.textContent).not.toContain('sheep_beef')
   })

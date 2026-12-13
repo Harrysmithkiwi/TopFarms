@@ -11,7 +11,9 @@ import type {
   TrustLevel,
   ApplicationStatus,
 } from '@/types/domain'
-import { APPLICATION_STATUS_LABELS, COMPLETED_STATUSES } from '@/types/domain'
+import { APPLICATION_STATUS_LABELS, COMPLETED_STATUSES, labelFrom } from '@/types/domain'
+import { CONTRACT_TYPE_PREFS } from '@/lib/constants'
+import { formatPay } from '@/lib/formatPay'
 
 interface SearchJobCardProps {
   job: JobListing & {
@@ -29,21 +31,6 @@ interface SearchJobCardProps {
   onApply?: (coverNote: string) => Promise<void>
   isSaved?: boolean
   onSaveToggle?: () => void
-}
-
-function formatSalaryRange(min?: number, max?: number): string | null {
-  if (!min && !max) return null
-  const fmt = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(0)}k` : `$${n.toLocaleString()}`)
-  if (min && max) return `${fmt(min)} – ${fmt(max)} /yr`
-  if (min) return `From ${fmt(min)} /yr`
-  if (max) return `Up to ${fmt(max)} /yr`
-  return null
-}
-
-const CONTRACT_LABELS: Record<string, string> = {
-  permanent: 'Permanent',
-  contract: 'Contract',
-  casual: 'Casual',
 }
 
 const SHED_TYPE_LABELS: Record<string, string> = {
@@ -72,7 +59,7 @@ export function SearchJobCard({
       : isTerminalApplication
         ? `Applied · ${APPLICATION_STATUS_LABELS[appliedStatus]}`
         : 'Applied'
-  const salary = formatSalaryRange(job.salary_min, job.salary_max)
+  const salary = formatPay(job.salary_min, job.salary_max, job.pay_unit)
   const shedTypes: string[] = Array.isArray((job as unknown as Record<string, unknown>).shed_type)
     ? ((job as unknown as Record<string, unknown>).shed_type as string[])
     : []
@@ -152,7 +139,7 @@ export function SearchJobCard({
 
               {/* Contract type */}
               {job.contract_type && (
-                <Tag variant="grey">{CONTRACT_LABELS[job.contract_type] ?? job.contract_type}</Tag>
+                <Tag variant="grey">{labelFrom(CONTRACT_TYPE_PREFS, job.contract_type)}</Tag>
               )}
 
               {/* Shed types */}

@@ -1,55 +1,65 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { calculatePlacementFee, PLACEMENT_FEE_TIERS } from '@/types/domain'
+import { calculatePlacementFee as clientFee, PLACEMENT_FEE_TIERS } from '@/types/domain'
+import {
+  calculatePlacementFee as serverFee,
+  PLACEMENT_FEE_AMOUNTS,
+} from '../supabase/functions/_shared/pricing.ts'
 
-// THE TEST supabase/functions/_shared/pricing.ts SAYS ALREADY EXISTS.
+// THE test supabase/functions/_shared/pricing.ts names as its drift guard.
 //
-// That module's header reads: "The client keeps its copy of this algorithm for
-// DISPLAY ONLY. If the two drift, tests/pricing-parity.test.ts fails." The file did
-// not exist. The claim was load-bearing and unenforced, which is worse than no claim
-// at all, because it reads as a guarantee to whoever edits one copy.
+// The placement fee is the entire revenue model (directive 1.19). The server derivation is
+// what gets invoiced; the browser copy is what the employer is quoted. If they drift, we quote
+// a price we will not invoice.
 //
-// It matters more now than when it was written. Directive 1.19 removed listing fees,
-// so the placement fee is the ENTIRE revenue model. The server derivation
-// (derivePlacementFeeFromJob) is authoritative and already correct; this guards the
-// browser copy against drifting away from it and quoting a price we will not invoice.
-//
-// Deno source is read as text because vitest cannot import an esm.sh URL module.
+// Ruling A2 (2026-12-13): this compares RESULTS over a table of inputs, not source text. The
+// old version regex-matched the server file, which passed any refactor that kept the strings
+// and failed any that kept the behaviour. The server module's only URL import is `import type`,
+// which the transform erases, so vitest can import it directly.
 
-const ROOT = resolve(__dirname, '..')
-const server = readFileSync(resolve(ROOT, 'supabase/functions/_shared/pricing.ts'), 'utf8')
+type Unit = 'year' | 'hour'
+type Row = [min: number | null, max: number | null, title: string, unit: Unit, amount: number]
 
-describe('placement fee: client display matches server derivation', () => {
-  it('amounts agree, tier for tier', () => {
+const CASES: Row[] = [
+  // Salary bands and their edges
+  [40000, 50000, 'Farm Hand', 'year', 20000],
+  [54999, 54999, 'Farm Hand', 'year', 20000],
+  [55000, 55000, 'Farm Hand', 'year', 40000],
+  [79999, 79999, 'Farm Hand', 'year', 40000],
+  [80000, 80000, 'Farm Hand', 'year', 80000],
+  [120000, 120000, 'Farm Hand', 'year', 80000],
+  // Missing salary is the cheapest band
+  [null, null, 'Farm Hand', 'year', 20000],
+  [null, 90000, 'Farm Hand', 'year', 20000],
+  // Title bumps: up one band, case-insensitive, never past the top
+  [30000, 30000, 'Farm Manager', 'year', 40000],
+  [30000, 30000, 'Head Stockman', 'year', 40000],
+  [30000, 30000, 'SENIOR Farm Hand', 'year', 40000],
+  [30000, 30000, 'Calving Supervisor', 'year', 40000],
+  [60000, 75000, 'Assistant Manager', 'year', 80000],
+  [120000, 120000, 'Senior Manager', 'year', 80000],
+  // Hourly (Q44): always the $200 band, whatever the figure, and the title bump still applies.
+  // 90000 an hour is nonsense, which is the point: it proves the band ignores the figure.
+  [28, 32, 'Relief Milker', 'hour', 20000],
+  [90000, 90000, 'Relief Milker', 'hour', 20000],
+  [null, null, 'Relief Milker', 'hour', 20000],
+  [28, 32, 'Relief Farm Manager', 'hour', 40000],
+  [90000, 90000, 'Senior Relief Milker', 'hour', 40000],
+]
+
+describe('placement fee: client quote matches server invoice', () => {
+  it('the tier amounts are the same table on both sides', () => {
     for (const [tier, info] of Object.entries(PLACEMENT_FEE_TIERS)) {
-      expect(server).toMatch(new RegExp(`${tier}:\\s*${info.amount}\\b`))
+      expect(PLACEMENT_FEE_AMOUNTS[tier as keyof typeof PLACEMENT_FEE_AMOUNTS]).toBe(info.amount)
     }
+    expect(Object.keys(PLACEMENT_FEE_AMOUNTS).sort()).toEqual(
+      Object.keys(PLACEMENT_FEE_TIERS).sort(),
+    )
   })
 
-  it('band boundaries agree (55k and 80k, not any other pair)', () => {
-    expect(server).toMatch(/avgSalary >= 80000 \? 'senior' : avgSalary >= 55000 \? 'experienced'/)
-    // Same boundaries, asserted through the client function's behaviour rather than
-    // its source, so a refactor that keeps the contract keeps passing.
-    expect(calculatePlacementFee(54999, 54999, 'Farm Hand').tier).toBe('entry')
-    expect(calculatePlacementFee(55000, 55000, 'Farm Hand').tier).toBe('experienced')
-    expect(calculatePlacementFee(79999, 79999, 'Farm Hand').tier).toBe('experienced')
-    expect(calculatePlacementFee(80000, 80000, 'Farm Hand').tier).toBe('senior')
-  })
-
-  it('the same title keywords bump, and only upward', () => {
-    for (const kw of ['manager', 'head', 'senior', 'supervisor']) {
-      expect(server).toContain(`'${kw}'`)
-      expect(calculatePlacementFee(30000, 30000, `Farm ${kw}`).tier).toBe('experienced')
-    }
-    // Never downward: a senior salary with no keyword stays senior.
-    expect(calculatePlacementFee(120000, 120000, 'Farm Hand').tier).toBe('senior')
-    // And a keyword cannot push past the top band.
-    expect(calculatePlacementFee(120000, 120000, 'Senior Manager').tier).toBe('senior')
-  })
-
-  it('a missing salary falls to the cheapest band, on both sides', () => {
-    expect(calculatePlacementFee(null, null, 'Farm Hand').amount).toBe(20000)
-    expect(server).toMatch(/\(\(salaryMin \?\? 0\) \+ \(salaryMax \?\? 0\)\) \/ 2/)
+  it.each(CASES)('%s–%s %s (%s) → %s cents, on both sides', (min, max, title, unit, amount) => {
+    const client = clientFee(min, max, title, unit)
+    const server = serverFee(min, max, title, unit)
+    expect(server).toEqual({ tier: client.tier, amount: client.amount })
+    expect(client.amount).toBe(amount)
   })
 })

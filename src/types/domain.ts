@@ -1,4 +1,5 @@
 import { NZ_REGIONS } from '@/lib/constants'
+import type { PayUnit } from '@/lib/formatPay'
 
 export type UserRole = 'employer' | 'seeker' | 'admin'
 
@@ -47,6 +48,8 @@ export interface JobListing {
   listing_tier: ListingTier
   salary_min?: number
   salary_max?: number
+  /** `hour` only on casual jobs (DB CHECK, migration 115, Q53). */
+  pay_unit?: PayUnit
   contract_type: ContractType
   start_date?: string
   accommodation?: Record<string, unknown>
@@ -614,6 +617,7 @@ export interface SeekerContact {
  * Calculate placement fee tier from job salary range + title keywords.
  * Salary-based primary: <$55k = entry ($200), $55k-$80k = experienced ($400), $80k+ = senior ($800).
  * Title keywords ('manager', 'head', 'senior', 'supervisor') bump UP but never down.
+ * Hourly pay starts at entry ($200) whatever the figure (Q44); the title bump still applies.
  *
  * DISPLAY ONLY (Phase 2 Task 2.1). The server derives the enforceable fee in
  * supabase/functions/_shared/pricing.ts from the job row; values posted from the
@@ -624,8 +628,9 @@ export function calculatePlacementFee(
   salaryMin: number | null,
   salaryMax: number | null,
   jobTitle: string,
+  payUnit: PayUnit,
 ): { tier: PlacementFeeTier; amount: number; displayAmount: string } {
-  const avgSalary = ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
+  const avgSalary = payUnit === 'hour' ? 0 : ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
   let tier: PlacementFeeTier =
     avgSalary >= 80000 ? 'senior' : avgSalary >= 55000 ? 'experienced' : 'entry'
 

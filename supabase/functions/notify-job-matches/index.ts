@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
         terms:
           (profile?.contract_type_pref ?? [])
             .map((t: string) =>
-              t === 'casual' ? 'Casual or relief' : t === 'contract' ? 'Fixed term' : 'Permanent',
+              t === 'casual' ? 'Casual, relief or part-time' : t === 'contract' ? 'Fixed term' : 'Permanent',
             )
             .join(' · ') || 'terms not stated',
       }
