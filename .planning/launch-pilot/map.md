@@ -131,8 +131,8 @@ go on the schema PRs over the holidays. Roadmap weeks run Tue–Sat.
 Five weeks, from 15 December 2026 to tranche 1 on 19 January 2027. Each ticket names what proves it
 done. A ticket isn't done until that proof exists; ticking the box doesn't count.
 
-**Critical path:** L-24 (seeker alerts) → L-03 (phone walks on the finished build) → L-05 (first
-real alert) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips past 9 January, tranche 1 slips with it.
+**Critical path** (re-ordered by the 2026-12-13 audit): L-17 (CI seeker) → L-10 + L-13 → L-24 (seeker alerts) → L-05 (first
+real alert) → L-03 (phone walks on the finished build) → L-21 (friendly farms post) → L-23 (tranche 1). If L-24 slips past 9 January, tranche 1 slips with it.
 
 **Harry's own list**, with the week each is needed:
 
@@ -229,8 +229,8 @@ signup, which is a second email to build on the critical path.
 
 ❓ **Q56–Q60 · raised by the audit** (full text in `issues/audit-2026-12-13.md` § 5): Q56 `ref`
 already carries lead-id attribution, so channel refs share the param · Q57 STOP today keeps the
-name in plaintext and the row, against Q36/Q40 · Q58 start week 2 on 15 Dec · Q59 close the five
-old PRs · Q60 Vercel Hobby and commercial use.
+name in plaintext and the row, against Q36/Q40 · Q58 confirm week 2 starts next session · Q59 close the five
+old PRs · Q60 Vercel's Terms limit Hobby to non-commercial use; move to Pro before tranche 1.
 
 ## Not yet specified
 
