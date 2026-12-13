@@ -488,6 +488,16 @@ export function ApplicantDashboard() {
         a.id === acknowledgedAppId ? { ...a, status: 'shortlisted' as ApplicationStatus } : a,
       ),
     )
+    // Bulk shortlist works from the checkboxes, so the row may never have been expanded.
+    // Shortlisting it is opening it: stop counting it as new.
+    if (!pendingShortlistApp.viewed_at) {
+      void markApplicationViewed(acknowledgedAppId).then((viewedAt) => {
+        if (!viewedAt) return
+        setApplicants((prev) =>
+          prev.map((a) => (a.id === acknowledgedAppId ? { ...a, viewed_at: viewedAt } : a)),
+        )
+      })
+    }
 
     // Fetch newly revealed contacts (RLS now allows access since placement_fees.acknowledged_at is set)
     const seekerUserId = pendingShortlistApp.seeker_profiles.user_id
