@@ -106,7 +106,7 @@ export function MarkFilledModal({ jobId, isOpen, onClose, onFilled }: MarkFilled
         )
         toast.error('The hire is confirmed, but the listing is not marked filled yet. Try again.')
       } else if (stage === 'hire') {
-        toast.error('Could not confirm the hire. Nothing was changed. Please try again.')
+        toast.error('Could not confirm the hire. Please try again.')
       } else {
         toast.error('Failed to mark listing as filled. Please try again.')
       }

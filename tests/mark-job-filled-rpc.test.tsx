@@ -132,6 +132,33 @@ describe('MarkFilledModal — only Offered applicants, one hire path', () => {
     expect(rpcMock).not.toHaveBeenCalledWith('mark_job_filled', expect.anything())
   })
 
+  it('hired but not filled: says so, and a retry fills without a second invoice', async () => {
+    setup(MIXED)
+    const { toast } = await import('sonner')
+    let fills = 0
+    const base = rpcMock.getMockImplementation()!
+    rpcMock.mockImplementation((name: string, args: unknown) => {
+      if (name === 'mark_job_filled' && fills++ === 0) {
+        return Promise.resolve({ data: null, error: { message: 'timeout' } })
+      }
+      return base(name, args)
+    })
+    renderModal()
+    fireEvent.click(await screen.findByLabelText(/Olive Offered/))
+    fireEvent.click(screen.getByRole('button', { name: /confirm hire and fill/i }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/hire is confirmed/i)),
+    )
+    // The pick is now held as Hired, so Confirm only fills.
+    fireEvent.click(screen.getByRole('button', { name: /^confirm filled$/i }))
+    await waitFor(() => expect(fills).toBe(2))
+    expect(invokeMock).toHaveBeenCalledTimes(1)
+    expect(rpcMock).toHaveBeenLastCalledWith('mark_job_filled', {
+      p_job_id: 'job-1',
+      p_applicant_id: 'a-offer',
+    })
+  })
+
   it('an already-Hired applicant only fills the listing: no second invoice', async () => {
     setup([row('a-hired', 'hired', 'Harry Hired')])
     renderModal()
