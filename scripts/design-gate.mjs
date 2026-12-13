@@ -15,13 +15,12 @@
  *      any hex at all. A literal that happens to equal a token today is the thing that
  *      stops equalling it tomorrow: root.tsx's theme-color held the deep green through
  *      three sync rows and only became visible when --color-brand-900 moved and the value
- *      stopped matching anything. Six exceptions are named below; everything else fails.
+ *      stopped matching anything. The exceptions are named below; everything else fails.
  *
  * WHAT IT DOES NOT CHECK, stated so the number is not mistaken for coverage:
- *   - Tailwind size utilities (`text-sm` = 14px is off-ramp and invisible here).
- *     That is deliberate: the 14px group is ~49 findings and is an OPEN ruling.
- *     Wiring it in before that ruling would pin the wrong number, which is the
- *     mistake Gate A already caught once.
+ *   - Tailwind size utilities. Not needed: the 14px ruling CLOSED 2026-12-12 (DECISIONS P5).
+ *     The v3.0 canon ramp already declares 14 (Body S, Label) and 16 (Body), so `text-sm`
+ *     and `text-base` are on it.
  *   - Everything judgement-shaped: hierarchy, states, copy, whether an empty
  *     state reads as good news. A green run here means no NEW hardcoded values.
  *     It does not mean the design is good. Use /impeccable critique for that.
@@ -52,13 +51,11 @@ const CSS = path.join(ROOT, 'src/index.css')
 const EXCLUDE = ['src/index.css']
 
 /**
- * The six sanctioned hex literals, each with the reason it cannot be a token.
+ * The sanctioned hex literals, each with the reason it cannot be a token.
+ * (PaymentForm.tsx's Stripe Elements block left this list when the dead file was deleted, DECISIONS P5.)
  * A literal not on this list is a finding, whatever its value.
  */
 const ALLOWED = [
-  // Stripe Elements takes a JS object, not CSS, and cannot resolve a custom property.
-  // colorPrimary mirrors --color-brand and must be updated by hand when it moves.
-  { file: 'src/components/stripe/PaymentForm.tsx', why: 'Stripe Elements cannot read CSS variables' },
   // Google's brand mark. You cannot recolour someone else's logo.
   { file: 'src/pages/auth/Login.tsx', why: "Google's brand mark in the OAuth button SVG" },
   { file: 'src/pages/auth/SignUp.tsx', why: "Google's brand mark in the OAuth button SVG" },
@@ -154,9 +151,9 @@ console.log(
     (Number.isFinite(max) ? ` (pin ${max})` : ''),
 )
 console.log(
-  'Colour: ANY hex outside src/index.css fails — six named exceptions in ALLOWED.\n' +
+  'Colour: ANY hex outside src/index.css fails — named exceptions in ALLOWED.\n' +
     'Size: arbitrary literals vs the declared ramp; Tailwind size utilities are NOT covered ' +
-    '(the 14px ruling is open).\nNothing here judges design quality.',
+    '(14 and 16 are on the v3.0 ramp).\nNothing here judges design quality.',
 )
 if (strawFindings.length) {
   console.error(`\n✗ straw rule (DECISIONS D3):\n  ${strawFindings.join('\n  ')}`)

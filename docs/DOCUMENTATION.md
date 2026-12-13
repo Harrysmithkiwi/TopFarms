@@ -31,6 +31,8 @@ own first ten lines. One score, one file, everywhere else cites it.
 | **`docs/PRODUCT.md`** | Product principles. Auto-discovered: **do not move it** |
 | **`CLAUDE.md`** | How to work in this repo. Every rule traces to an incident |
 | **`.planning/design-uplift/`** | The design uplift programme: `DECISIONS.md` (why v3.0 is what it is) and `HANDOVER.md` (the phases). Current until Phase 4 closes it |
+| **`.planning/launch-pilot/map.md`** | The pilot launch plan: destination, the 2026-12-12 rulings (G-1) and the open tickets to 19 January |
+| **`.planning/cold-start-campaign/map.md`** | The T-08 opt-out doc fix and campaign fog. Its decided tickets point to the pilot map |
 | **`docs/agents/`** | Where the engineering skills keep specs and tickets (`issue-tracker.md`): the design uplift's are under `.planning/design-uplift/waves/` |
 
 `docs/_canonical/` also holds `PRD.md`, `Data_Architecture.md`, `TopFarms_Master_Compendium.md`
@@ -77,7 +79,7 @@ teaching, five separate times, in five separate gates.
 
 | Gate | Holds |
 |---|---|
-| `npm run design-gate` | any hex outside `src/index.css`, six named exceptions; off-ramp font sizes |
+| `npm run design-gate` | any hex outside `src/index.css`, named exceptions; off-ramp font sizes |
 | `node scripts/contrast.mjs` | every text/background pair by name; fill-only tokens used as text |
 | `tests/retired-design-tokens.test.ts` | 28 retired token names, as declarations **and** as classes; retired faces; the old ground hex |
 | `tests/radius-scale.test.ts` | five radii, one vocabulary; `door` only on doors, marketing and auth |

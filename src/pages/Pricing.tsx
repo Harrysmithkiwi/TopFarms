@@ -75,7 +75,7 @@ const tiers = [
 const faqs = [
   {
     q: 'Is listing really free?',
-    a: 'Yes, and there is no limit. Post one role or ten. No card is required to list a job, and there is no listing fee at any tier. We only earn if you actually hire someone.',
+    a: 'Yes, and there is no limit. Post one role or ten. No card is required to post a job, and there is no listing fee at any tier. We only earn if you actually hire someone.',
   },
   {
     q: 'Is there a fee when I hire someone?',
