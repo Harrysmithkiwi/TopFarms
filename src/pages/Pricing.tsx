@@ -62,7 +62,8 @@ const tiers = [
     features: [
       `Under $55k: ${FEE.entry} + GST`,
       `$55k to $80k: ${FEE.experienced} + GST`,
-      '$80k and above, and managers: $800 + GST',
+      '$80k and above: $800 + GST',
+      'Manager, head, senior and supervisor roles move up one band',
       `Hourly roles: ${FEE.entry} + GST`,
       'Invoiced Net-14 on confirmed hire',
     ],
