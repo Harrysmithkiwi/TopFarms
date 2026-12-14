@@ -480,8 +480,8 @@ export const dairynzLabel = (value?: string | null) => labelFrom(DAIRYNZ_LEVELS,
 /**
  * Scoring v3 (migration 093). Every dimension is always a number — v2's `null` meant
  * "excluded from the total", which made two jobs' percentages incomparable and let a sparse
- * listing outrank a detailed one. v3 pays 60% of a dimension's weight when either side leaves
- * it blank, so the denominator is always 100.
+ * listing outrank a detailed one. v3 pays 40% of a dimension's weight when either side leaves
+ * it blank (60% before migration 123), so the denominator is always 100.
  *
  * Dealbreakers are no longer points. They are `gates`, applied multiplicatively, and `true`
  * means BLOCKED.
@@ -509,6 +509,8 @@ export interface MatchBreakdown {
     /** Product of the fired gates. 1.0 when nothing is blocked. */
     gate_multiplier?: number
     algorithm_version: number
+    /** Migration 123 (Q3): true when the far-and-not-moving cap lowered the total to 59. */
+    distance_capped?: boolean
   }
 }
 
