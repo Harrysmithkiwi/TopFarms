@@ -11,10 +11,14 @@ import { ChipSelector } from '@/components/ui/ChipSelector'
 import { InfoBox } from '@/components/ui/InfoBox'
 import { SHED_TYPES, CALVING_SYSTEM_OPTIONS, DISTANCE_OPTIONS } from '@/types/domain'
 
+function herdSize() {
+  return z.coerce.number({ error: 'Enter the herd size as a number' }).min(0, 'Enter 0 or more')
+}
+
 const schema = z.object({
   shed_type: z.array(z.string()),
-  herd_size_min: optionalNumber(z.coerce.number().min(0)),
-  herd_size_max: optionalNumber(z.coerce.number().min(0)),
+  herd_size_min: optionalNumber(herdSize()),
+  herd_size_max: optionalNumber(herdSize()),
   visa_sponsorship: z.boolean(),
   couples_welcome: z.boolean(),
   accommodation: z
@@ -255,12 +259,14 @@ export function JobStep2FarmDetails({
               label="Minimum"
               type="number"
               placeholder="e.g. 200"
+              error={errors.herd_size_min?.message}
               {...register('herd_size_min')}
             />
             <Input
               label="Maximum"
               type="number"
               placeholder="e.g. 500"
+              error={errors.herd_size_max?.message}
               {...register('herd_size_max')}
             />
           </div>

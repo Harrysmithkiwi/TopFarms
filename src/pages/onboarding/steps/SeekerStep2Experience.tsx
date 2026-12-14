@@ -9,7 +9,12 @@ import { SHED_TYPES, HERD_SIZE_BUCKETS } from '@/types/domain'
 import type { SeekerProfileData, ShedType, HerdSizeBucket } from '@/types/domain'
 
 const schema = z.object({
-  years_experience: optionalNumber(z.coerce.number().min(0).max(50)),
+  years_experience: optionalNumber(
+    z.coerce
+      .number({ error: 'Enter your years of experience as a number' })
+      .min(0, 'Enter 0 or more')
+      .max(50, 'Enter 50 or fewer'),
+  ),
   shed_types_experienced: z.array(z.string()).optional(),
   herd_sizes_worked: z.array(z.string()).optional(),
 })
