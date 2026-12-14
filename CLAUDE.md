@@ -14,6 +14,8 @@ not here: read `tests/repo-rules.test.ts`, `tests/craft-ratchet.test.ts` and
 `scripts/design-gate.mjs` before changing UI or copy. A new rule becomes a check, not a line in
 this file (`.planning/text-ablation-2026-12-15/SCORECARD.md` says why).
 
+Engineering skills: `docs/agents/` says where the issue tracker and its labels are.
+
 ## Ground rules
 
 - **Harry says go in chat** before any push, deploy, merge, schema or RLS change, or prod data

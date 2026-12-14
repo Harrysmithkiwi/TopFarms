@@ -93,7 +93,7 @@ describe('instruction docs point at real paths', () => {
 describe('dates are New Zealand dates', () => {
   // Pages render on Vercel in UTC and workers read them in NZ. A date formatted without
   // timeZone prints the UTC day on the server and the NZ day in the browser: off by one, and it
-  // flickers on hydration (the UTC "Applications close" bug). Pinned: the count may only fall.
+  // flickers on hydration (the UTC "Applications close" bug). The count may only fall.
   const PIN = 32
   it('every date formatted for display names its timeZone', () => {
     const hits: string[] = []
@@ -109,6 +109,8 @@ describe('dates are New Zealand dates', () => {
         if (!args.includes('timeZone')) hits.push(`${f}:${line}`)
       }
     }
-    expect(hits.length, `Unpinned dates:\n${hits.join('\n')}\nAdd timeZone: 'Pacific/Auckland'. Below the pin? Lower PIN to ${hits.length}.`).toBe(PIN)
+    // A ceiling, not an exact pin, so an open PR that fixes some (PR #125) can't turn main red
+    // by merge order. Lower PIN when the count falls.
+    expect(hits.length, `Unpinned dates:\n${hits.join('\n')}\nAdd timeZone: 'Pacific/Auckland'.`).toBeLessThanOrEqual(PIN)
   })
 })

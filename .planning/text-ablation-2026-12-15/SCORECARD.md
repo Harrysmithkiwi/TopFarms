@@ -1,6 +1,7 @@
 # Text ablation: scorecard (2026-12-15)
 
-Pre-registered in `PREREG.md` (commit `8570d5f`) before any run. `mapping.json` is the sealed run
+Pre-registered in `PREREG.md` (commit `8570d5f`) before any run. Condition commits: A `fbeb26c`,
+B `a11f2e0`, C `48bb9d9` (local branches `abl/A`, `abl/B`, `abl/C`, not pushed). `mapping.json` is the sealed run
 map (sha256 `7faa4794…63ae2`, checked at unsealing); `results.json` holds every run's scores.
 
 ## Verdict
@@ -12,9 +13,12 @@ map (sha256 `7faa4794…63ae2`, checked at unsealing); `results.json` holds ever
 - **Domain text** (Design, Product rules, Gotchas sections): median(B) beat median(C) by 1 on T1 and
   0 on T2, short of +2. It comes out of CLAUDE.md.
 
-What stays in CLAUDE.md: the commands, the line that sends agents to the checks, and the exempt
-process and safety rules (Ground rules, Supabase, credentials). CLAUDE.md goes from 5,373 bytes
-(start of this work) to 2,338.
+What stays in CLAUDE.md:
+- the commands, and the line that sends agents to the checks;
+- one line telling the engineering skills where `docs/agents/` is (tooling config, see below);
+- the exempt process and safety rules (Ground rules, Supabase, credentials).
+
+CLAUDE.md goes from 5,373 bytes at the start of this work to 2,423.
 
 ## Scores (0-10: gates 2 + probes 4 + judge 4)
 
@@ -57,10 +61,11 @@ effect," not "no effect."
 
 ## Where the extra text helped or hurt
 
-- **It cost money and time without adding points.**
-  - A was the most expensive condition on both tasks: about $0.55 a run against $0.35 to $0.60
-    for B and C.
-  - On T1, A took about 40 seconds longer per run.
+- **On T1, the full text cost money and time without adding points.** A averaged $0.55 a run
+  against $0.35 for B and $0.34 for C, and took about 40 seconds longer per run.
+- **On T2, the domain text helped, but only on cost.** B averaged $0.39 a run, against $0.57 for A
+  and $0.60 for C, at the same median score. With no domain text, C spent its money finding the
+  rules in the checks instead.
   - A runs averaged 23 tool calls, B 17 and C 20.
 - **NOW.md was opened in 3 of 6 A runs** (once on T1, twice on T2). None of those runs scored
   above its condition's other runs. NOW.md is 54 KB and mostly history; the doc audit found
@@ -76,12 +81,26 @@ effect," not "no effect."
   shared formatter": agents pinned the sidebar's local formatter instead of sharing one. That
   happened in every condition, so no text fixed it; it is now a check (below).
 
+## The impeccable skill (constant across conditions, so no verdict)
+
+- The repo's `.claude/settings.json` enables `impeccable` in every condition, so C was not the
+  "0 skills" arm the task describes.
+- The skill was invoked in 6 runs, all on T2: 3 in A and 3 in B, where CLAUDE.md said "every
+  frontend change goes through impeccable." It was never invoked in C.
+- C's T2 scores (10, 9, 9) matched A and B. That is a hint that the skill added nothing on this
+  task, not a test of it; a skill ablation would need its own arm.
+- The tool tally across all 18 transcripts: Bash 189, Grep 59, Edit 51, Read 50, Write 12,
+  Skill 6. No subagent, web or Workflow tool was used.
+
 ## Docs never opened in any of the 18 runs
 
 - `docs/DOCUMENTATION.md`, `docs/agents/*`, `docs/PRODUCT.md`;
 - `.planning/design-uplift/DECISIONS.md`;
 - every `.planning/` file except NOW.md;
 - every `_archive` and `_superseded` file.
+
+Repo-wide greps surfaced some docs as matching lines without the agent opening them: DOCUMENTATION.md
+in 4 A runs, the launch-pilot map and audit in 4 to 6, and archive files in up to 4.
 
 Opened at all:
 - `.planning/NOW.md`: 3 runs, all in A;
@@ -116,14 +135,17 @@ None.
     engineering skills, and skill routing for `dev-catalogue` and `design-workflow`. That makes it
     tooling config.
 
-  Both lose their CLAUDE.md pointer, which is the part the experiment tested. Deleting NOW.md is
+  NOW.md loses its CLAUDE.md pointer, which is the part the experiment tested. Deleting it is
   Harry's call.
+  `docs/agents/` keeps a one-line pointer, which the experiment did not test: the Matt Pocock
+  setup skill writes that pointer into CLAUDE.md, and it is how the skills find the tracker.
 
 ## Recurring failure modes turned into checks
 
 - **Unpinned date formatting** (`tests/repo-rules.test.ts`): every `toLocaleDateString` /
-  `toLocaleTimeString` / `toLocaleString` date call in `src/` must pass `timeZone`. The count of
-  existing offenders is pinned so it can only go down.
+  `toLocaleTimeString` / `toLocaleString` date call in `src/` must pass `timeZone`. The 32 existing
+  offenders are a ceiling, not an exact pin: PR #125 fixes 4 of them, and an exact pin would turn
+  main red in whichever order the two merge. Lower it to 28 once #125 lands.
 - **Flaky board-count test:** `p4-J-board-counts` gets a timeout that holds under a loaded machine.
 - **From the doc audit's ENFORCEABLE list:**
   - docs that point at paths that don't exist fail a test;
