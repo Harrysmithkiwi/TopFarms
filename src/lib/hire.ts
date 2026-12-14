@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/supabase'
 
 /**
+ * The employer pipeline's gated moves: shortlist (fee) and hire (invoice).
+ *
  * The one hire path. Both the applicants board ("Hire") and the Mark as filled popup come
  * through here, so a hire always raises exactly one placement invoice and always moves the
  * application along the only edge 097 allows: offered -> hired.
@@ -30,6 +32,30 @@ export async function hireApplicant(
   const { error: statusErr } = await supabase
     .from('applications')
     .update({ status: 'hired' })
+    .eq('id', applicationId)
+  if (statusErr) throw statusErr
+}
+
+/**
+ * Shortlisting releases the worker's contact details, so it is gated on the placement fee:
+ *   1. acknowledge-placement-fee (writes placement_fees via service role; idempotent per application)
+ *   2. applications.status = 'shortlisted'
+ * If 1 fails nothing is written. If 2 fails the fee row exists and a retry is safe: the function
+ * finds the existing row. Moved here from ApplicantDashboard so the order is tested.
+ */
+export async function shortlistApplicant(
+  applicationId: string,
+  fee: { tier: string; amount: number },
+): Promise<void> {
+  // Display values only; the server derives the real fee from the job row (Phase 2 Task 2.1).
+  const { error } = await supabase.functions.invoke('acknowledge-placement-fee', {
+    body: { application_id: applicationId, fee_tier: fee.tier, amount_nzd: fee.amount },
+  })
+  if (error) throw error
+
+  const { error: statusErr } = await supabase
+    .from('applications')
+    .update({ status: 'shortlisted' })
     .eq('id', applicationId)
   if (statusErr) throw statusErr
 }
