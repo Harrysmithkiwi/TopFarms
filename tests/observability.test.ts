@@ -27,6 +27,16 @@ describe('observability wiring', () => {
     expect(src).toMatch(/captureConsoleIntegration/)
   })
 
+  it('loads Sentry through the narrow client, so Replay and rrweb are tree-shaken', () => {
+    // Importing '@sentry/react' whole and keeping the namespace shipped Replay and rrweb
+    // in a 163 kB gzip chunk; named re-exports cut it to ~30 kB.
+    expect(src).toMatch(/import\('\.\/sentryClient'\)/)
+    expect(src).not.toMatch(/import\('@sentry\/react'\)/)
+    const client = read('src/lib/sentryClient.ts')
+    expect(client).not.toMatch(/\*\s+from/)
+    expect(client).not.toMatch(/replay|Replay/)
+  })
+
   it('does not enable session replay or tracing', () => {
     // Both capture DOM and network content, defeating the scrubbing below.
     expect(src).not.toMatch(/replayIntegration|browserTracingIntegration/)
