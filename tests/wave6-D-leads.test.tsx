@@ -22,6 +22,7 @@ import { AdminLeadsOutreach } from '@/pages/admin/AdminLeadsOutreach'
 import { LeadsFunnel } from '@/components/admin/LeadsFunnel'
 import { LeadsWorklist } from '@/components/admin/LeadsWorklist'
 import { ContactGlyphs } from '@/components/admin/LeadContact'
+import { finishDraft } from '../supabase/functions/lead-draft-email/footer.ts'
 
 const WORKLIST = { to_review: 3, to_send: 0, awaiting_reply: 0, followups_due: 0, followups: [] }
 
@@ -192,7 +193,8 @@ describe('Leads pipeline', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Copy & open email/ }))
 
     await waitFor(() => expect(hrefs).toHaveLength(1))
-    expect(writeText).toHaveBeenCalledWith(LEAD_ROW.drafted_email.body)
+    // The copied body carries the signup link and STOP footer (rulings G1/G2).
+    expect(writeText).toHaveBeenCalledWith(finishDraft(LEAD_ROW.drafted_email.body))
     expect(hrefs[0]).toBe('mailto:boss@ferniehurst.nz?subject=Hello')
     expect(open).not.toHaveBeenCalled()
 

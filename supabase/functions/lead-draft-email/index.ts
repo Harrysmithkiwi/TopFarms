@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as jose from 'https://esm.sh/jose@5'
-import { ensureFooter } from './footer.ts'
+import { finishDraft, SIGN_OFF, SENDER_LINE, STOP_LINE } from './footer.ts'
 
 // lead-draft-email — Lane-A outreach loop (Admin Portal v2 stretch #1).
 //
@@ -21,16 +21,10 @@ import { ensureFooter } from './footer.ts'
 
 const DRAFT_MODEL = 'claude-sonnet-4-6' // voice-critical, low volume — same as Lane B
 const DRAFT_TEMPERATURE = 1.0
-const appUrl = () => Deno.env.get('APP_URL') ?? 'https://topfarms.co.nz'
 
-// UEMA 2007 ss 10-11 — the one copy of the mandated footer (W7-lead-draft-01).
-// Rule 11 of SYSTEM_PROMPT interpolates these two lines, and ensureFooter() puts
-// them on the stored body, so neither a dropped model line nor the template
-// fallback can ship a draft without sender identification and an opt-out.
-const UEMA_FOOTER_LINES = [
-  'Harry Smith · TopFarms · hello@topfarms.co.nz · topfarms.co.nz',
-  'Not interested? Reply "no thanks" and I won\'t contact you again.',
-] as const
+// UEMA 2007 ss 10-11 and rulings G1/G2: the footer wording lives in footer.ts.
+// The prompt quotes it so the model knows what follows its body, and
+// finishDraft() appends it to the stored body on every path, model or template.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,7 +35,7 @@ const corsHeaders = {
 const SYSTEM_PROMPT = [
   'You are Harry, founder of TopFarms (a farm-jobs site). Write ONE short',
   'cold email to a farm that is already advertising a role elsewhere, inviting them',
-  'to also list it free on TopFarms. Founder-to-farmer, warm and human — never marketing.',
+  'to post it on TopFarms too. Founder-to-farmer, warm and human — never marketing.',
   '',
   'RULES (every one is hard):',
   '1. Open on THEIR world — their farm/role/region — never "I\'m Harry from TopFarms".',
@@ -51,19 +45,22 @@ const SYSTEM_PROMPT = [
   '5. ONE low-friction ask they can say yes to in a one-line reply.',
   '6. No AI tells: kill "I hope this finds you well", "reach out", "leverage", "excited to",',
   '   "in today\'s fast-paced", and list-of-three sentences.',
-  '7. Honest — free means free; invent no numbers or fake stats.',
+  '7. Honest. Say it plainly: "Free to list, you only pay if you hire through TopFarms."',
+  '   Invent no numbers or fake stats.',
   '8. Frame the value as RELIEF: TopFarms matches applicants to what they actually need',
   '   (shed type, experience, visa) instead of burying them in irrelevant CVs. Say "matched";',
   '   never say the site scores, ranks or sorts people.',
-  '9. Sign off simply as "Harry". Never "The TopFarms Team".',
-  `10. If it helps the CTA, the site is ${appUrl()} — but a bare mention is fine; no placeholders.`,
-  '11. LEGAL — NON-NEGOTIABLE. This is a commercial electronic message under the NZ Unsolicited',
-  '    Electronic Messages Act 2007 (no B2B or low-volume exemption). After the "Harry" sign-off you',
-  '    MUST end with exactly these two lines, verbatim, on their own lines:',
-  `      ${UEMA_FOOTER_LINES[0]}`,
-  `      ${UEMA_FOOTER_LINES[1]}`,
-  '    Sender identification and a working unsubscribe are required in EVERY message. Never omit,',
-  '    reword or "improve" them, and never move them above the sign-off.',
+  '9. The farmer posts the job themselves; you never offer to post it for them. Say a reply is',
+  '   welcome if they have questions.',
+  '10. Write the body only, ending on the ask. No links, no URLs, no sign-off, no footer: the code',
+  '    appends the one signup link, then this sign-off and footer, verbatim:',
+  `      ${SIGN_OFF}`,
+  `      ${SENDER_LINE}`,
+  `      ${STOP_LINE}`,
+  '11. LEGAL. This is a commercial electronic message under the NZ Unsolicited Electronic Messages',
+  '    Act 2007 (no B2B or low-volume exemption). Sender identification and a working unsubscribe',
+  '    are required in EVERY message. Never omit or contradict the footer, and never offer an',
+  '    opt-out of your own.',
   '',
   'SUBJECT: 2–4 words, lowercase, internal-looking (e.g. "your shepherd ad", "posting your job").',
   'No pitch, no emoji, no first name in the subject.',
@@ -117,16 +114,13 @@ function templateDraft(l: LeadRow): { subject: string; body: string } {
       '',
       opener,
       '',
-      "I've just built TopFarms, a site for farm jobs. It's free to list, and rather than " +
-        'burying you in irrelevant CVs it matches applicants to what you actually need: shed type, ' +
-        'experience, visa status, the lot.',
+      "I've just built TopFarms, a site for farm jobs. Rather than burying you in irrelevant CVs " +
+        'it matches applicants to what you actually need: shed type, experience, visa status, the lot.',
       '',
-      `You're already advertising the role. Want me to put it up on TopFarms too? Five minutes of my ` +
-        `time, nothing from you, and it gets in front of ${audience}.`,
+      'Free to list, you only pay if you hire through TopFarms. You post the job yourselves in a few ' +
+        `minutes, and it gets in front of ${audience}. The link's below.`,
       '',
-      'Worth a go?',
-      '',
-      'Harry',
+      'Any questions, just reply. Happy to help.',
     ].join('\n'),
   }
 }
@@ -260,7 +254,7 @@ Deno.serve(async (req) => {
   const draft = await draftWithClaude(lead as LeadRow)
   // One chokepoint for every path out of draftWithClaude: the model's own output
   // and all four template fallbacks.
-  const emailJson = { subject: draft.subject, body: ensureFooter(draft.body, UEMA_FOOTER_LINES) }
+  const emailJson = { subject: draft.subject, body: finishDraft(draft.body) }
   const { error: upErr } = await db
     .from('leads')
     .update({ drafted_email: emailJson, draft_model: draft.model })

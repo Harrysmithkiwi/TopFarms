@@ -1,25 +1,37 @@
-// UEMA 2007 footer enforcement for lead-draft-email (Wave 7, W7-lead-draft-01).
+// The one ending every lead-draft-email draft carries (UEMA 2007 ss 10-11, and
+// the 2026-12 rulings G1 STOP opt-out and G2 one attributed signup link).
 //
-// SYSTEM_PROMPT rule 11 calls the two footer lines non-negotiable, but a prompt
-// is a request, not a guarantee: templateDraft() never carried them at all, and
-// the model's output was stored without a check. This is the check. The lines
-// themselves live in index.ts, beside the prompt that mandates them, so the
-// existing tests/outreach-uema-compliance.test.ts source scan still sees them.
-//
-// Pure TS (no Deno or remote imports) so it unit-tests under vitest.
+// The prompt asks the model for the body only, but a prompt is a request, not a
+// guarantee. finishDraft() strips any footer, sign-off or link the body already
+// has (the model's, a pre-ruling "no thanks" draft, an admin edit) and appends
+// the ending below. Pure TS (no Deno or remote imports): it runs in the edge
+// function, in the admin page, and under vitest.
 
-/**
- * Appends whichever mandated footer lines the draft is missing. Idempotent.
- *
- * A wholly absent footer gets the blank line that separates it from the sign-off
- * in docs/OUTREACH-EMAIL.md:35-39; a partly present one is just completed in
- * place. Presence is enforced, order is not — a draft that kept the opt-out and
- * dropped the identity line ends up with the two in reverse. Both are present,
- * which is what UEMA ss 10-11 require, so order stays a copy question.
- */
-export function ensureFooter(body: string, lines: readonly string[]): string {
-  const missing = lines.filter((line) => !body.includes(line))
-  if (missing.length === 0) return body
-  const separator = missing.length === lines.length ? '\n\n' : '\n'
-  return `${body.trimEnd()}${separator}${missing.join('\n')}`
+export const SIGNUP_URL = 'https://www.topfarms.co.nz/signup?role=employer&ref=email'
+export const SIGN_OFF = 'Harry, TopFarms'
+// No bare domain here: mail clients auto-link it, and the ruling is one link.
+export const SENDER_LINE = 'Harry Smith · TopFarms · hello@topfarms.co.nz'
+export const STOP_LINE = "If it's not for you, reply STOP and I won't message again."
+
+const URL_ONLY = /^\s*(?:https?:\/\/\S+|(?:www\.)?topfarms\.co\.nz\S*)\s*$/i
+// A TopFarms URL inside a sentence reads as the name; the @ lookbehind spares hello@.
+const INLINE_URL =
+  /(?:https?:\/\/|(?<![@\w./]))(?:www\.)?topfarms\.co\.nz(?:\/\S*?)?(?=[.,;:!?)]?(?:\s|$))/gi
+const FOOTER_LINE = (line: string) =>
+  line.trim() === STOP_LINE ||
+  line.trim().startsWith('Harry Smith ·') ||
+  /no thanks|reply\s+"?stop\b/i.test(line)
+const SIGN_OFF_LINE = /^[\s—–-]*Harry(?:,\s*TopFarms)?[.,!]?\s*$/i
+
+/** Body in, sendable email out. Idempotent. */
+export function finishDraft(body: string): string {
+  const lines = body
+    .split('\n')
+    .filter((line) => !URL_ONLY.test(line) && !FOOTER_LINE(line))
+    .map((line) => line.replace(INLINE_URL, 'TopFarms'))
+  while (lines.length && (lines[lines.length - 1].trim() === '' || SIGN_OFF_LINE.test(lines[lines.length - 1]))) {
+    lines.pop()
+  }
+  const text = lines.join('\n').replace(/\n{3,}/g, '\n\n')
+  return `${text}\n\n${SIGNUP_URL}\n\n${SIGN_OFF}\n${SENDER_LINE}\n${STOP_LINE}`
 }
