@@ -1,0 +1,34 @@
+# Uptime check (gaps-round2 O4). Free: a scheduled GitHub Actions run. When it fails, GitHub
+# emails the repo owner (Settings > Notifications > Actions: "only failed workflows").
+# ponytail: curl every 30 min; a hosted monitor if 30-minute detection proves too slow.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Public anon key, same value as ci.yml (it ships in the site bundle).
+      ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlubGFndGdweW5lbWhpcG5xdnR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NTUyMDUsImV4cCI6MjA4OTIzMTIwNX0.1V7Th0L9YgfUPdc0ic6FN08qOLXq8tllhH9tCaOoXwE
+    steps:
+      - name: Site and database answer
+        run: |
+          set -u
+          fail=0
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 --retry-delay 10 --max-time 20 "$@")
+            echo "$code ${*: -1}"
+            [ "$code" = 200 ] || fail=1
+          }
+          check https://www.topfarms.co.nz/
+          check https://www.topfarms.co.nz/jobs
+          check -H "apikey: $ANON_KEY" https://inlagtgpynemhipnqvty.supabase.co/auth/v1/health
+          check -H "apikey: $ANON_KEY" "https://inlagtgpynemhipnqvty.supabase.co/rest/v1/jobs?select=id&limit=1"
+          exit $fail
