@@ -16,4 +16,4 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 - 2026-12-13: Built on `feat/l14-ref-on-signup` (167015f); five gates pass; not pushed, migration not applied. 113. Channel on user_roles.signup_channel via handle_new_user. Gap: Google sign-up drops ref (likely lead ref too) — needs a ruling. Waiting on Harry's go to push, apply the migration and merge.
 
-- **2026-12-15 reconcile:** #104, migration 113 applied; OAuth carries ref via SignUp -> SelectRole.
+- **2026-12-15 reconcile:** #104, migration 113 applied; OAuth carries ref via SignUp -> SelectRole. `done_when` run 15 Dec: passed.

@@ -16,4 +16,4 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 - 2026-12-13: Built on `feat/l09-pay-unit` (0cf3a2b+d6bbe4e); five gates pass; not pushed, migration not applied. 115. 10 formatters replaced. Side effects: "Fixed term / contract" label; card shows $65k–80k/yr; hourly whole dollars $15–250. Conflicts with fix/l08-fee-copy in Pricing.tsx. Waiting on Harry's go to push, apply the migration and merge.
 
-- **2026-12-15 reconcile:** #107, migration 115 applied; CHECK pay_unit=year OR casual.
+- **2026-12-15 reconcile:** #107, migration 115 applied; CHECK pay_unit=year OR casual. `done_when` run 15 Dec: passed.

@@ -14,4 +14,4 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
 
-- **2026-12-15 reconcile:** #99 merged 13 Dec; src/index.css --text-label 14px.
+- **2026-12-15 reconcile:** #99 merged 13 Dec; src/index.css --text-label 14px. `done_when` run 15 Dec: passed.
