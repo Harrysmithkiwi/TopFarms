@@ -63,7 +63,38 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Only a draft can be published. 124 makes the database refuse every other client move,
+    // but this function writes with the service key, so it has to gate on status itself:
+    // without this, an archived draft (no listing_fees row) could be published back to live.
+    const { data: job, error: jobErr } = await supabaseClient
+      .from('jobs')
+      .select('status')
+      .eq('id', job_id)
+      .single()
+    if (jobErr || !job) {
+      console.error('Error reading job status:', jobErr)
+      return new Response(JSON.stringify({ error: 'Failed to read listing' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     // Already published (double-submit, or a retry after a dropped response).
+    if (job.status === 'active') {
+      return new Response(JSON.stringify({ client_secret: null, is_free: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    if (job.status !== 'draft') {
+      return new Response(JSON.stringify({ error: 'Only a draft listing can be published' }), {
+        status: 409,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // A fee row with the job still a draft means an earlier attempt recorded the publication
+    // but failed to activate. Reuse the record and finish the activation, instead of
+    // reporting success for a listing nobody can see.
     const { data: existingListingFee, error: existingFeeErr } = await supabaseClient
       .from('listing_fees')
       .select('id')
@@ -76,21 +107,17 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
-    if (existingListingFee) {
-      return new Response(JSON.stringify({ client_secret: null, is_free: true }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
 
-    const { error: feeError } = await supabaseClient.from('listing_fees').insert({
-      job_id,
-      employer_id,
-      tier: 1,
-      amount_nzd: 0,
-      stripe_payment_id: null,
-      paid_at: new Date().toISOString(),
-    })
+    const { error: feeError } = existingListingFee
+      ? { error: null }
+      : await supabaseClient.from('listing_fees').insert({
+          job_id,
+          employer_id,
+          tier: 1,
+          amount_nzd: 0,
+          stripe_payment_id: null,
+          paid_at: new Date().toISOString(),
+        })
 
     if (feeError) {
       console.error('Error recording listing publication:', feeError)
@@ -111,6 +138,7 @@ Deno.serve(async (req) => {
         expires_at: expiresAt.toISOString(),
       })
       .eq('id', job_id)
+      .eq('status', 'draft')
 
     if (updateError) {
       console.error('Error activating job:', updateError)
