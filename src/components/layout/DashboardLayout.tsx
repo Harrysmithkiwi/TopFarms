@@ -28,7 +28,7 @@ export function DashboardLayout({ children, hideSidebar = false }: DashboardLayo
             Questions?{' '}
             <a
               href="mailto:hello@topfarms.co.nz"
-              className="hover:text-text focus-visible:outline-brand rounded-8 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="hover:text-text focus-visible:outline-brand rounded-8 inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               hello@topfarms.co.nz
             </a>

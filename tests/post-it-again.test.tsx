@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router'
 
 type Result = { data: unknown; error: unknown }
 
@@ -64,7 +64,9 @@ vi.mock('@/components/ui/TrainingDemandCard', () => ({
   TrainingDemandCard: () => <div data-testid="training" />,
 }))
 
+import { toast } from 'sonner'
 import { EmployerDashboard } from '@/pages/dashboard/EmployerDashboard'
+import { COPY_COLUMNS } from '@/pages/dashboard/employer/copyJob'
 import { JobCard } from '@/components/ui/JobCard'
 import type { JobListing } from '@/types/domain'
 
@@ -127,12 +129,16 @@ beforeEach(() => {
   }
 })
 
+function Wizard() {
+  return <p>Posting wizard for {useParams().id}</p>
+}
+
 function renderDashboard() {
   return render(
     <MemoryRouter initialEntries={['/dashboard/employer']}>
       <Routes>
         <Route path="/dashboard/employer" element={<EmployerDashboard />} />
-        <Route path="/jobs/:id/edit" element={<p>Posting wizard</p>} />
+        <Route path="/jobs/:id/edit" element={<Wizard />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -142,7 +148,7 @@ describe('Post it again', () => {
   it('copies an expired listing into a new draft and lands in the wizard on it', async () => {
     renderDashboard()
     fireEvent.click(await screen.findByRole('button', { name: 'Post it again' }))
-    await screen.findByText('Posting wizard')
+    await screen.findByText('Posting wizard for job-new')
 
     const job = h.inserts.find((i) => i.table === 'jobs')!.payload as Record<string, unknown>
     const grant = jobsInsertGrant()
@@ -165,6 +171,25 @@ describe('Post it again', () => {
 
     const skills = h.inserts.find((i) => i.table === 'job_skills')!.payload
     expect(skills).toEqual([{ job_id: 'job-new', skill_id: 's-1', requirement_level: 'required' }])
+  })
+
+  it('copies every column the wizard can insert, less status and start date', () => {
+    const expected = jobsInsertGrant().filter((c) => c !== 'status' && c !== 'start_date')
+    expect([...COPY_COLUMNS].sort()).toEqual(expected.sort())
+  })
+
+  it('an expired session says to sign in, and copies and navigates nothing', async () => {
+    h.results.jobs = [
+      () => ({ data: [EXPIRED], error: null }),
+      () => ({ data: null, error: { code: 'PGRST301', message: 'JWT expired' } }),
+    ]
+    renderDashboard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Post it again' }))
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/session has expired.*sign in again/i)),
+    )
+    expect(h.inserts).toEqual([])
+    expect(screen.queryByText(/Posting wizard/)).not.toBeInTheDocument()
   })
 })
 

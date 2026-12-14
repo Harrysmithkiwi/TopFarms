@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
  *  list: 122 added filled_at with no client grant, and a column-level grant is checked for
  *  every column the insert names, null or not, so `select('*')` minus a few keys stopped working
  *  the day a server-only column arrived. tests/post-it-again.test.tsx reads 117 to hold this. */
-const COPY_COLUMNS = [
+export const COPY_COLUMNS = [
   'employer_id', 'source', 'title', 'sector', 'role_type', 'contract_type', 'region',
   'shed_type', 'herd_size_min', 'herd_size_max', 'visa_sponsorship', 'couples_welcome', 'accommodation',
   'salary_min', 'salary_max', 'pay_unit', 'benefits',
