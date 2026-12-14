@@ -141,6 +141,20 @@ describe('the empty board is honest', () => {
   })
 })
 
+describe('the empty board on a phone', () => {
+  it('puts the empty state above the count and sort row, not under it', async () => {
+    // At 375px it sat ~780px down, under the hero and a sort control with nothing to sort.
+    renderBoard()
+    const headings = await screen.findAllByRole('heading', { name: 'No jobs listed right now' })
+    const sorts = screen.getAllByLabelText('Sort results')
+    // One ResultsArea per layout (desktop column, mobile column); jsdom renders both.
+    expect(headings).toHaveLength(sorts.length)
+    headings.forEach((heading, i) => {
+      expect(heading.compareDocumentPosition(sorts[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+  })
+})
+
 describe('the board chrome', () => {
   it('names the page "Farm jobs" on a phone', async () => {
     renderBoard()
