@@ -146,10 +146,16 @@ Deno.serve(async (req) => {
   // create-placement-invoice writes that id at CREATION, so the guard fired on the
   // first real payment event and paid state was never recordable. Idempotency now
   // keys on paid_at itself.
+  //
+  // invoice.paid also fires for an invoice marked paid out of band (bank transfer), which
+  // payment_succeeded does not; both record paid_at the same way, idempotent on paid_at.
+  // invoice.voided records stripe_invoice_status 'void' (migration 122).
+  const paidEvent = event.type === 'invoice.payment_succeeded' || event.type === 'invoice.paid'
   if (
-    event.type === 'invoice.payment_succeeded' ||
+    paidEvent ||
     event.type === 'invoice.payment_failed' ||
-    event.type === 'invoice.marked_uncollectible'
+    event.type === 'invoice.marked_uncollectible' ||
+    event.type === 'invoice.voided'
   ) {
     const invoice = event.data.object as Stripe.Invoice
     const { application_id } = invoice.metadata ?? {}
@@ -166,7 +172,7 @@ Deno.serve(async (req) => {
 
     const { data: existingPf, error: checkError } = await supabaseClient
       .from('placement_fees')
-      .select('id, paid_at')
+      .select('id, paid_at, stripe_invoice_id')
       .eq('application_id', application_id)
       .maybeSingle()
 
@@ -178,6 +184,30 @@ Deno.serve(async (req) => {
       })
     }
 
+    // M4: money arrived for an invoice no placement fee records — create-placement-invoice's
+    // reconciliation_required case. Record it where the admin Revenue page lists it
+    // (admin_billing_flags, migration 122). Before the paid write, and a 500 on failure, so a
+    // Stripe retry cannot skip it.
+    if (paidEvent && existingPf?.stripe_invoice_id !== invoice.id) {
+      const { error: unmatchedErr } = await supabaseClient.from('stripe_unmatched_invoices').upsert(
+        {
+          stripe_invoice_id: invoice.id,
+          application_id,
+          event_type: event.type,
+          amount_paid: invoice.amount_paid,
+        },
+        { onConflict: 'stripe_invoice_id', ignoreDuplicates: true },
+      )
+      if (unmatchedErr) {
+        console.error('Failed to record unmatched paid invoice:', invoice.id, unmatchedErr)
+        return new Response(JSON.stringify({ error: 'Failed to record unmatched invoice' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      console.error('Paid invoice has no matching placement fee — flagged for admin:', invoice.id)
+    }
+
     if (!existingPf) {
       console.error('No placement_fee found for application_id:', application_id)
       return new Response(JSON.stringify({ received: true }), {
@@ -186,7 +216,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    if (event.type === 'invoice.payment_succeeded') {
+    if (paidEvent) {
       if (existingPf.paid_at) {
         console.log('Duplicate payment webhook for application:', application_id, '— skipping')
         return new Response(JSON.stringify({ received: true }), {
@@ -207,10 +237,15 @@ Deno.serve(async (req) => {
       }
       console.log('Invoice PAID for application:', application_id)
     } else {
-      // payment_failed / marked_uncollectible: record status only. paid_at stays
+      // payment_failed / marked_uncollectible / voided: record status only. paid_at stays
       // NULL — a failed invoice is still owed; an uncollectible one is written off
-      // by the admin, not by Stripe.
-      const status = event.type === 'invoice.payment_failed' ? 'payment_failed' : 'uncollectible'
+      // by the admin, not by Stripe; a voided one is cancelled and owes nothing.
+      const status =
+        event.type === 'invoice.payment_failed'
+          ? 'payment_failed'
+          : event.type === 'invoice.voided'
+            ? 'void'
+            : 'uncollectible'
       // Audit F-06. `.is('paid_at', null)` is the whole fix. Stripe delivers events out of
       // order and retries them, so a late `payment_failed` — or a replayed one — could
       // overwrite the status of an invoice that HAS been paid. The fee then counted as paid
@@ -244,6 +279,12 @@ Deno.serve(async (req) => {
         console.log(`Invoice ${status} for application:`, application_id)
       }
     }
+  }
+
+  // Refunds and disputes (charge.refunded, charge.dispute.*) are handled by hand in Stripe during
+  // the pilot: logged here so they show in the function logs, and nothing is written.
+  if (event.type === 'charge.refunded' || event.type.startsWith('charge.dispute.')) {
+    console.log(`Stripe ${event.type} received — handled manually in the pilot, no write`)
   }
 
   // Return 200 for all events (including unhandled ones)

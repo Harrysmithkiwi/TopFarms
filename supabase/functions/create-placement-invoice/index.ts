@@ -338,7 +338,7 @@ Deno.serve(async (req) => {
     const rates = await stripe.taxRates.list({ active: true, limit: 100 })
     const gst =
       rates.data.find(
-        (r) => r.display_name === 'GST' && r.percentage === 15 && !r.inclusive && r.country === 'NZ',
+        (r: Stripe.TaxRate) => r.display_name === 'GST' && r.percentage === 15 && !r.inclusive && r.country === 'NZ',
       ) ??
       (await stripe.taxRates.create(
         { display_name: 'GST', percentage: 15, inclusive: false, country: 'NZ', jurisdiction: 'NZ' },

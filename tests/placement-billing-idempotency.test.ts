@@ -63,7 +63,7 @@ describe('F-05 — a placement cannot be invoiced twice', () => {
 
 describe('F-06 — a paid fee cannot also be written off', () => {
   it('the webhook filters the failure branch on paid_at', () => {
-    const branch = WEBHOOK.slice(WEBHOOK.indexOf("? 'payment_failed' : 'uncollectible'"))
+    const branch = WEBHOOK.slice(WEBHOOK.indexOf("? 'payment_failed'"))
     expect(branch).toMatch(/\.is\('paid_at', null\)/)
   })
 
