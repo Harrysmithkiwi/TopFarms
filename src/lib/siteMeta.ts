@@ -85,7 +85,9 @@ export const PAGE_META = {
 
 /** Tags for a request path: a mapped page gets its own set and a canonical; anything else
  *  gets the site defaults with no canonical. */
-export function tagsForPath(pathname: string): MetaDescriptor[] {
+export function tagsForPath(rawPath: string): MetaDescriptor[] {
+  // /pricing/ is /pricing: a trailing slash must not fall back to the homepage card.
+  const pathname = rawPath.replace(/\/+$/, '') || '/'
   const page = PAGE_META[pathname as keyof typeof PAGE_META]
   return page
     ? pageTags({ ...page, path: pathname })
