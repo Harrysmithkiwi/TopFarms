@@ -23,6 +23,16 @@ export function DashboardLayout({ children, hideSidebar = false }: DashboardLayo
         {!hideSidebar && <Sidebar />}
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-6">
           <div className="mx-auto max-w-[1280px]">{children}</div>
+          {/* The one way to reach a person from a signed-in screen, seeker or employer. */}
+          <p className="text-text-muted mx-auto mt-12 max-w-[1280px] text-sm">
+            Questions?{' '}
+            <a
+              href="mailto:hello@topfarms.co.nz"
+              className="hover:text-text focus-visible:outline-brand rounded-8 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              hello@topfarms.co.nz
+            </a>
+          </p>
         </main>
       </div>
       <MobileBottomNav />
