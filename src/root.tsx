@@ -31,9 +31,10 @@ export const links: LinksFunction = () => [
   { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
 ]
 
-// Site-level tags, keyed on the path (src/lib/siteMeta.ts). /for-employers, /pricing,
-// /terms, /privacy and /about are served by the client-only catch-all, which has no meta of
-// its own, so this is the only place their raw-HTML title and share card can come from. A
+// Site-level tags, keyed on the path (src/lib/siteMeta.ts). /, /for-employers and /pricing
+// have route modules without meta, and /terms, /privacy and /about are served by the
+// client-only catch-all, so this is the only place their raw-HTML title and share card can
+// come from. A
 // route that does export meta (jobs, job-detail) replaces all of this and builds its own
 // from the same helper.
 //
