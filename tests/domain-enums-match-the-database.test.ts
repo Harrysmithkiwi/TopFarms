@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   APPLICATION_STATUS_LABELS,
+  STRIPE_INVOICE_STATUSES,
   DAIRYNZ_LEVELS,
   VISA_OPTIONS,
   type ApplicationStatus,
@@ -44,6 +45,9 @@ const DB = {
     'declined',
     'withdrawn',
   ],
+  // placement_fees_stripe_invoice_status_check, read 2026-12-14. Migration 122 added 'void'
+  // and stripe-webhook writes it; the TS type lacked it until then.
+  stripe_invoice_status: ['open', 'paid', 'payment_failed', 'uncollectible', 'void'],
 } as const
 
 describe('the values the UI offers are the values the database accepts', () => {
@@ -67,6 +71,10 @@ describe('the values the UI offers are the values the database accepts', () => {
   it('application_status', () => {
     const ui = Object.keys(APPLICATION_STATUS_LABELS) as ApplicationStatus[]
     expect([...ui].sort()).toEqual([...DB.application_status].sort())
+  })
+
+  it('stripe_invoice_status', () => {
+    expect([...STRIPE_INVOICE_STATUSES].sort()).toEqual([...DB.stripe_invoice_status].sort())
   })
 })
 

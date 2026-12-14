@@ -17,6 +17,8 @@ import {
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
+import { computeTrustLevel } from '@/lib/trust'
+import { applyToJob } from '@/lib/seekerApplications'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
 // Aliased: lucide-react also exports a `Tag`, used at the bottom of this file as the
@@ -44,8 +46,6 @@ import { labelFrom } from '@/types/domain'
 import type {
   JobListing,
   EmployerVerification,
-  TrustLevel,
-  VerificationMethod,
   SeekerMatch,
 } from '@/types/domain'
 
@@ -123,21 +123,6 @@ function MatchTeaser({ jobPath }: { jobPath: string }) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function computeTrustLevel(verifications: EmployerVerification[]): TrustLevel {
-  const verified = new Set(
-    verifications.filter((v) => v.status === 'verified').map((v) => v.method),
-  )
-  if (verified.size === 0) return 'unverified'
-  const hasEmail = verified.has('email' as VerificationMethod)
-  const hasPhone = verified.has('phone' as VerificationMethod)
-  const hasIdentity =
-    verified.has('nzbn' as VerificationMethod) || verified.has('document' as VerificationMethod)
-  const hasPhoto = verified.has('farm_photo' as VerificationMethod)
-  if (hasEmail && hasPhone && hasIdentity && hasPhoto) return 'fully_verified'
-  if (hasEmail && hasPhone) return 'verified'
-  if (hasEmail) return 'basic'
-  return 'unverified'
-}
 
 // formatDate pins its locale and zone (formatPay pins its locale). This page is
 // server-rendered, so an unpinned format reads the ambient locale/zone and the server and
@@ -489,31 +474,21 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
   async function handleApply() {
     if (!seekerProfileId || !jobId) return
     setApplying(true)
-    // Upsert so re-applying after a withdrawal reactivates the same row
-    // (UNIQUE (job_id, seeker_id) otherwise blocks the insert forever).
-    const { error } = await supabase.from('applications').upsert(
-      {
-        job_id: jobId,
-        seeker_id: seekerProfileId,
-        cover_note: coverNote || null,
-        status: 'applied',
-      },
-      { onConflict: 'job_id,seeker_id' },
-    )
-    setApplying(false)
-    if (error) {
-      if (error.code === '23505') {
-        // unique violation = already applied
-        toast.error('You have already applied to this job')
-        setHasApplied(true)
-      } else {
-        toast.error('Failed to submit application. Please try again.')
-      }
+    let result: Awaited<ReturnType<typeof applyToJob>>
+    try {
+      result = await applyToJob(jobId, seekerProfileId, coverNote)
+    } catch {
+      toast.error('Failed to submit application. Please try again.')
       return
+    } finally {
+      setApplying(false)
     }
     setHasApplied(true)
+    if (result === 'already_applied') {
+      toast.error('You have already applied to this job')
+      return
+    }
     setApplyModalOpen(false)
-    track('apply_submit', { jobId })
     toast.success('Application submitted!')
   }
 
