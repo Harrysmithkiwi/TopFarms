@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { test as setup, expect } from '@playwright/test'
-import { AUTH_DIR, creds, statePath, SKIP_NO_CREDS, requiredRoles, guardProdWrites } from './helpers'
+import { AUTH_DIR, creds, statePath, SKIP_NO_CREDS, requiredRoles } from './helpers'
 import type { Page } from '@playwright/test'
 
 // Logs each seeded role in via the real UI once per run and saves a
@@ -37,8 +37,6 @@ setup.beforeAll(() => {
 setup('seeker storage state', async ({ page }) => {
   const c = creds('seeker')
   setup.skip(!c, SKIP_NO_CREDS('seeker'))
-  // Landing on the seeker dashboard stamps matches_seen_at in prod; hold it.
-  await guardProdWrites(page)
   await openLogin(page, '/login')
   await page.getByRole('textbox', { name: 'Email address' }).fill(c!.email)
   await page.getByRole('textbox', { name: 'Password' }).fill(c!.password)
