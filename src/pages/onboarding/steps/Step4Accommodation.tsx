@@ -17,7 +17,7 @@ import {
 const SALARY_MAX = 500000
 function salaryNumber() {
   return z.coerce
-    .number({ invalid_type_error: 'Enter a number' })
+    .number({ error: 'Enter a number' })
     .int('Enter whole dollars')
     .min(1, 'Enter an amount above 0')
     .max(SALARY_MAX, `Enter ${SALARY_MAX.toLocaleString('en-NZ')} or less`)

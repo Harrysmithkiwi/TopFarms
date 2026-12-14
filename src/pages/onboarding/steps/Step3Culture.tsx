@@ -16,7 +16,7 @@ const schema = z.object({
   culture_description: z.string().max(CULTURE_MAX, `Maximum ${CULTURE_MAX} characters`).optional(),
   team_size: optionalNumber(
     z.coerce
-      .number({ invalid_type_error: 'Enter a number' })
+      .number({ error: 'Enter a number' })
       .int('Enter a whole number')
       .min(1, 'Enter at least 1')
       .max(1000, 'Enter 1,000 or fewer'),

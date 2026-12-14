@@ -46,12 +46,12 @@ const schema = z
     shed_type: z.array(z.string()),
     // Bounds for the dairy-only fields are checked below, only when dairy is ticked: react-hook-form
     // keeps a hidden field's value, so an invisible stale value must not block the step.
-    herd_size: optionalNumber(z.coerce.number({ invalid_type_error: 'Enter a number' })),
+    herd_size: optionalNumber(z.coerce.number({ error: 'Enter a number' })),
     milking_frequency: z.string().optional(),
     breed: z.string().optional(),
     property_size_ha: optionalNumber(
       z.coerce
-        .number({ invalid_type_error: 'Enter a number' })
+        .number({ error: 'Enter a number' })
         .int('Enter a whole number of hectares')
         .min(1, 'Enter at least 1 hectare')
         .max(HECTARES_MAX, `Enter ${HECTARES_MAX.toLocaleString('en-NZ')} or fewer`),

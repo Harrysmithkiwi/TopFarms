@@ -37,7 +37,7 @@ import { z } from 'zod'
  * Upgrade path if clearing must persist: emit `null` instead and widen `JobPostingData`
  * plus the onboarding profile types to `number | null | undefined`.
  */
-export function optionalNumber(inner: z.ZodNumber = z.coerce.number()) {
+export function optionalNumber(inner: z.ZodType<number, unknown> = z.coerce.number()) {
   return z.preprocess(
     (v) => (v === '' || v === null ? undefined : v),
     inner.optional(),

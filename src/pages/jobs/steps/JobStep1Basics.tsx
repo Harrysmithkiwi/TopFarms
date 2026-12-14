@@ -12,7 +12,7 @@ const schema = z.object({
   sector: z.string().min(1, 'Please select a sector'),
   role_type: z.string().min(1, 'Select a role type'),
   contract_type: z.enum(['permanent', 'contract', 'casual'], {
-    required_error: 'Select a contract type',
+    error: 'Select a contract type',
   }),
   start_date: z
     .string()

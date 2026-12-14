@@ -37,7 +37,7 @@ const schema = z.object({
       'other',
     ],
     {
-      required_error: 'Choose the type of farm you run',
+      error: 'Choose the type of farm you run',
     },
   ),
 })
