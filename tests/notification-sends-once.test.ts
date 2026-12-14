@@ -45,6 +45,10 @@ function fakeClient(opts: { claimError?: { code?: string } | null; markError?: u
             },
           }
         },
+        // the daily budget count (_shared/notify.ts): today's rows that have not failed
+        select() {
+          return { is: () => ({ gte: async () => ({ data: rows.filter((r) => !r.failed_at), error: null }) }) }
+        },
         update(values: Record<string, unknown>) {
           return {
             eq: async (_col: string, id: string) => {
