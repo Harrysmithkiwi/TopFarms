@@ -218,6 +218,7 @@ describe('stripe-webhook (executed)', () => {
 
 describe('create-placement-invoice (executed)', () => {
   let appStatus: string
+  let appLoadFails = false
   let db: ReturnType<typeof fakeDb>
   let stripe: {
     customers: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn> }
@@ -252,7 +253,7 @@ describe('create-placement-invoice (executed)', () => {
             if (cols.startsWith('id, job_id'))
               return { data: { id: 'app-1', job_id: 'job-1', seeker_id: 'seek-1', jobs: { id: 'job-1', employer_id: 'emp-1' } } }
             if (cols.startsWith('status'))
-              return { data: { status: appStatus, seeker_profiles: { user_id: null }, jobs: { created_at: '2026-12-01T00:00:00Z' } } }
+              return appLoadFails ? { data: null, error: { message: 'boom' } } : { data: { status: appStatus, seeker_profiles: { user_id: null }, jobs: { created_at: '2026-12-01T00:00:00Z' } } }
             return { count: 3 }
           case 'placement_fees':
             return q.op === 'select' ? { data: null } : {}
@@ -282,6 +283,14 @@ describe('create-placement-invoice (executed)', () => {
     )
   const stripeCalls = () =>
     Object.values(stripe).flatMap((group) => Object.values(group).flatMap((fn) => fn.mock.calls))
+
+  it('returns 500, not 409, when the application lookup fails', async () => {
+    appLoadFails = true
+    const res = await call({ application_id: 'app-1' })
+    appLoadFails = false
+    expect(res.status).toBe(500)
+    expect(stripeCalls()).toHaveLength(0)
+  })
 
   for (const status of ['applied', 'shortlisted', 'withdrawn', 'declined']) {
     it(`refuses an application that is ${status} with 409 and never calls Stripe`, async () => {
