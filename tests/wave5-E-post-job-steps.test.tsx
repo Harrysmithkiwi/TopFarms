@@ -31,7 +31,7 @@ describe('step 4: compensation', () => {
     const user = userEvent.setup()
     const onComplete = vi.fn()
     render(<JobStep4Compensation onComplete={onComplete} onBack={vi.fn()} />)
-    await user.type(screen.getByLabelText('Minimum'), '65000')
+    await user.type(screen.getByLabelText(/^Minimum/), '65000')
     await user.type(screen.getByLabelText('Maximum'), '65000')
     await user.click(screen.getByRole('button', { name: /save & continue/i }))
     await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1))
@@ -42,10 +42,26 @@ describe('step 4: compensation', () => {
     const user = userEvent.setup()
     const onComplete = vi.fn()
     render(<JobStep4Compensation onComplete={onComplete} onBack={vi.fn()} />)
-    await user.type(screen.getByLabelText('Minimum'), '28')
+    await user.type(screen.getByLabelText(/^Minimum/), '28')
     await user.click(screen.getByRole('button', { name: /save & continue/i }))
     expect(await screen.findByText(/yearly salary in dollars/i)).toBeInTheDocument()
     expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('Q1: a permanent job needs a minimum salary; a casual one may leave pay blank', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    const { unmount } = render(
+      <JobStep4Compensation onComplete={onComplete} onBack={vi.fn()} contractType="permanent" />,
+    )
+    await user.click(screen.getByRole('button', { name: /save & continue/i }))
+    expect(await screen.findByText(/enter the minimum salary/i)).toBeInTheDocument()
+    expect(onComplete).not.toHaveBeenCalled()
+    unmount()
+
+    render(<JobStep4Compensation onComplete={onComplete} onBack={vi.fn()} contractType="casual" />)
+    await user.click(screen.getByRole('button', { name: /save & continue/i }))
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1))
   })
 
   it('says why Continue waits when "Other" is ticked and empty', async () => {

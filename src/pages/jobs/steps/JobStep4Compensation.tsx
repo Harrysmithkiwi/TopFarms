@@ -51,7 +51,9 @@ const PAY_UNIT_OPTIONS: { value: PayUnit; label: string }[] = [
   { value: 'hour', label: 'Per hour' },
 ]
 
-const schema = z
+// Q1 (migration 122, jobs_salary_min_unless_casual): a permanent or fixed-term job states at
+// least a minimum salary, because the placement fee is set from it. Casual may leave pay blank.
+const makeSchema = (payRequired: boolean) => z
   .object({
     salary_min: optionalNumber(),
     salary_max: optionalNumber(),
@@ -71,6 +73,13 @@ const schema = z
     path: ['salary_max'],
   })
   .superRefine((d, ctx) => {
+    if (payRequired && d.salary_min === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter the minimum salary. A single figure is fine.',
+        path: ['salary_min'],
+      })
+    }
     const bounds = PAY_BOUNDS[d.pay_unit]
     for (const key of ['salary_min', 'salary_max'] as const) {
       const n = d[key]
@@ -80,7 +89,7 @@ const schema = z
     }
   })
 
-type FormData = z.infer<typeof schema>
+type FormData = z.infer<ReturnType<typeof makeSchema>>
 
 interface Step4Props {
   onComplete: (data: Omit<FormData, 'other_benefit'> & { benefits: string[] }) => void
@@ -100,6 +109,8 @@ export function JobStep4Compensation({
   pending,
 }: Step4Props) {
   const hourlyAllowed = contractType === 'casual'
+  // Only casual may leave pay blank; an unknown type is held to the stricter rule, as the DB does.
+  const payRequired = contractType !== 'casual'
   const [includeOther, setIncludeOther] = useState(false)
   const blockedId = useId()
 
@@ -112,7 +123,7 @@ export function JobStep4Compensation({
     trigger,
     formState: { errors },
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema(payRequired)),
     defaultValues: {
       salary_min: defaultValues?.salary_min,
       salary_max: defaultValues?.salary_max,
@@ -166,7 +177,8 @@ export function JobStep4Compensation({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    // noValidate: the zod message is the one linked to the field by aria-describedby.
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
       <div>
         <h2 className="text-text text-lg font-bold">Compensation</h2>
         <p className="text-text-muted mt-1 text-sm">
@@ -203,6 +215,7 @@ export function JobStep4Compensation({
           <div className="grid grid-cols-2 gap-3">
             <Input
               label="Minimum"
+              required={payRequired}
               type="number"
               inputMode="numeric"
               placeholder={hourly ? 'e.g. 28' : 'e.g. 60000'}
@@ -219,8 +232,9 @@ export function JobStep4Compensation({
             />
           </div>
           <p id="salary-help" className="text-text-muted mt-1 text-sm">
-            Leave blank if negotiable or you prefer not to say. For a fixed{' '}
-            {hourly ? 'rate' : 'salary'}, enter the same figure twice.
+            {payRequired
+              ? 'Minimum is required for permanent and fixed-term jobs. Maximum is optional; for a fixed salary, leave it blank or enter the same figure.'
+              : `Leave blank if negotiable or you prefer not to say. For a fixed ${hourly ? 'rate' : 'salary'}, enter the same figure twice.`}
           </p>
         </fieldset>
 
