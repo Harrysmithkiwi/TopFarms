@@ -7,7 +7,11 @@ import {
   type EmployerFollowup,
   type SeekerFollowup,
 } from './templates.ts'
-import { sendOnceEmail } from '../_shared/notify.ts'
+import { sendOnceEmail, type SendOnceResult } from '../_shared/notify.ts'
+
+/** A duplicate already went out (an earlier run sent it but failed to set the flag): count it as
+ *  sent, or the row stays due and no-ops every day. */
+const isSent = (r: SendOnceResult) => r.outcome === 'sent' || r.outcome === 'duplicate'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -221,12 +225,12 @@ async function processFollowup({
   if (employerEmail) {
     // Logged in notification_sends and counted against the daily budget (_shared/notify.ts).
     // Keyed on the placement fee per day and recipient: the due/sent flags already stop a repeat.
-    const { ok: sent } = await sendOnceEmail(supabaseClient, {
+    const sent = isSent(await sendOnceEmail(supabaseClient, {
       kind: `placement_followup_${day}d`,
       subjectId: row.id,
       recipient: employerEmail,
       ...renderEmployer(farmName, jobTitle, row.job_id),
-    })
+    }))
     if (sent) atLeastOneSent = true
   } else {
     console.warn(
@@ -236,12 +240,12 @@ async function processFollowup({
 
   // Send seeker email
   if (seekerEmail) {
-    const { ok: sent } = await sendOnceEmail(supabaseClient, {
+    const sent = isSent(await sendOnceEmail(supabaseClient, {
       kind: `placement_followup_${day}d`,
       subjectId: row.id,
       recipient: seekerEmail,
       ...renderSeeker(farmName, jobTitle),
-    })
+    }))
     if (sent) atLeastOneSent = true
   } else {
     console.warn(`No seeker email found for placement_fee ${row.id} (seeker_id=${row.seeker_id})`)

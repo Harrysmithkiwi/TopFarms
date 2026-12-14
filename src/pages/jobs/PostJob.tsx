@@ -323,6 +323,12 @@ function PostJobWizard() {
     if (!error) return false
     if (isSessionExpiredError(error)) {
       setSessionExpired(true)
+    } else if (error.code === '23514' && error.message?.includes('jobs_salary_min_unless_casual')) {
+      // Migration 122: a listing that is not a draft cannot be permanent or fixed term with no
+      // minimum salary. Reached by changing a live casual listing's type at step 1.
+      toast.error(
+        'Permanent and fixed-term jobs need a minimum salary. Keep this job as casual, add a yearly minimum under Compensation, then change the job type.',
+      )
     } else {
       toast.error(msg)
       reportError(where, error)

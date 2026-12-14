@@ -160,7 +160,11 @@ function BillingFlags() {
         </p>
       </div>
 
-      {status === 'loading' && <PanelSkeleton height={24} />}
+      {status === 'loading' && (
+        <div role="status" aria-label="Loading billing flags">
+          <PanelSkeleton height={24} />
+        </div>
+      )}
 
       {status === 'error' && (
         <Card>

@@ -184,7 +184,9 @@ describe('AdminRevenue states', () => {
   it('announces loading', () => {
     rpcMock.mockReturnValue(new Promise(() => {}))
     render(<AdminRevenue />)
-    expect(screen.getByRole('status')).toHaveTextContent('Loading revenue')
+    const statuses = screen.getAllByRole('status')
+    expect(statuses.some((el) => el.textContent?.includes('Loading revenue'))).toBe(true)
+    expect(screen.getByRole('status', { name: 'Loading billing flags' })).toBeInTheDocument()
   })
 
   it('error shows ErrorState, retry re-enters loading, then renders', async () => {
