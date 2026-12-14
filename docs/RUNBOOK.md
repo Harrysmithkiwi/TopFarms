@@ -1,7 +1,7 @@
 # Incident runbook
 
-For the six-week pilot, owner on call. **[OWNER]** marks a step that needs a dashboard login or
-a production write; Claude can read logs and prepare the change. Supabase project ref: `inlagtgpynemhipnqvty`.
+For the six-week pilot. **[OWNER]** marks a step needing a dashboard login or a prod write.
+Supabase project ref: `inlagtgpynemhipnqvty`.
 
 First: note the time. Check Sentry (Issues, `environment:production`).
 
@@ -10,9 +10,9 @@ First: note the time. Check Sentry (Issues, `environment:production`).
 The Uptime workflow (`.github/workflows/uptime.yml`) curls `/`, `/jobs`, Supabase auth health
 and the jobs REST endpoint every 30 minutes. A failed run emails the repo owner.
 
-1. See which check failed: `gh run list --workflow uptime.yml --limit 5`, then `gh run view <id> --log-failed`.
+1. Which check failed: `gh run list --workflow uptime.yml -L 5`, `gh run view <id> --log-failed`.
 2. Site checks failed, Supabase passed: the app is down. Vercel dashboard > project `top-farms` >
-   Deployments. Is the latest production deployment Ready? Its page has the build logs.
+   Deployments. Is the latest production build Ready?
 3. **[OWNER]** Roll back: Deployments > the last good production deployment > `...` >
    Instant Rollback (or `vercel rollback <deployment-url>`). Then revert the bad commit on a
    branch, open a PR, and merge once CI is green. Merging to main redeploys.
@@ -25,8 +25,7 @@ and the jobs REST endpoint every 30 minutes. A failed run emails the repo owner.
 1. Supabase dashboard > Edge Functions > the function > Logs (or Invocations for status codes).
 2. A missing or wrong secret shows as a 500 at start-up: Edge Functions > Secrets.
    **[OWNER]** to change a secret.
-3. Fix on a branch, run every gate (`npx tsc -b`, `npm run lint`, `npx vitest run`,
-   `npm run design-gate`, `npm run build`), then deploy that branch:
+3. Fix on a branch, pass every gate (CLAUDE.md, Commands), then deploy it:
    `gh workflow run supabase-deploy.yml --ref <branch>` and `gh run watch`. The deploy step is
    continue-on-error, so read the run log; a green tick alone does not prove it deployed.
 4. Roll back: run the same workflow with `--ref` at a branch made on the last good commit.
@@ -38,11 +37,9 @@ All mail (auth emails and notifications) goes out through one Resend account on 
 100 a day, 3,000 a month. Near the cap, alerts and digests defer; transactional mail always
 sends (`EMAIL_BUDGET` in `supabase/functions/_shared/notify.ts`).
 
-1. Resend dashboard > Emails: bounced, failed, or nothing sent at all? Usage page shows the quota.
-2. Quota hit: wait for the reset, or **[OWNER]** upgrade the Resend plan. Auth emails share the
-   quota, so sign-ups stall too.
-3. Resend > Domains > `topfarms.co.nz` must show Verified. If not, compare the DNS records at
-   Cloudflare with the ones Resend lists.
+1. Resend dashboard > Emails: bounced, failed, or nothing sent? Usage shows the quota.
+2. Quota hit: wait for the reset or **[OWNER]** upgrade. Sign-up emails share the quota.
+3. Resend > Domains > `topfarms.co.nz` must show Verified; else check its DNS at Cloudflare.
 4. DMARC: `dig +short TXT _dmarc.topfarms.co.nz` should return `v=DMARC1; p=none; rua=...`.
    Reports arrive at `dmarc@` via Cloudflare Email Routing.
 5. Auth emails only: Supabase > Authentication > Emails > SMTP settings (username `resend`).
@@ -71,10 +68,11 @@ The endpoint is the `stripe-webhook` edge function (`verify_jwt = false` in
    Suspend. This calls `admin_set_user_active`, and RLS treats a suspended user as having no
    role (migration `088_suspension_actually_gates.sql`).
 3. **[OWNER]** Rotate any key that may have leaked, then update every place that holds it:
-   - Supabase service role or JWT secret: Project Settings > API Keys. A new anon key must also
-     go into Vercel env `VITE_SUPABASE_ANON_KEY`, `.github/workflows/ci.yml` and `uptime.yml`.
+   - Supabase service role or JWT secret: Project Settings > API Keys. Then Vault secret
+     `service_role_key` (the pg_net triggers read it), and a new anon key in Vercel env
+     `VITE_SUPABASE_ANON_KEY`, `.github/workflows/ci.yml` and `uptime.yml`.
    - Stripe: Developers > API keys > Roll key, then Supabase secret `STRIPE_SECRET_KEY`.
-   - Resend: API Keys > revoke and create, then Supabase secret `RESEND_API_KEY`.
+   - Resend: API Keys > revoke and create, then secret `RESEND_API_KEY` and Vault `resend_api_key`.
 4. Abusive listing: `/admin/jobs` to find it, then pause or archive it (section 6 SQL, one id).
 5. **[OWNER]** If personal information leaked and serious harm is likely, the Privacy Act 2020
    requires notifying the Privacy Commissioner and the affected people as soon as practicable.
@@ -86,13 +84,13 @@ The endpoint is the `stripe-webhook` edge function (`verify_jwt = false` in
    Vacation responder. Say the pilot is paused and when you will reply.
 2. **[OWNER]** Hide listings in Supabase > SQL Editor. Save the ids it returns:
    `UPDATE public.jobs SET status = 'paused' WHERE status = 'active' RETURNING id;`
-   To resume, set exactly those ids back: `UPDATE public.jobs SET status = 'active' WHERE id IN (...);`
+   Pausing deletes their match scores (migration 027). Resume with exactly those ids:
+   `UPDATE public.jobs SET status = 'active' WHERE id IN (...);` This rescores them and sends
+   one operator match email per job (migration 084), so it uses email quota.
 3. **[OWNER]** Stop scheduled emails: `SELECT jobid, jobname, active FROM cron.job;` then
    `SELECT cron.alter_job(<jobid>, active := false);` for the email jobs. Re-enable with `true`.
-4. Tell the pilot farms and seekers yourself.
+4. Tell pilot farms and seekers yourself.
 
 ## Content-Security-Policy reports
 
-`vercel.json` sends `Content-Security-Policy-Report-Only`; violations arrive in Sentry as CSP
-issues. Enforce only after a week of explained reports (steps: commit `7899068`; the app has
-no `src/entry.server.tsx` yet, `npx react-router reveal` creates it).
+Report-only (`vercel.json`); reports go to Sentry. To enforce: `git log -- tests/csp-header.test.ts`.
