@@ -16,7 +16,7 @@ import { PlacementFeeModal } from '@/pages/dashboard/employer/PlacementFeeModal'
 import { HireConfirmModal } from '@/pages/dashboard/employer/HireConfirmModal'
 import { supabase } from '@/lib/supabase'
 import { reportError } from '@/lib/observability'
-import { hireApplicant } from '@/lib/hire'
+import { hireApplicant, shortlistApplicant } from '@/lib/hire'
 import { useAuth } from '@/hooks/useAuth'
 import { markApplicationViewed } from '@/lib/newApplicants'
 import type { PayUnit } from '@/lib/formatPay'
@@ -463,24 +463,7 @@ export function ApplicantDashboard() {
     // (Phase 2 Task 2.1) and logs a warning if these disagree.
     const feeCalc = calculatePlacementFee(jobSalaryMin, jobSalaryMax, jobTitle, jobPayUnit)
 
-    // Call Edge Function to write placement_fees row via service role
-    const { error: fnError } = await supabase.functions.invoke('acknowledge-placement-fee', {
-      body: {
-        application_id: pendingShortlistApp.id,
-        fee_tier: feeCalc.tier,
-        amount_nzd: feeCalc.amount,
-      },
-    })
-
-    if (fnError) throw fnError
-
-    // Now update application status to shortlisted
-    const { error: statusErr } = await supabase
-      .from('applications')
-      .update({ status: 'shortlisted' })
-      .eq('id', pendingShortlistApp.id)
-
-    if (statusErr) throw statusErr
+    await shortlistApplicant(pendingShortlistApp.id, feeCalc)
 
     // Update local state
     const acknowledgedAppId = pendingShortlistApp.id

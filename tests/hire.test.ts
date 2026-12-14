@@ -11,7 +11,7 @@ const { invoke, rpc, from, update, eq, calls } = vi.hoisted(() => {
 })
 vi.mock('@/lib/supabase', () => ({ supabase: { functions: { invoke }, rpc, from } }))
 
-import { hireApplicant, fillJob, FillJobError } from '@/lib/hire'
+import { hireApplicant, fillJob, FillJobError, shortlistApplicant } from '@/lib/hire'
 
 const ok = { data: null, error: null }
 const boom = { message: 'boom' }
@@ -45,6 +45,24 @@ describe('hireApplicant', () => {
   it('throws the status-update error', async () => {
     eq.mockResolvedValueOnce({ error: boom })
     await expect(hireApplicant('app-1')).rejects.toBe(boom)
+  })
+})
+
+describe('shortlistApplicant', () => {
+  it('acknowledges the placement fee, then marks the application shortlisted', async () => {
+    await shortlistApplicant('app-1', { tier: 'senior', amount: 80000 })
+    expect(calls).toEqual(['invoke:acknowledge-placement-fee', 'update:applications'])
+    expect(invoke).toHaveBeenCalledWith('acknowledge-placement-fee', {
+      body: { application_id: 'app-1', fee_tier: 'senior', amount_nzd: 80000 },
+    })
+    expect(update).toHaveBeenCalledWith({ status: 'shortlisted' })
+    expect(eq).toHaveBeenCalledWith('id', 'app-1')
+  })
+
+  it('a failed fee leaves the application where it was', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: boom })
+    await expect(shortlistApplicant('app-1', { tier: 'senior', amount: 80000 })).rejects.toBe(boom)
+    expect(from).not.toHaveBeenCalled()
   })
 })
 

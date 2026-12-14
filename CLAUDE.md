@@ -15,10 +15,24 @@ npm run lint
 npx vitest run
 npm run design-gate     # hex literals, type ramp, straw rule
 npm run build
+npm run e2e             # Playwright (lint allows at most 54 warnings; don't raise it)
 ```
 
 All five pass before anything goes to main. Playwright doesn't read `.env`: run
 `set -a; . ./.env; set +a` first.
+
+## Where things live
+
+- `src/routes.ts` holds the server-rendered routes; everything else is client-rendered from
+  `src/legacyRoutes.tsx` through the `*` catch-all.
+- `src/lib/` holds the shared modules. Reuse them before writing a page-local copy:
+  `hire.ts` (shortlist, hire, fill), `seekerApplications.ts` (apply), `trust.ts` (trust ladder),
+  `dates.ts` (NZ dates; SSR runs in UTC), `seekerMatches.ts` (worker match words).
+- Email from a function goes only through `sendOnceEmail` in `supabase/functions/_shared/notify.ts`.
+- Status rules are data: `application_status_transitions` (097) and `job_status_transitions`
+  (124), enforced by triggers and pinned to the UI by tests. Add an edge there, not in code.
+- No `CONTEXT.md` or ADRs, by Harry's ruling (`docs/agents/domain.md`); decisions go in
+  `.planning/design-uplift/DECISIONS.md`.
 
 ## Ground rules
 
@@ -90,6 +104,9 @@ colour, type, radius, shadow and motion value.
 - Don't silence a design-hook finding without Harry saying so.
 
 ## Gotchas
+
+- A new git worktree has no `node_modules` or `.env`: symlink both from the main checkout
+  (never commit them) or vitest fails on imports and `supabaseUrl is required`.
 
 - Tailwind v4: `outline-none` + `focus-visible:outline-*` never paints. Keyboard-test focus rings.
 - Custom `text-micro`/`text-label` are read as colours by tailwind-merge; register new size tokens in `cn()`.

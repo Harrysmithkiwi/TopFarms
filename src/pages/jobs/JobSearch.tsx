@@ -532,12 +532,24 @@ export function JobSearch() {
   // ─── Inline apply handler ───────────────────────────────────────────────────
   async function handleInlineApply(jobId: string, coverNote: string) {
     if (!session?.user) return
-    if (!seekerProfileId) {
+    // useSeekerProfileId is null while loading and after a failed lookup, not only when there
+    // is no profile, so look it up here before telling anyone to finish their profile.
+    let seekerId = seekerProfileId
+    if (!seekerId) {
+      const { data, error } = await supabase
+        .from('seeker_profiles')
+        .select('id')
+        .eq('user_id', session.user.id)
+        .maybeSingle()
+      if (error) throw error
+      seekerId = data?.id ?? null
+    }
+    if (!seekerId) {
       toast.error('Complete your profile before applying')
       return
     }
     // Throws on failure; ExpandableCardTabs owns that message.
-    const result = await applyToJob(jobId, seekerProfileId, coverNote)
+    const result = await applyToJob(jobId, seekerId, coverNote)
     setJustApplied((prev) => new Set(prev).add(jobId))
     if (result === 'already_applied') {
       toast.error('You have already applied to this job')
