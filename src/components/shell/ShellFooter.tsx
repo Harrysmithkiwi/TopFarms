@@ -3,7 +3,7 @@ import { IconLeaf } from '@/components/landing/LandingIcons'
 
 // v14 shell footer, per the 2026-08-24 comp: brand column + three link columns. Every
 // target is a registered route (dead-link gate) — the comp's "Job Alerts", "Career
-// Advice", "Find Candidates", "About" and "Help Centre" have nothing behind them and are
+// Advice", "Find Candidates" and "Help Centre" have nothing behind them and are
 // deliberately absent. /login and /signup?role=seeker are ALSO in the nav as of
 // 2026-08-29 (the nav used to carry the employer signup alone); they stay here too
 // because the footer is where someone who read the whole page looks for them.
@@ -27,6 +27,7 @@ const COLUMNS: { h: string; links: { to: string; label: string }[] }[] = [
   {
     h: 'Company',
     links: [
+      { to: '/about', label: 'About TopFarms' },
       { to: '/privacy', label: 'Privacy policy' },
       { to: '/terms', label: 'Terms of service' },
     ],
@@ -54,8 +55,9 @@ export function ShellFooter() {
           <p className="text-text-muted max-w-[36ch] text-sm leading-relaxed">
             Connecting agricultural employers with people looking for work.
           </p>
+          <p className="text-text text-sm font-medium">Run by farmers, for farmers.</p>
           <p className="text-text-muted text-xs">
-            &copy; 2026 TopFarms &middot;{' '}
+            &copy; 2026 TopFarms Limited &middot;{' '}
             <a className="hover:text-text underline underline-offset-4" href="mailto:hello@topfarms.co.nz">
               hello@topfarms.co.nz
             </a>

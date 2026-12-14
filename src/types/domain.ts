@@ -59,6 +59,8 @@ export interface JobListing {
   description_daytoday?: string
   description_offer?: string
   description_ideal?: string
+  /** Free text from the wizard's farm step (migration 013). */
+  nearest_town?: string | null
   benefits?: string[]
   views_count: number
   created_at: string
