@@ -47,8 +47,12 @@ describe('123: a far worker who will not move tops out at Possible', () => {
     // v_location is 0 exactly when the regions differ, are not neighbours, and
     // open_to_relocate is not true. A blank region is unknown, not far.
     expect(b123).toMatch(
-      /IF v_seeker\.region IS NOT NULL AND v_job\.region IS NOT NULL AND v_location = 0 THEN/,
+      /IF v_seeker\.region IS NOT NULL AND v_job\.region IS NOT NULL AND v_location = 0\s+AND NOT \(v_seeker\.region = ANY\(public\.get_adjacent_regions\(v_job\.region\)\)\) THEN/,
     )
+  })
+
+  it('counts a neighbour from either side (the adjacency table is one-way for Auckland)', () => {
+    expect(b123).toMatch(/v_seeker\.region = ANY\(public\.get_adjacent_regions\(v_job\.region\)\)/)
   })
 
   it('applies the cap after the gates, so a blocked pair stays blocked', () => {

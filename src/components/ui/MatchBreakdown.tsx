@@ -153,8 +153,9 @@ export function MatchBreakdown(props: MatchBreakdownProps) {
           const word = match?.dimensions[dim.key] ?? null
           // v2 emitted null for "does not apply" and excluded the dimension from the total,
           // which is what made two jobs' percentages incomparable. v3 always emits a number
-          // — an unstated field pays 60% of its weight — so a missing value here means an
-          // old v2 row, not an inapplicable dimension. The server keeps that as a null word.
+          // — an unstated field pays 40% of its weight (60% before migration 123) — so a
+          // missing value here means an old v2 row, not an inapplicable dimension. The server
+          // keeps that as a null word.
           const notApplicable = score ? dimScore == null : word == null
           const differs = score ? dimScore === 0 : word === 'differs'
           const lowContext = differs ? getLowScoreContext(dim.key) : ''

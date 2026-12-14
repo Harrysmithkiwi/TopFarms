@@ -16,7 +16,8 @@
 --      far seeker toward Good while a sparse local or neighbour match stays Good. A full profile
 --      against a full listing barely moves (94 -> 91 with skills left blank).
 --      All figures proven on prod in a rolled-back transaction 2026-12-14.
---   2. Distance cap: both regions known, not the same, not a neighbour (get_adjacent_regions),
+--   2. Distance cap: both regions known, not the same, not a neighbour (get_adjacent_regions,
+--      either direction: the table is one-way for Auckland/Waikato),
 --      and open_to_relocate not true (the column is NOT NULL, default false) -> total_score tops out at 59, one under match_band's
 --      'good' (60). A blank region on either side is "unknown", not "far", and is not capped.
 --      Not a gate: a capped pair is still matched and shown as Possible. _meta.distance_capped
@@ -209,7 +210,10 @@ BEGIN
 
   -- 123 (Q3): both regions known, not the same, not a neighbour, and the seeker has not said
   -- they will move (v_location fell through to 0). Tops out at 59, one under match_band's 'good'.
-  IF v_seeker.region IS NOT NULL AND v_job.region IS NOT NULL AND v_location = 0 THEN
+  -- Neighbours are checked both ways: get_adjacent_regions is not symmetric (Auckland lists
+  -- Waikato, Waikato does not list Auckland), and Q3 reads from the job's side.
+  IF v_seeker.region IS NOT NULL AND v_job.region IS NOT NULL AND v_location = 0
+     AND NOT (v_seeker.region = ANY(public.get_adjacent_regions(v_job.region))) THEN
     v_distance_capped := v_total > 59;
     v_total := LEAST(v_total, 59);
   END IF;
