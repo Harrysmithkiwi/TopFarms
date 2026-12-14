@@ -1,5 +1,6 @@
 import { PublicShell } from '@/components/shell/PublicShell'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 import { Container, Display, Btn, IconPlate } from '@/components/landing/v12/V12Kit'
 import { IconCheck, IconLeaf, IconShield, IconTag } from '@/components/landing/LandingIcons'
 
@@ -69,10 +70,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
 ]
 
 export function ForEmployers() {
-  usePageMeta(
-    'For employers | TopFarms',
-    'How posting a farm job on TopFarms works: post the whole job, applicants arrive matched, with the reason for each, and you decide who to ring. Every listing free.',
-  )
+  usePageMeta(PAGE_META['/for-employers'].title, PAGE_META['/for-employers'].description)
 
   return (
     <PublicShell>

@@ -76,7 +76,7 @@ export function JobStep8Success({ jobId }: JobStep8SuccessProps) {
         <h3 className="font-body text-text text-sm font-bold">What happens next</h3>
         <ul className="font-body text-text-muted mt-2 space-y-1.5 text-sm">
           <li>Your listing is live and searchable now.</li>
-          <li>We score every applicant against what this role actually needs.</li>
+          <li>We match people to what this role actually needs, and show you why each one fits.</li>
           <li>You&rsquo;ll get an email when someone applies.</li>
         </ul>
       </div>

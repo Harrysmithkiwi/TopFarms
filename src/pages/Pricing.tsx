@@ -1,5 +1,6 @@
 import { PublicShell } from '@/components/shell/PublicShell'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 import { Container, Display, Btn } from '@/components/landing/v12/V12Kit'
 import { PLACEMENT_FEE_TIERS } from '@/types/domain'
 
@@ -129,10 +130,7 @@ const SEEKER_FREE: [string, string][] = [
 ]
 
 export function Pricing() {
-  usePageMeta(
-    'Pricing | TopFarms',
-    'Published pricing for farm job ads. Every listing free and unlimited, one placement fee of $200 to $800 + GST only if you hire, with a replacement guarantee. Workers never pay.',
-  )
+  usePageMeta(PAGE_META['/pricing'].title, PAGE_META['/pricing'].description)
 
   return (
     <PublicShell>

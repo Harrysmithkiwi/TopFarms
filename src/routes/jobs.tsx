@@ -1,6 +1,7 @@
 import type { MetaDescriptor } from 'react-router'
 import { JobSearchLayout } from '@/components/layout/JobSearchLayout'
 import { JobSearch } from '@/pages/jobs/JobSearch'
+import { pageTags } from '@/lib/siteMeta'
 
 // /jobs — the board. Server-rendered shell: nav, footer, h1, title, canonical.
 //
@@ -11,22 +12,13 @@ import { JobSearch } from '@/pages/jobs/JobSearch'
 // Facebook group. The listings still arrive client-side exactly as today. If
 // the raw-HTML board turns out to matter, the loader drops into this file
 // without touching anything else.
-const ORIGIN = 'https://www.topfarms.co.nz'
-
 export function meta(): MetaDescriptor[] {
-  const title = 'Farm jobs — TopFarms'
-  const description =
-    'Browse farm jobs — dairy, sheep & beef, cropping, deer and mixed. Filter by region, shed type, accommodation and visa sponsorship.'
-  return [
-    { title },
-    { name: 'description', content: description },
-    { property: 'og:title', content: title },
-    { property: 'og:site_name', content: 'TopFarms' },
-    { name: 'twitter:card', content: 'summary' },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: `${ORIGIN}/jobs` },
-    { tagName: 'link', rel: 'canonical', href: `${ORIGIN}/jobs` },
-  ]
+  return pageTags({
+    title: 'Farm jobs — TopFarms',
+    description:
+      'Browse farm jobs — dairy, sheep & beef, cropping, deer and mixed. Filter by region, shed type, accommodation and visa sponsorship.',
+    path: '/jobs',
+  })
 }
 
 export default function JobsRoute() {
