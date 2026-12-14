@@ -13,6 +13,7 @@ import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
 import { DOCUMENT_TYPE_LABELS } from '@/types/domain'
 import type { DocumentType, SeekerDocument } from '@/types/domain'
+import { formatNzDate } from '@/lib/dates'
 
 const TYPE_OPTIONS = (Object.keys(DOCUMENT_TYPE_LABELS) as DocumentType[]).map((value) => ({
   value,
@@ -30,13 +31,7 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-NZ', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
+const formatDate = (iso: string) => formatNzDate(iso)
 
 // Same shape as a settled row, so nothing shifts on resolve. Static under reduced motion.
 function SkeletonRow() {

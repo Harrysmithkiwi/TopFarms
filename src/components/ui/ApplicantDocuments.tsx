@@ -6,6 +6,7 @@ import { useApplicantDocumentUrl } from '@/hooks/useApplicantDocumentUrl'
 import { EMPLOYER_VISIBLE_DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS } from '@/types/domain'
 import type { DocumentType, SeekerDocument } from '@/types/domain'
 import { cn } from '@/lib/utils'
+import { formatNzDate } from '@/lib/dates'
 
 interface ApplicantDocumentsProps {
   applicationId: string
@@ -24,13 +25,7 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-NZ', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
+const formatDate = (iso: string) => formatNzDate(iso)
 
 const SECTIONS: Array<{ type: DocumentType; title: string }> = [
   { type: 'cv', title: DOCUMENT_TYPE_LABELS.cv }, // 'CV'
