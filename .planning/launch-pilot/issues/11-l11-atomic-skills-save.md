@@ -1,5 +1,5 @@
 ---
-status: ready-for-human
+status: done
 owner: 'C, schema'
 needed_by: 'Wed 30 Dec'
 blocked_by: []
@@ -15,3 +15,5 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 ## Comments
 
 - 2026-12-13: Built on `feat/l11-atomic-skills-save` (e779eb9); five gates pass; not pushed, migration not applied. 112. Proved on throwaway local PG17: a failed save leaves old skills intact. Same bug exists in JobStep3Skills (follow-up). Waiting on Harry's go to push, apply the migration and merge.
+
+- **2026-12-15 reconcile:** #103, migration 112 applied; save_my_seeker_skills exists.

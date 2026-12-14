@@ -15,3 +15,5 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 ## Comments
 
 - 2026-12-13: Built on `fix/l08-fee-copy` (8ece29d): Pricing, Step 6 and Terms now say the title bump; tests updated; tsc, lint, design-gate and the 3 touched test files pass. Waiting on Harry to approve the wording.
+
+- **2026-12-15 reconcile:** #106 merged the fee copy. Left: Harry approving the wording.

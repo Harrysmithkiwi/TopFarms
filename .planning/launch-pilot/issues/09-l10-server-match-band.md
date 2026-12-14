@@ -20,3 +20,5 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 ## Comments
 
 - 2026-12-13: Built on `feat/l10-server-match-band-wt` (f18d3fc+b824f45); five gates pass; not pushed, migration not applied. 109 additive (before merge), 110 revoke (after deploy). Explanation function no longer returns text. Worker bars now fill from the word. Waiting on Harry's go to push, apply the migration and merge.
+
+- **2026-12-15 reconcile:** #100, migrations 109/110 applied. Left: the seeker e2e clause, which waits on ticket 02 (CI secrets).
