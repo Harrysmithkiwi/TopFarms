@@ -119,24 +119,26 @@ describe('daily email budget', () => {
     expect(again.outcome).toBe('sent')
   })
 
-  it('never spends the auth reserve: a transactional kind stops at the tracked ceiling', async () => {
+  it('keeps headroom for auth email: alerts stop below the ceiling, transactional kinds always send', async () => {
     const m = await load()
     expect(m.TRACKED_CEILING).toBe(m.EMAIL_BUDGET.resendDailyCeiling - m.EMAIL_BUDGET.authReserve)
     expect(m.EMAIL_BUDGET.authReserve).toBeGreaterThan(0)
     const c = fakeClient()
-    c.seed('job_filled', m.TRACKED_CEILING - 1)
-    const under = await m.sendOnceEmail(c, { ...alertArgs(), kind: 'hire_confirmed' })
-    expect(under.outcome).toBe('sent')
-    // Now at the ceiling: recorded as deferred, not sent.
-    const over = await m.sendOnceEmail(c, { ...alertArgs('b@e.nz'), kind: 'hire_confirmed' })
-    expect(over.outcome).toBe('deferred')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    c.seed('job_filled', m.TRACKED_CEILING) // the account is at its tracked ceiling
+    expect((await m.sendOnceEmail(c, alertArgs())).outcome).toBe('deferred')
+    expect((await m.sendOnceEmail(c, { ...alertArgs(), kind: 'job_match_digest' })).outcome).toBe('deferred')
+    // Someone is waiting on a transactional email: it fires once with no retry, so it sends.
+    for (const kind of ['job_filled', 'hire_confirmed', 'document_approved', 'placement_followup_7d']) {
+      expect((await m.sendOnceEmail(c, { ...alertArgs(), kind })).outcome).toBe('sent')
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('priority near the ceiling: transactional, then digests, then seeker alerts', async () => {
     const m = await load()
     expect(m.stopsAt('seeker_job_alert')).toBeLessThan(m.stopsAt('job_match_digest'))
-    expect(m.stopsAt('job_match_digest')).toBeLessThan(m.stopsAt('job_filled'))
+    expect(m.stopsAt('job_match_digest')).toBeLessThan(m.TRACKED_CEILING)
+    expect(m.stopsAt('job_filled')).toBe(Infinity)
     expect(m.stopsAt('lead_harvest_digest')).toBe(m.stopsAt('job_match_digest'))
 
     // Between the digest line and the ceiling: transactional sends, a digest and an alert wait.

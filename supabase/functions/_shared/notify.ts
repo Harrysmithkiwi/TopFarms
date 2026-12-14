@@ -42,13 +42,14 @@
 // Every function-sent email counts: all of them go through sendOnceEmail and so write
 // notification_sends, and the one SQL sender (lead_harvest_notify_check, migration 122) writes
 // the same table. Priority near the ceiling, highest first:
-//   1. auth email: the `authReserve` is never spent by anything here;
-//   2. transactional (application, document, hire, follow-up, job filled): up to TRACKED_CEILING;
-//   3. operator digests (`digestKinds`): stop `digestHeadroom` below it;
-//   4. seeker alerts (`perKind`): stop `alertHeadroom` below it, or at their own cap.
-// Only seeker alerts have a retry (`retryDeferredAlerts` in seekerAlerts.ts, cron in migration
-// 121). Anything else over its line is recorded as deferred and NOT sent again: a lost
-// transactional email at the ceiling is the price of keeping sign-up and password email working.
+//   1. transactional (application, document, hire, follow-up, job filled): ALWAYS sends. It
+//      counts toward today's total but is never deferred: someone is waiting on it, and it fires
+//      once with no retry path;
+//   2. auth email: the `authReserve` the deferrable kinds below never reach into;
+//   3. operator digests (`digestKinds`): stop `digestHeadroom` below TRACKED_CEILING;
+//   4. seeker alerts (`perKind`): stop `alertHeadroom` below it, or at their own cap, and are
+//      retried by `retryDeferredAlerts` (seekerAlerts.ts, cron in migration 121).
+// A deferred digest is recorded and not retried.
 //
 // ponytail: the ceiling is 100/day and, over a 31-day month, 3,000/31 ≈ 96/day. The count is per
 // NZ day, which may not be Resend's reset window. Two sends racing at the cap can each pass the
@@ -67,12 +68,13 @@ export const EMAIL_BUDGET = {
 /** Sends from notification_sends that are not failed may use at most this many a day. */
 export const TRACKED_CEILING = EMAIL_BUDGET.resendDailyCeiling - EMAIL_BUDGET.authReserve
 
-/** Today's total at which a send of `kind` stops. lead_harvest_notify_check (migration 122)
- *  hard-codes the digest line, 56; tests/email-budget.test.ts keeps them equal. */
+/** Today's total at which a send of `kind` stops; Infinity for transactional kinds, which always
+ *  send. lead_harvest_notify_check (migration 122) hard-codes the digest line, 56;
+ *  tests/email-budget.test.ts keeps them equal. */
 export function stopsAt(kind: string): number {
   if (EMAIL_BUDGET.perKind[kind] !== undefined) return TRACKED_CEILING - EMAIL_BUDGET.alertHeadroom
   if (EMAIL_BUDGET.digestKinds.includes(kind)) return TRACKED_CEILING - EMAIL_BUDGET.digestHeadroom
-  return TRACKED_CEILING
+  return Infinity
 }
 
 /** `error` text on a row deferred by the budget. The retry sweep finds rows by it. */
@@ -98,6 +100,8 @@ export function nzDayStart(now: Date = new Date()): string {
 /** True when a send of `kind` today would go over budget.
  *  A count we cannot read counts as over: deferring costs a day, overspending costs auth email. */
 async function overBudget(client: ClaimClient, kind: string): Promise<boolean> {
+  // Transactional: always sends, no count needed (its row still counts against the others).
+  if (stopsAt(kind) === Infinity) return false
   const cap = EMAIL_BUDGET.perKind[kind]
   const { data, error } = await client
     .from('notification_sends')
