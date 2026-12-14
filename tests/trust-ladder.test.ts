@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeTrustLevel } from '@/hooks/useVerifications'
+import { computeTrustLevel } from '@/lib/trust'
 import type { EmployerVerification } from '@/types/domain'
 
 // Test intent — the trust ladder had NO coverage. Removing the phone tier on 2026-08-17

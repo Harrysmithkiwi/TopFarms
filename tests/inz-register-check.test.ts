@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { computeTrustLevel } from '@/hooks/useVerifications'
+import { computeTrustLevel } from '@/lib/trust'
 import type { EmployerVerification } from '@/types/domain'
 
 // Test intent — D4 Stage 1 (migration 101). An admin can now record what the INZ

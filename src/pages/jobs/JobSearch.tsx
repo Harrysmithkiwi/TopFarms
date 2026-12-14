@@ -1,8 +1,10 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { SlidersHorizontal, Sprout, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { computeTrustLevel } from '@/lib/trust'
+import { applyToJob } from '@/lib/seekerApplications'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/lib/usePageMeta'
@@ -69,18 +71,6 @@ const ACCOMMODATION_FILTER_TO_DB: Record<string, string> = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function computeTrustLevel(verifications: EmployerVerification[]): TrustLevel {
-  const verified = verifications.filter((v) => v.status === 'verified').map((v) => v.method)
-  if (verified.length === 0) return 'unverified'
-  const hasEmail = verified.includes('email')
-  const hasPhone = verified.includes('phone')
-  const hasBusinessOrDoc = verified.includes('nzbn') || verified.includes('document')
-  const hasPhoto = verified.includes('farm_photo')
-  if (hasEmail && hasPhone && hasBusinessOrDoc && hasPhoto) return 'fully_verified'
-  if (hasEmail && hasPhone) return 'verified'
-  if (hasEmail) return 'basic'
-  return 'unverified'
-}
 
 // ─── Skeleton Card ────────────────────────────────────────────────────────────
 
@@ -140,10 +130,19 @@ export function JobSearch() {
 
   // BFIX-01: real per-(seeker, job) lookup for the Applied badge + Apply-tab gating
   const seekerProfileId = useSeekerProfileId()
-  const appliedStatuses = useAppliedStatuses(
+  const fetchedStatuses = useAppliedStatuses(
     jobs.map((j) => j.id),
     seekerProfileId,
   )
+  // The hook reads once per job list, so a card applied to here kept its "Apply" state until
+  // reload. Jobs applied to on this page overlay the fetched map.
+  const [justApplied, setJustApplied] = useState<Set<string>>(new Set())
+  const appliedStatuses = useMemo(() => {
+    if (justApplied.size === 0) return fetchedStatuses
+    const merged = new Map(fetchedStatuses)
+    for (const id of justApplied) merged.set(id, 'applied')
+    return merged
+  }, [fetchedStatuses, justApplied])
 
   // Read page from URL (1-indexed)
   const pageParam = Number(searchParams.get('page') ?? '1')
@@ -533,29 +532,15 @@ export function JobSearch() {
   // ─── Inline apply handler ───────────────────────────────────────────────────
   async function handleInlineApply(jobId: string, coverNote: string) {
     if (!session?.user) return
-    const { data: profile } = await supabase
-      .from('seeker_profiles')
-      .select('id')
-      .eq('user_id', session.user.id)
-      .single()
-    if (!profile) {
+    if (!seekerProfileId) {
       toast.error('Complete your profile before applying')
       return
     }
-    // Upsert so re-applying after a withdrawal reactivates the same row
-    // (mirrors JobDetail.handleApply; UNIQUE (job_id, seeker_id)).
-    const { error } = await supabase.from('applications').upsert(
-      {
-        job_id: jobId,
-        seeker_id: profile.id,
-        cover_note: coverNote || null,
-        status: 'applied',
-      },
-      { onConflict: 'job_id,seeker_id' },
-    )
-    if (error) {
-      if (error.code === '23505') toast.error('You have already applied to this job')
-      else throw error
+    // Throws on failure; ExpandableCardTabs owns that message.
+    const result = await applyToJob(jobId, seekerProfileId, coverNote)
+    setJustApplied((prev) => new Set(prev).add(jobId))
+    if (result === 'already_applied') {
+      toast.error('You have already applied to this job')
       return
     }
     toast.success('Application submitted!')

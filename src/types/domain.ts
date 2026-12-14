@@ -592,6 +592,10 @@ export const PLACEMENT_FEE_TIERS: Record<
   senior: { label: 'Senior / Management', amount: 80000, displayAmount: '$800' },
 } as const
 
+// placement_fees_stripe_invoice_status_check; pinned by domain-enums-match-the-database.test.ts.
+export const STRIPE_INVOICE_STATUSES = ['open', 'paid', 'payment_failed', 'uncollectible', 'void'] as const
+export type StripeInvoiceStatus = (typeof STRIPE_INVOICE_STATUSES)[number]
+
 export interface PlacementFeeRecord {
   id: string
   job_id: string
@@ -606,7 +610,7 @@ export interface PlacementFeeRecord {
   rating: number | null
   // Phase 2 collectibility columns (migration 068)
   paid_at: string | null
-  stripe_invoice_status: 'open' | 'paid' | 'payment_failed' | 'uncollectible' | null
+  stripe_invoice_status: StripeInvoiceStatus | null
   discount_pct: number
   waived_reason: string | null
   placement_id: string | null
