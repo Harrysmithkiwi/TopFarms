@@ -108,7 +108,7 @@ describe('the empty board is honest', () => {
   it('promises nothing automatic', async () => {
     renderBoard()
     const bodies = await screen.findAllByText(
-      'New farm roles are posted as employers join. Create a profile so employers can find you when they do.',
+      "New farm roles are posted as employers join. Create a profile and turn on job alerts, and we'll email you when one matches you.",
     )
     expect(bodies.length).toBeGreaterThan(0)
     // The old copy promised a match "the moment they land" — an alert that is manual by design.
