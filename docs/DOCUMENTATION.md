@@ -40,6 +40,7 @@ and `TopFarms_Outreach_Reply_Config.md`.
 
 ## Reference — durable, not canon
 
+`docs/RUNBOOK.md` (incidents during the pilot: site down, functions, email, Stripe, leaks, pausing) ·
 `docs/SEEKER-INSIGHTS.md` · `docs/TEST-BACKLOG.md` · `docs/immigration/` ·
 `docs/design/contrast.md` (**generated**) · `docs/design/AUDIT.md` · `docs/design/v11-DIRECTIVE.md` (§1.3–1.5 product principles) ·
 `supabase/migrations/LEDGER.md` (read by a test) · `docs/OUTREACH-EMAIL.md` (read by a test) ·
