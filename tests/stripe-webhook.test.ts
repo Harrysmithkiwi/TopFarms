@@ -91,6 +91,20 @@ describe('event handling', () => {
     expect(source).toMatch(/invoice\.marked_uncollectible/)
   })
 
+  it('M3: invoice.paid records paid_at like payment_succeeded; invoice.voided records void', () => {
+    expect(source).toMatch(/event\.type === 'invoice\.paid'/)
+    expect(source).toMatch(/event\.type === 'invoice\.voided'/)
+    expect(source).toMatch(/\? 'void'/)
+    // a late void must not overwrite a paid fee
+    expect(source).toMatch(/\.is\('paid_at', null\)/)
+  })
+
+  it('M4: a paid invoice no placement fee records is flagged, and a failed flag write retries', () => {
+    const block = source.split('if (paidEvent && existingPf?.stripe_invoice_id !== invoice.id)')[1] ?? ''
+    expect(block).toMatch(/from\('stripe_unmatched_invoices'\)/)
+    expect(block.slice(0, block.indexOf('if (!existingPf)'))).toMatch(/status: 500/)
+  })
+
   it('records paid_at on invoice.payment_succeeded (Task 2.4)', () => {
     expect(source).toMatch(/paid_at: new Date\(\)\.toISOString\(\)/)
     expect(source).toMatch(/stripe_invoice_status: 'paid'/)

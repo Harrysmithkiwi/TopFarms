@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 // The daily email budget in `_shared/notify.ts` (Resend free plan: 100/day, 3,000/month).
 // Exercises the real sendOnceEmail and retryDeferredAlerts with a fake postgrest client that
@@ -117,18 +119,47 @@ describe('daily email budget', () => {
     expect(again.outcome).toBe('sent')
   })
 
-  it('keeps headroom for auth email: alerts stop at the shared ceiling, transactional kinds still send', async () => {
+  it('keeps headroom for auth email: alerts stop below the ceiling, transactional kinds always send', async () => {
     const m = await load()
-    expect(m.TRACKED_CEILING).toBeLessThanOrEqual(100 - m.EMAIL_BUDGET.authReserve)
+    expect(m.TRACKED_CEILING).toBe(m.EMAIL_BUDGET.resendDailyCeiling - m.EMAIL_BUDGET.authReserve)
     expect(m.EMAIL_BUDGET.authReserve).toBeGreaterThan(0)
     const c = fakeClient()
-    c.seed('job_filled', m.TRACKED_CEILING) // no alerts sent today, but the account is near its ceiling
-    const r = await m.sendOnceEmail(c, alertArgs())
-    expect(r.outcome).toBe('deferred')
-    expect(fetchMock).not.toHaveBeenCalled()
-    // An unbudgeted transactional kind fires once from a webhook with no retry path, so it sends.
-    const t = await m.sendOnceEmail(c, { ...alertArgs(), kind: 'job_filled' })
-    expect(t.outcome).toBe('sent')
+    c.seed('job_filled', m.TRACKED_CEILING) // the account is at its tracked ceiling
+    expect((await m.sendOnceEmail(c, alertArgs())).outcome).toBe('deferred')
+    expect((await m.sendOnceEmail(c, { ...alertArgs(), kind: 'job_match_digest' })).outcome).toBe('deferred')
+    // Someone is waiting on a transactional email: it fires once with no retry, so it sends.
+    for (const kind of ['job_filled', 'hire_confirmed', 'document_approved', 'placement_followup_7d']) {
+      expect((await m.sendOnceEmail(c, { ...alertArgs(), kind })).outcome).toBe('sent')
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('priority near the ceiling: transactional, then digests, then seeker alerts', async () => {
+    const m = await load()
+    expect(m.stopsAt('seeker_job_alert')).toBeLessThan(m.stopsAt('job_match_digest'))
+    expect(m.stopsAt('job_match_digest')).toBeLessThan(m.TRACKED_CEILING)
+    expect(m.stopsAt('job_filled')).toBe(Infinity)
+    expect(m.stopsAt('lead_harvest_digest')).toBe(m.stopsAt('job_match_digest'))
+
+    // Between the digest line and the ceiling: transactional sends, a digest and an alert wait.
+    const c = fakeClient()
+    c.seed('job_filled', m.stopsAt('job_match_digest'))
+    expect((await m.sendOnceEmail(c, { ...alertArgs(), kind: 'job_match_digest' })).outcome).toBe('deferred')
+    expect((await m.sendOnceEmail(c, alertArgs())).outcome).toBe('deferred')
+    expect((await m.sendOnceEmail(c, { ...alertArgs(), kind: 'document_approved' })).outcome).toBe('sent')
+
+    // Between the alert line and the digest line: the digest sends, the alert waits.
+    const d = fakeClient()
+    d.seed('job_filled', m.stopsAt('seeker_job_alert'))
+    expect((await m.sendOnceEmail(d, alertArgs())).outcome).toBe('deferred')
+    expect((await m.sendOnceEmail(d, { ...alertArgs(), kind: 'job_match_digest' })).outcome).toBe('sent')
+  })
+
+  it('the SQL harvest digest (migration 122) stops at the same line as the TS digest kinds', async () => {
+    const m = await load()
+    const sql = readFileSync(resolve(__dirname, '../supabase/migrations/122_billing_gaps.sql'), 'utf8')
+    expect(sql).toContain(`) >= ${m.stopsAt('lead_harvest_digest')} THEN`)
+    expect(sql).toContain(`'${m.DEFERRED_ERROR}'`)
   })
 
   it('defers when today’s count cannot be read', async () => {

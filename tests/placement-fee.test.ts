@@ -40,10 +40,15 @@ describe('calculatePlacementFee', () => {
     expect(result.tier).toBe('senior')
   })
 
-  it('handles null salary values as 0', () => {
+  it('a blank salary (casual only) bills the entry band', () => {
     const result = calculatePlacementFee(null, null, 'Farm Hand', 'year')
     expect(result.tier).toBe('entry')
     expect(result.amount).toBe(20000)
+  })
+
+  it('a lone salary figure counts as itself, not averaged with zero (Q1)', () => {
+    expect(calculatePlacementFee(90000, null, 'Farm Hand', 'year').tier).toBe('senior')
+    expect(calculatePlacementFee(null, 60000, 'Farm Hand', 'year').tier).toBe('experienced')
   })
 
   it('title keyword check is case-insensitive', () => {

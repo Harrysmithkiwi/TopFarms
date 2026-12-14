@@ -179,15 +179,18 @@ describe('DailyBriefing states', () => {
 
 describe('AdminRevenue states', () => {
   const REV_OK = ok({ summary: REVENUE_SUMMARY, rows: [] })
+  const FLAGS_EMPTY = ok({ outside_hires: [], unmatched_invoices: [] })
 
   it('announces loading', () => {
     rpcMock.mockReturnValue(new Promise(() => {}))
     render(<AdminRevenue />)
-    expect(screen.getByRole('status')).toHaveTextContent('Loading revenue')
+    const statuses = screen.getAllByRole('status')
+    expect(statuses.some((el) => el.textContent?.includes('Loading revenue'))).toBe(true)
+    expect(screen.getByRole('status', { name: 'Loading billing flags' })).toBeInTheDocument()
   })
 
   it('error shows ErrorState, retry re-enters loading, then renders', async () => {
-    routeRpc({ admin_revenue_reconciliation: fail })
+    routeRpc({ admin_revenue_reconciliation: fail, admin_billing_flags: FLAGS_EMPTY })
     render(<AdminRevenue />)
     expect(await screen.findByText("We could not load revenue")).toBeInTheDocument()
     await expectRetryReentersLoading('Loading revenue', 'admin_revenue_reconciliation', REV_OK)
@@ -195,13 +198,13 @@ describe('AdminRevenue states', () => {
   })
 
   it('gate refusal is the unauthorised state', async () => {
-    routeRpc({ admin_revenue_reconciliation: forbidden })
+    routeRpc({ admin_revenue_reconciliation: forbidden, admin_billing_flags: FLAGS_EMPTY })
     render(<AdminRevenue />)
     expect(await screen.findByText('Access denied')).toBeInTheDocument()
   })
 
   it('empty, with every KPI stating its period and NZD formatting', async () => {
-    routeRpc({ admin_revenue_reconciliation: REV_OK })
+    routeRpc({ admin_revenue_reconciliation: REV_OK, admin_billing_flags: FLAGS_EMPTY })
     render(<AdminRevenue />)
     expect(await screen.findByText('No placement fees yet')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Invoiced, all time' })).toBeInTheDocument()
@@ -211,6 +214,7 @@ describe('AdminRevenue states', () => {
 
   it('a fee row shows NZD, the tier label and an ex-GST header', async () => {
     routeRpc({
+      admin_billing_flags: FLAGS_EMPTY,
       admin_revenue_reconciliation: ok({
         summary: { ...REVENUE_SUMMARY, invoiced_cents: 20000 },
         rows: [
@@ -237,7 +241,41 @@ describe('AdminRevenue states', () => {
     expect(screen.getByText('Milker · Entry Level')).toBeInTheDocument()
     expect(screen.getAllByText('$200').length).toBe(2) // KPI + row
   })
+
+  it('billing flags: empty, error, unauthorised, and both lists', async () => {
+    routeRpc({ admin_revenue_reconciliation: REV_OK, admin_billing_flags: FLAGS_EMPTY })
+    const { unmount } = render(<AdminRevenue />)
+    expect(await screen.findByText('Nothing to check')).toBeInTheDocument()
+    unmount()
+
+    routeRpc({ admin_revenue_reconciliation: REV_OK, admin_billing_flags: fail })
+    const second = render(<AdminRevenue />)
+    expect(await screen.findByText('We could not load billing flags')).toBeInTheDocument()
+    second.unmount()
+
+    routeRpc({ admin_revenue_reconciliation: REV_OK, admin_billing_flags: forbidden })
+    const third = render(<AdminRevenue />)
+    expect(await screen.findByText('Access denied')).toBeInTheDocument()
+    third.unmount()
+
+    routeRpc({
+      admin_revenue_reconciliation: REV_OK,
+      admin_billing_flags: ok({
+        outside_hires: [
+          { job_id: 'j1', job_title: 'Relief Milker', farm_name: 'Hill Farm', filled_at: '2026-12-10T00:00:00Z', contacts_opened: 2 },
+        ],
+        unmatched_invoices: [
+          { stripe_invoice_id: 'in_1', event_type: 'invoice.paid', amount_paid: 23000, received_at: '2026-12-11T00:00:00Z', farm_name: 'Hill Farm', job_title: 'Relief Milker' },
+        ],
+      }),
+    })
+    render(<AdminRevenue />)
+    expect(await screen.findByRole('table', { name: /hired outside topfarms/i })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: /paid invoices with no placement fee/i })).toBeInTheDocument()
+    expect(screen.getByText('$230')).toBeInTheDocument()
+  })
 })
+
 
 describe('AdminAnalytics states', () => {
   it('announces loading', () => {

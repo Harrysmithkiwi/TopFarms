@@ -634,7 +634,14 @@ export function calculatePlacementFee(
   jobTitle: string,
   payUnit: PayUnit,
 ): { tier: PlacementFeeTier; amount: number; displayAmount: string } {
-  const avgSalary = payUnit === 'hour' ? 0 : ((salaryMin ?? 0) + (salaryMax ?? 0)) / 2
+  // Q1: a single figure counts as itself; average only when both are set. Blank stays at entry
+  // (casual only: jobs_salary_min_unless_casual, migration 122).
+  const avgSalary =
+    payUnit === 'hour'
+      ? 0
+      : salaryMin != null && salaryMax != null
+        ? (salaryMin + salaryMax) / 2
+        : (salaryMin ?? salaryMax ?? 0)
   let tier: PlacementFeeTier =
     avgSalary >= 80000 ? 'senior' : avgSalary >= 55000 ? 'experienced' : 'entry'
 

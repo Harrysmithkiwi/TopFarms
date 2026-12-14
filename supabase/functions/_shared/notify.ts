@@ -39,21 +39,27 @@
 // read 2026-12-14). One account carries everything: Supabase auth email (Resend is its SMTP),
 // seeker job alerts, transactional notices and the operator digest.
 //
-// Only the kinds in `perKind` are budgeted, because only they have a retry path: a deferred
-// seeker alert is picked up by the daily sweep (`retryDeferredAlerts` in seekerAlerts.ts, cron in
-// migration 121). Transactional kinds (job_filled, placement notices, the operator digest) fire
-// once from a webhook and would be lost if deferred, so they always send. A budgeted kind stops
-// when EITHER its own cap OR the shared `trackedCeiling` is reached, which is what keeps the
-// headroom for auth email.
+// Every function-sent email counts: all of them go through sendOnceEmail and so write
+// notification_sends, and the one SQL sender (lead_harvest_notify_check, migration 122) writes
+// the same table. Priority near the ceiling, highest first:
+//   1. transactional (application, document, hire, follow-up, job filled): ALWAYS sends. It
+//      counts toward today's total but is never deferred: someone is waiting on it, and it fires
+//      once with no retry path;
+//   2. auth email: the `authReserve` the deferrable kinds below never reach into;
+//   3. operator digests (`digestKinds`): stop `digestHeadroom` below TRACKED_CEILING;
+//   4. seeker alerts (`perKind`): stop `alertHeadroom` below it, or at their own cap, and are
+//      retried by `retryDeferredAlerts` (seekerAlerts.ts, cron in migration 121).
+// A deferred digest is recorded and not retried.
 //
-// ponytail: the ceiling is 100/day and, over a 31-day month, 3,000/31 ≈ 96/day. `authReserve`
-// covers auth email AND the senders that call Resend directly without writing notification_sends
-// (send-document-status-email, send-followup-emails); nothing counts those, so if they grow, raise
-// the reserve or route them through sendOnceEmail. The count is per NZ day, which may not be
-// Resend's reset window. Two sends racing at the cap can each pass the check: at most one over.
+// ponytail: the ceiling is 100/day and, over a 31-day month, 3,000/31 ≈ 96/day. The count is per
+// NZ day, which may not be Resend's reset window. Two sends racing at the cap can each pass the
+// check: at most one over.
 export const EMAIL_BUDGET = {
   resendDailyCeiling: 96,
   authReserve: 30,
+  digestKinds: ['job_match_digest', 'lead_harvest_digest'] as readonly string[],
+  digestHeadroom: 10,
+  alertHeadroom: 16,
   perKind: {
     seeker_job_alert: 40,
   } as Record<string, number>,
@@ -61,6 +67,15 @@ export const EMAIL_BUDGET = {
 
 /** Sends from notification_sends that are not failed may use at most this many a day. */
 export const TRACKED_CEILING = EMAIL_BUDGET.resendDailyCeiling - EMAIL_BUDGET.authReserve
+
+/** Today's total at which a send of `kind` stops; Infinity for transactional kinds, which always
+ *  send. lead_harvest_notify_check (migration 122) hard-codes the digest line, 56;
+ *  tests/email-budget.test.ts keeps them equal. */
+export function stopsAt(kind: string): number {
+  if (EMAIL_BUDGET.perKind[kind] !== undefined) return TRACKED_CEILING - EMAIL_BUDGET.alertHeadroom
+  if (EMAIL_BUDGET.digestKinds.includes(kind)) return TRACKED_CEILING - EMAIL_BUDGET.digestHeadroom
+  return Infinity
+}
 
 /** `error` text on a row deferred by the budget. The retry sweep finds rows by it. */
 export const DEFERRED_ERROR = 'deferred: daily email budget'
@@ -82,11 +97,12 @@ export function nzDayStart(now: Date = new Date()): string {
   return new Date(Date.UTC(+p.year, +p.month - 1, +p.day) - offset).toISOString()
 }
 
-/** True when a send of `kind` today would go over budget. Unbudgeted kinds are never over.
+/** True when a send of `kind` today would go over budget.
  *  A count we cannot read counts as over: deferring costs a day, overspending costs auth email. */
 async function overBudget(client: ClaimClient, kind: string): Promise<boolean> {
+  // Transactional: always sends, no count needed (its row still counts against the others).
+  if (stopsAt(kind) === Infinity) return false
   const cap = EMAIL_BUDGET.perKind[kind]
-  if (cap === undefined) return false
   const { data, error } = await client
     .from('notification_sends')
     .select('kind')
@@ -97,7 +113,7 @@ async function overBudget(client: ClaimClient, kind: string): Promise<boolean> {
     return true
   }
   const ofKind = data.filter((r) => r.kind === kind).length
-  return ofKind >= cap || data.length >= TRACKED_CEILING
+  return (cap !== undefined && ofKind >= cap) || data.length >= stopsAt(kind)
 }
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -164,7 +180,9 @@ export async function sendOnceEmail(
       console.error(`sendOnceEmail: over budget AND could not record deferral of ${kind}/${subjectId} for ${recipient} — NOT sent, NOT queued:`, recErr)
       return { ok: false, outcome: 'claim_error' }
     }
-    console.log(`sendOnceEmail: ${kind}/${subjectId} to ${recipient} deferred — daily budget reached`)
+    // Only seeker alerts are retried; for any other kind this deferral is the end of it.
+    const log = EMAIL_BUDGET.perKind[kind] !== undefined ? console.log : console.error
+    log(`sendOnceEmail: ${kind}/${subjectId} to ${recipient} deferred — daily budget reached`)
     return { ok: false, outcome: 'deferred', id: rec.id }
   }
 

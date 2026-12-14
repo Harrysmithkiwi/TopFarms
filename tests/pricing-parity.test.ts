@@ -27,9 +27,12 @@ const CASES: Row[] = [
   [79999, 79999, 'Farm Hand', 'year', 40000],
   [80000, 80000, 'Farm Hand', 'year', 80000],
   [120000, 120000, 'Farm Hand', 'year', 80000],
-  // Missing salary is the cheapest band
+  // Missing salary is the cheapest band (casual only: migration 122 requires salary_min otherwise)
   [null, null, 'Farm Hand', 'year', 20000],
-  [null, 90000, 'Farm Hand', 'year', 20000],
+  // Q1: a single figure counts as itself, not half of itself
+  [90000, null, 'Farm Hand', 'year', 80000],
+  [null, 90000, 'Farm Hand', 'year', 80000],
+  [60000, null, 'Farm Hand', 'year', 40000],
   // Title bumps: up one band, case-insensitive, never past the top
   [30000, 30000, 'Farm Manager', 'year', 40000],
   [30000, 30000, 'Head Stockman', 'year', 40000],

@@ -45,6 +45,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { escapeHtml } from '../_shared/email.ts'
+import { sendOnceEmail } from '../_shared/notify.ts'
 import {
   appUrl,
   note,
@@ -63,7 +64,6 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'TopFarms <hello@topfarms.co.nz>'
 
 type DocAction = 'approved' | 'rejected' | 'needs_resubmission'
 
@@ -78,26 +78,6 @@ function jsonResponse(body: unknown, status: number) {
 // Resend email helper
 // ---------------------------------------------------------------------------
 
-async function sendEmail(to: string, { subject, html, text }: RenderedEmail): Promise<boolean> {
-  if (!RESEND_API_KEY) {
-    console.warn('send-document-status-email: RESEND_API_KEY not set — skipping send to', to)
-    return false
-  }
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html, text }),
-  })
-  if (!res.ok) {
-    const error = await res.text()
-    console.error(`send-document-status-email: Resend error for ${to}: ${error}`)
-    return false
-  }
-  return true
-}
 
 // ---------------------------------------------------------------------------
 // Three templates: approved / rejected (with reason) / needs_resubmission.
@@ -282,7 +262,15 @@ Deno.serve(async (req) => {
     tpl = needsResubmissionTemplate(filename)
   }
 
-  const ok = await sendEmail(toEmail, tpl)
+  // Through sendOnceEmail so the send is logged in notification_sends and counts against the
+  // daily email budget (_shared/notify.ts). A fresh subject id per call keeps the old behaviour:
+  // the same document can be approved, sent back and approved again, and each is an email.
+  const { ok } = await sendOnceEmail(adminClient, {
+    kind: `document_${action}`,
+    subjectId: crypto.randomUUID(),
+    recipient: toEmail,
+    ...tpl,
+  })
   return jsonResponse(
     {
       sent: ok,
