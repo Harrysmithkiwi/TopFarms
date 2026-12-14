@@ -114,3 +114,11 @@ public/fonts/satoshi/
 docs/_superseded/2026-12-13/design-reference/machinas-design-engineering-workflow/*.jpg
 docs/_superseded/2026-12-13/design-reference/Landing pages /topfarms*.html
 docs/_superseded/2026-12-13/design-reference/Landing pages /TopFarms landing page concept .png
+
+# Never committed (CLAUDE.md rule, enforced by tests/repo-rules.test.ts)
+.gstack/
+.codex/
+*.woff2
+*.woff
+*.ttf
+*.otf
