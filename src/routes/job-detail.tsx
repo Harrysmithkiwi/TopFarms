@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
-import { useLoaderData } from 'react-router'
+import { data, useLoaderData } from 'react-router'
 import type { LoaderFunctionArgs, MetaArgs, MetaDescriptor } from 'react-router'
 import { PublicShell } from '@/components/shell/PublicShell'
 import { JobDetail, type JobDetailSeed } from '@/pages/jobs/JobDetail'
+import { DEFAULT_PAGE, pageTags } from '@/lib/siteMeta'
 
 // /jobs/:id — the route this whole stage exists for (directive 1.16).
 //
@@ -42,20 +43,29 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   const origin = new URL(request.url).origin
   const url = `${origin}/jobs/${params.id}`
   const empty = { id: params.id ?? null, seed: null, url }
+  // No job the public can see answers 404, so a crawler drops the URL instead of indexing
+  // "Loading listing". It is data(), never a thrown Response: the page still mounts, and
+  // the owning employer's own client fetch still finds their draft or archived listing.
+  // 410 would be more exact for a filled job, but anon RLS cannot tell "filled" from
+  // "never existed", and saying which would leak exactly what the policy hides.
+  const notFound = () => data(empty, { status: 404 })
   // A malformed id is a 400 from PostgREST, not a job — don't ask.
-  if (!params.id || !UUID.test(params.id)) return empty
+  if (!params.id || !UUID.test(params.id)) return notFound()
 
   // Only status='active'. Drafts and archived listings are the owning
   // employer's business and are served by the page's own client fetch, which
   // runs with their session; they must never reach crawlable HTML.
-  const { data: job } = await db
+  const { data: job, error } = await db
     .from('jobs')
     .select('*, employer_profiles:marketplace_employer_profiles(*)')
     .eq('id', params.id)
     .eq('status', 'active')
     .maybeSingle()
 
-  if (!job) return empty
+  // A failed read is not a missing job: keep the 200 so a database blip never 404s every
+  // listing for crawlers. The client fetch retries it.
+  if (error) return empty
+  if (!job) return notFound()
 
   const [{ data: skills }, { data: verifications }] = await Promise.all([
     db
@@ -94,10 +104,32 @@ function summarise(job: JobDetailSeed['job'], where: string): string {
   return text.length > 200 ? `${text.slice(0, 197).trimEnd()}...` : text
 }
 
+// The JobPosting description is the whole listing, not the 200-character card summary:
+// Google reads it as the job ad itself and flags a truncated one as incomplete.
+function fullDescription(job: JobDetailSeed['job'], fallback: string): string {
+  const text = [
+    job.description_overview,
+    job.description_daytoday,
+    job.description_offer,
+    job.description_ideal,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .trim()
+  return text || fallback
+}
+
 export function meta({ data }: MetaArgs<typeof loader>): MetaDescriptor[] {
-  // No job (bad id, or not active): leave the root's site-level defaults in
-  // place rather than emitting a card for a listing that isn't there.
-  if (!data?.seed) return []
+  // No job (bad id, or not active). This meta REPLACES the root's, so returning [] here
+  // shipped a blank card; say plainly what happened instead, with the site's own image.
+  if (!data?.seed) {
+    return pageTags({
+      title: 'This job has been filled or removed | TopFarms',
+      description: `This listing is no longer on TopFarms. ${DEFAULT_PAGE.description}`,
+      path: data ? new URL(data.url).pathname : '/jobs',
+      canonical: false,
+    })
+  }
   const { job } = data.seed
   const { url } = data
   const farmName = job.employer_profiles?.farm_name ?? null
@@ -121,24 +153,15 @@ export function meta({ data }: MetaArgs<typeof loader>): MetaDescriptor[] {
       : undefined
 
   return [
-    { title },
-    { name: 'description', content: description },
-    { property: 'og:type', content: 'article' },
-    // Repeated from root.tsx on purpose: a route's meta REPLACES the parent's
-    // descriptors rather than merging with them, so site-level tags have to be
-    // restated here or the card loses them.
-    { property: 'og:site_name', content: 'TopFarms' },
-    { name: 'twitter:card', content: 'summary' },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: url },
-    { tagName: 'link', rel: 'canonical', href: url },
+    // A route's meta REPLACES the parent's, so the site-level tags (og:image included)
+    // come from the shared helper rather than the root.
+    ...pageTags({ title, description, path: new URL(url).pathname, type: 'article' }),
     {
       'script:ld+json': {
         '@context': 'https://schema.org',
         '@type': 'JobPosting',
         title: job.title,
-        description,
+        description: fullDescription(job, description),
         datePosted: job.created_at,
         validThrough: job.expires_at ?? undefined,
         employmentType: EMPLOYMENT_TYPE[job.contract_type],
@@ -151,6 +174,7 @@ export function meta({ data }: MetaArgs<typeof loader>): MetaDescriptor[] {
           '@type': 'Place',
           address: {
             '@type': 'PostalAddress',
+            addressLocality: job.nearest_town ?? undefined,
             addressRegion: job.region,
             addressCountry: 'NZ',
           },

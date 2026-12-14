@@ -1,8 +1,9 @@
 import { LegalLayout } from './LegalLayout'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 
 export function Terms() {
-  usePageMeta('Terms of service — TopFarms', 'The terms that govern use of TopFarms.')
+  usePageMeta(PAGE_META['/terms'].title, PAGE_META['/terms'].description)
   return (
     <LegalLayout title="Terms of service" updated="12 December 2026">
       <p>

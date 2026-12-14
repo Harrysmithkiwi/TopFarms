@@ -102,12 +102,16 @@ export function useSeekerContact() {
     // corrected address back to the signup one on every later save. ignoreDuplicates makes
     // this INSERT … ON CONFLICT DO NOTHING — the same statement the trigger runs, so
     // whichever gets there first wins and neither clobbers.
-    await supabase
+    //
+    // Its result is read: if the row could not be ensured, the update below matches nothing
+    // and reports success, which is the silent loss this block exists to prevent.
+    const { error: ensureError } = await supabase
       .from('seeker_contacts')
       .upsert(
         { user_id: userId, email: session?.user?.email },
         { onConflict: 'user_id', ignoreDuplicates: true },
       )
+    if (ensureError) return { error: ensureError }
 
     const { error } = await supabase.from('seeker_contacts').update(patch).eq('user_id', userId)
     return error ? { error } : null

@@ -123,10 +123,17 @@ describe('ShellFooter', () => {
     expect(screen.getByText('Pricing')).toHaveAttribute('href', '/pricing')
     expect(screen.getByText('Privacy policy')).toHaveAttribute('href', '/privacy')
     expect(screen.getByText('Terms of service')).toHaveAttribute('href', '/terms')
+    expect(screen.getByText('About TopFarms')).toHaveAttribute('href', '/about')
     expect(screen.getByText('hello@topfarms.co.nz')).toHaveAttribute(
       'href',
       'mailto:hello@topfarms.co.nz',
     )
+  })
+
+  it('says who runs TopFarms', () => {
+    renderShell(<ShellFooter />)
+    expect(screen.getByText('Run by farmers, for farmers.')).toBeInTheDocument()
+    expect(screen.getByText(/TopFarms Limited/)).toBeInTheDocument()
   })
 
   it('never links a bare /signup or /login', () => {
