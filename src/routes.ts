@@ -13,6 +13,7 @@ import { type RouteConfig, index, route } from '@react-router/dev/routes'
 // Ranking, measured against the running server (a flat matchRoutes() check is
 // NOT a substitute — see the index route below):
 //   /                        -> index          (the splat does NOT cover this)
+//   /for-employers, /pricing -> their own modules (server-rendered, 2026-12-14)
 //   /jobs                    -> jobs
 //   /jobs/new                -> jobs/new       (static segment outranks :id)
 //   /jobs/<uuid>             -> jobs/:id
@@ -25,10 +26,12 @@ import { type RouteConfig, index, route } from '@react-router/dev/routes'
 // match the parent's index position, so without this line the landing page
 // renders a blank document — no error, no warning, just nothing. matchRoutes on
 // a FLAT array does match '*' against '/', which is why this looked verified
-// before the server was actually driven. It points at the same module; framework
-// mode only requires the id to be unique.
+// before the server was actually driven. Since 2026-12-14 it has its own module
+// and server-renders: the landing page is where Facebook and email traffic lands.
 export default [
-  index('./routes/spa.tsx', { id: 'home' }),
+  index('./routes/home.tsx', { id: 'home' }),
+  route('for-employers', './routes/for-employers.tsx'),
+  route('pricing', './routes/pricing.tsx'),
   route('jobs', './routes/jobs.tsx'),
   route('jobs/new', './routes/job-form.tsx', { id: 'job-new' }),
   route('jobs/:id', './routes/job-detail.tsx'),
