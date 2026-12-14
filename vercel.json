@@ -9,7 +9,11 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://inlagtgpynemhipnqvty.supabase.co; font-src 'self'; connect-src 'self' https://inlagtgpynemhipnqvty.supabase.co wss://inlagtgpynemhipnqvty.supabase.co https://*.ingest.de.sentry.io https://api.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://o4511821693976576.ingest.de.sentry.io/api/4511920601694288/security/?sentry_key=2cd7fdab4a6949f65be04a2279b628c7"
+        }
       ]
     }
   ]
