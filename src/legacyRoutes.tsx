@@ -169,6 +169,7 @@ const AdminLeadsOutreach = lazy(() =>
 )
 const Privacy = lazy(() => import('@/pages/legal/Privacy').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('@/pages/legal/Terms').then((m) => ({ default: m.Terms })))
+const About = lazy(() => import('@/pages/About').then((m) => ({ default: m.About })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
 // Full-page fallback shown while a route chunk loads. Uses the shared Pending
@@ -196,6 +197,10 @@ export function routeTable() {
     {
       path: '/terms',
       element: s(<Terms />),
+    },
+    {
+      path: '/about',
+      element: s(<About />),
     },
     // PublicOnlyRoute: an authenticated visitor is bounced to their dashboard rather
     // than shown a signup form for the account they already have. See the component.

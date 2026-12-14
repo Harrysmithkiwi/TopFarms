@@ -24,6 +24,7 @@ const STATIC_ROUTES = [
   ['/jobs', 'hourly', '0.9'],
   ['/for-employers', 'weekly', '0.8'],
   ['/pricing', 'weekly', '0.8'],
+  ['/about', 'monthly', '0.5'],
   ['/signup', 'monthly', '0.6'],
   ['/privacy', 'yearly', '0.3'],
   ['/terms', 'yearly', '0.3'],
