@@ -34,7 +34,10 @@ describe('observability wiring', () => {
     expect(src).not.toMatch(/import\('@sentry\/react'\)/)
     const client = read('src/lib/sentryClient.ts')
     expect(client).not.toMatch(/\*\s+from/)
-    expect(client).not.toMatch(/replay|Replay/)
+    // The export list, not the file: its comment names Replay to explain the cut.
+    const exported = client.match(/export \{([^}]*)\}/)?.[1] ?? ''
+    expect(exported).toContain('captureConsoleIntegration')
+    expect(exported).not.toMatch(/replay/i)
   })
 
   it('does not enable session replay or tracing', () => {
