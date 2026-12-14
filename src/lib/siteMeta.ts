@@ -76,6 +76,14 @@ export const PAGE_META = {
     description:
       'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
   },
+  '/login': {
+    title: 'Sign in | TopFarms',
+    description: 'Sign in to your TopFarms account.',
+  },
+  '/signup': {
+    title: 'Sign up | TopFarms',
+    description: 'Create a free TopFarms account to find farm work or post agricultural jobs.',
+  },
   '/about': {
     title: 'About | TopFarms',
     description:

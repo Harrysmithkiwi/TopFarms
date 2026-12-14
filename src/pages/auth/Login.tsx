@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 import { authErrorMessage } from '@/lib/authErrors'
 import { dashboardPathFor } from '@/lib/routing'
 import { sanitizeReturnTo, storeReturnTo } from '@/lib/returnTo'
@@ -22,7 +23,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function Login() {
-  usePageMeta('Sign in | TopFarms', 'Sign in to your TopFarms account.')
+  usePageMeta(PAGE_META['/login'].title, PAGE_META['/login'].description)
   const { signIn, signInWithOAuth, session, role, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
