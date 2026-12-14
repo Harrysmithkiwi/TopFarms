@@ -122,3 +122,5 @@ docs/_superseded/2026-12-13/design-reference/Landing pages /TopFarms landing pag
 *.woff
 *.ttf
 *.otf
+design-lab/
+.variate/

@@ -545,24 +545,6 @@ direct Radix dialog import anywhere else — are banned by `tests/shared-primiti
 - **On a button:** `<Button pending>`.
 - **First page loads still prefer a skeleton** (Required states, above); `Pending` is for work inside a settled layout.
 
-### Stripe PaymentForm (constraint-flagged component)
-Stripe Elements `appearance.variables` API requires literal hex strings — it does not parse CSS custom properties, and Satoshi cannot reach Stripe's iframe, so it uses the system sans. `src/components/stripe/PaymentForm.tsx` therefore carries hex values directly, mirroring the tokens:
-
-```ts
-appearance: {
-  variables: {
-    colorPrimary: '#15803D',     // brand
-    colorBackground: '#FFFFFF',  // surface
-    colorText: '#12241A',        // text
-    colorDanger: '#DC2626',      // danger
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-  },
-  // input border '#E5E8E2' (border); focus border '#16A34A' (brand-accent)
-}
-```
-
-It is one of the sanctioned exceptions in `scripts/design-gate.mjs`. Update it by hand when a token moves.
-
 ## 6. Do's and Don'ts
 
 ### Do:

@@ -2,10 +2,6 @@
 
 NZ farm-jobs marketplace.
 
-**Read first:** `.planning/NOW.md` for where the work is. `docs/DOCUMENTATION.md` says which docs
-are current; anything not listed there is history and lives in a dated `_archive` or `_superseded`
-folder. `docs/agents/` tells the engineering skills where the issue tracker and labels are.
-
 ## Commands
 
 ```bash
@@ -13,8 +9,10 @@ npm run typecheck && npm run lint && npx vitest run && npm run design-gate && np
 npm run e2e
 ```
 
-All five gates pass before anything goes to main. Rules a check can hold live in a check
-(`tests/repo-rules.test.ts`, `tests/craft-ratchet.test.ts`, `scripts/design-gate.mjs`), not here.
+All five gates pass before anything goes to main. Product, design and copy rules live in checks,
+not here: read `tests/repo-rules.test.ts`, `tests/craft-ratchet.test.ts` and
+`scripts/design-gate.mjs` before changing UI or copy. A new rule becomes a check, not a line in
+this file (`.planning/text-ablation-2026-12-15/SCORECARD.md` says why).
 
 ## Ground rules
 
@@ -43,26 +41,3 @@ All five gates pass before anything goes to main. Rules a check can hold live in
   checks are presentation only.
 - After two identical auth failures, stop rotating credentials. Check `gh repo set-default --view`,
   list repo, environment and workflow secrets with `gh api`, and read how the workflow passes them.
-
-## Design
-
-Every frontend change goes through the `impeccable` skill. **Authority**, highest first:
-`src/index.css` tokens → `docs/_canonical/Brand_and_Design.md` → `docs/DESIGN.md` (states, a11y)
-→ `docs/design/MARKETING-DESIGN.md` (layout, voice). The last two defer on every token value.
-
-- `#16A34A` is for icons and focus rings, never text. Straw is a seeker-side fill, never text.
-- Status pills: semantic tint + its `*-text-on-bg`. `door` radius only on role doors and
-  marketing/auth panels.
-- The landing page moves last; if it disagrees with the tokens, flag it, don't change either.
-
-**Product rules:**
-- Employers see match scores; a worker never sees a score for themselves.
-- "Find work" and "Post a job" are the only action labels. Copy says matching, never sorting,
-  scoring or triage.
-- Every screen that fetches or submits ships loading, empty, error and unauthorised states in the
-  same commit. Accessibility findings count on every surface.
-- Don't silence a design-hook finding without Harry saying so.
-
-## Gotchas
-
-- Prod is `www.topfarms.co.nz` (apex redirects); the Supabase redirect allowlist needs both hosts.

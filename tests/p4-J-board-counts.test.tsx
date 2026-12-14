@@ -68,7 +68,9 @@ describe('S3 — the count is the total, not the page', () => {
     for (const c of counts) expect(c.closest('p')).toHaveTextContent('30 jobs found')
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     expect(await screen.findByRole('button', { name: 'Show 30 results' })).toBeInTheDocument()
-  })
+    // First test in the file: it pays the cold render of the whole board and the filter drawer,
+    // which crossed the 5 s default on a loaded machine in 2 of 18 eval runs (2026-12-15).
+  }, 15_000)
 })
 
 describe('S2 — no count claim when nothing loaded', () => {
