@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, matchRoutes } from 'react-router'
-import type { LinksFunction, LoaderFunctionArgs, MetaDescriptor } from 'react-router'
+import type { LinksFunction, LoaderFunctionArgs, MetaArgs, MetaDescriptor } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { Analytics } from '@vercel/analytics/react'
 import { Toaster } from 'sonner'
@@ -11,6 +11,7 @@ import { OfflineBanner } from '@/components/layout/OfflineBanner'
 import { RecoveryRedirect } from '@/components/layout/RecoveryRedirect'
 import { initObservability } from '@/lib/observability'
 import { routeTable } from '@/legacyRoutes'
+import { tagsForPath } from '@/lib/siteMeta'
 import stylesheet from './index.css?url'
 
 // v13 stage 3b root (directive 1.16, 1.18). This replaces index.html AND the
@@ -28,37 +29,19 @@ if (typeof document !== 'undefined') initObservability()
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: stylesheet },
   { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-  { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
 ]
 
-// Site-level defaults, carried over from index.html. A route's own meta export
-// replaces any descriptor it repeats.
+// Site-level tags, keyed on the path (src/lib/siteMeta.ts). /for-employers, /pricing,
+// /terms, /privacy and /about are served by the client-only catch-all, which has no meta of
+// its own, so this is the only place their raw-HTML title and share card can come from. A
+// route that does export meta (jobs, job-detail) replaces all of this and builds its own
+// from the same helper.
 //
-// ONE DELIBERATE OMISSION: index.html emitted
-// <link rel="canonical" href="https://www.topfarms.co.nz/"> on EVERY route,
-// which told every crawler that /jobs/<id> was the homepage. That is a bug the
-// SPA shell made invisible. Canonical is now per-route: routes that have one
-// declare it, and the rest are self-canonical, which is correct.
-export function meta(): MetaDescriptor[] {
-  const title = 'TopFarms — farm jobs and farm staff'
-  return [
-    { title },
-    {
-      name: 'description',
-      content:
-        'TopFarms matches skilled farm workers with quality agricultural employers — dairy, sheep & beef, cropping, deer and mixed.',
-    },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:site_name', content: 'TopFarms' },
-    { property: 'og:title', content: title },
-    {
-      property: 'og:description',
-      content:
-        'The agricultural recruitment marketplace. Find farm work or post farm jobs — dairy, sheep & beef, cropping, deer and mixed.',
-    },
-    { name: 'twitter:card', content: 'summary' },
-  ]
+// Canonical is per-route: index.html once emitted the homepage canonical on EVERY route,
+// telling crawlers /jobs/<id> was the homepage. Mapped pages declare one; the rest are
+// self-canonical, which is correct.
+export function meta({ location }: MetaArgs): MetaDescriptor[] {
+  return tagsForPath(location.pathname)
 }
 
 /**

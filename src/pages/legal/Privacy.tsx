@@ -1,11 +1,9 @@
 import { LegalLayout } from './LegalLayout'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 
 export function Privacy() {
-  usePageMeta(
-    'Privacy policy — TopFarms',
-    'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
-  )
+  usePageMeta(PAGE_META['/privacy'].title, PAGE_META['/privacy'].description)
   return (
     <LegalLayout title="Privacy policy" updated="12 December 2026">
       <p>
