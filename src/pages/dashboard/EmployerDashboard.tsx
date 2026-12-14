@@ -345,20 +345,27 @@ export function EmployerDashboard() {
       return
     }
 
-    // Copy required skills across so Step 3 arrives pre-filled.
-    const { data: skills } = await supabase
+    // Copy required skills across so Step 3 arrives pre-filled. The draft already exists, so
+    // a failure here doesn't undo it, but the employer is told the skills need adding again
+    // rather than finding Step 3 empty after a "duplicated" message.
+    const { data: skills, error: readError } = await supabase
       .from('job_skills')
       .select('skill_id, requirement_level')
       .eq('job_id', job.id)
 
-    if (skills && skills.length > 0) {
-      const { error: skillsError } = await supabase
+    let skillsError = readError
+    if (!readError && skills && skills.length > 0) {
+      ;({ error: skillsError } = await supabase
         .from('job_skills')
-        .insert(skills.map((s) => ({ ...s, job_id: dup.id })))
-      if (skillsError) console.error('handleDuplicate skills copy error', skillsError)
+        .insert(skills.map((s) => ({ ...s, job_id: dup.id }))))
     }
 
-    toast.success('Listing duplicated as a draft')
+    if (skillsError) {
+      console.error('handleDuplicate skills copy error', skillsError)
+      toast.warning('Listing duplicated as a draft, but its skills did not copy. Add them again in Step 3.')
+    } else {
+      toast.success('Listing duplicated as a draft')
+    }
     navigate(`/jobs/${dup.id}/edit`)
   }
 

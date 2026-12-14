@@ -35,12 +35,13 @@ export function useSavedJobs(userId: string | null) {
         }
         return next
       })
+      // supabase-js resolves with { error } rather than throwing, so a refused write has to
+      // be read off the result; the catch only covers a network-level throw.
       try {
-        if (wasSaved) {
-          await supabase.from('saved_jobs').delete().eq('user_id', userId).eq('job_id', jobId)
-        } else {
-          await supabase.from('saved_jobs').insert({ user_id: userId, job_id: jobId })
-        }
+        const { error } = wasSaved
+          ? await supabase.from('saved_jobs').delete().eq('user_id', userId).eq('job_id', jobId)
+          : await supabase.from('saved_jobs').insert({ user_id: userId, job_id: jobId })
+        if (error) throw error
       } catch {
         // Revert
         setSavedJobIds((prev) => {
@@ -52,7 +53,7 @@ export function useSavedJobs(userId: string | null) {
           }
           return next
         })
-        toast.error('Could not save job \u2014 please try again')
+        toast.error(wasSaved ? 'Could not remove the saved job. Please try again.' : 'Could not save the job. Please try again.')
       }
     },
     [userId, savedJobIds],
