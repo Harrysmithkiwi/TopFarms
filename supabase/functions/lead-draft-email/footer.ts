@@ -17,10 +17,13 @@ const URL_ONLY = /^\s*(?:https?:\/\/\S+|(?:www\.)?topfarms\.co\.nz\S*)\s*$/i
 // A TopFarms URL inside a sentence reads as the name; the @ lookbehind spares hello@.
 const INLINE_URL =
   /(?:https?:\/\/|(?<![@\w./]))(?:www\.)?topfarms\.co\.nz(?:\/\S*?)?(?=[.,;:!?)]?(?:\s|$))/gi
-const FOOTER_LINE = (line: string) =>
-  line.trim() === STOP_LINE ||
-  line.trim().startsWith('Harry Smith ·') ||
-  /no thanks|reply\s+"?stop\b/i.test(line)
+// Any other site's URL goes entirely (e.g. the ad source from the lead summary).
+const OTHER_URL = /\s*\(?https?:\/\/\S+?\)?(?=[.,;:!?]?(?:\s|$))/gi
+// Footer-shaped lines only: a paragraph that merely mentions "no thanks" stays.
+const FOOTER_LINE = (line: string) => {
+  const t = line.trim()
+  return t === STOP_LINE || t.startsWith('Harry Smith ·') || t.startsWith('Not interested?')
+}
 const SIGN_OFF_LINE = /^[\s—–-]*Harry(?:,\s*TopFarms)?[.,!]?\s*$/i
 
 /** Body in, sendable email out. Idempotent. */
@@ -28,7 +31,7 @@ export function finishDraft(body: string): string {
   const lines = body
     .split('\n')
     .filter((line) => !URL_ONLY.test(line) && !FOOTER_LINE(line))
-    .map((line) => line.replace(INLINE_URL, 'TopFarms'))
+    .map((line) => line.replace(INLINE_URL, 'TopFarms').replace(OTHER_URL, ''))
   while (lines.length && (lines[lines.length - 1].trim() === '' || SIGN_OFF_LINE.test(lines[lines.length - 1]))) {
     lines.pop()
   }

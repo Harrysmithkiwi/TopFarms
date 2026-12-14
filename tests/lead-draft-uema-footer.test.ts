@@ -76,6 +76,17 @@ describe('finishDraft', () => {
     expect(out).toContain('List it free at TopFarms or TopFarms.')
   })
 
+  it('keeps a paragraph that only mentions "no thanks" or STOP mid-sentence', () => {
+    const para = "No thanks needed, just reply if you're keen. Or reply STOP, no hard feelings."
+    expect(finishDraft(`Hi,\n\n${para}`)).toContain(para)
+  })
+
+  it('drops links to other sites too, so the signup link is the only one', () => {
+    const out = finishDraft('Saw your ad (https://www.trademe.co.nz/a/123) this week.')
+    expect(links(out)).toEqual([LINK])
+    expect(out).toContain('Saw your ad this week.')
+  })
+
   it('keeps the contact address intact', () => {
     expect(finishDraft('Email me at hello@topfarms.co.nz.')).toContain('hello@topfarms.co.nz.')
   })
