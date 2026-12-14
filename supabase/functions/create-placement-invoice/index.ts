@@ -194,6 +194,13 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+    if (appRes.error) {
+      console.error('Error loading application:', appRes.error)
+      return new Response(JSON.stringify({ error: 'Failed to load application' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     // Bill only a real hire: an application the seeker withdrew (or the employer declined) after
     // the list loaded must not produce an invoice. hired is allowed so a retry is idempotent.
     const appStatus = (appRes.data as { status?: string } | null)?.status
