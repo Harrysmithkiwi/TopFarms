@@ -78,11 +78,15 @@ try {
     contract_type: 'permanent',
     salary_min: 60000,
     salary_max: 70000,
-    status: 'active',
-    // expires_at is server-owned since migration 117 (not client-writable); the column default applies.
+    // 124: a client insert must be a draft; publishing goes through create-payment-intent,
+    // which writes the listing_fees row and expires_at.
+    status: 'draft',
   })
   if (job.status >= 300) throw new Error(`job insert failed: ${JSON.stringify(job)}`)
   created.jobId = job.body[0].id
+  const pub = await invokeFn(empTok, 'create-payment-intent', { job_id: created.jobId })
+  if (pub.status >= 300) throw new Error(`publish failed: ${JSON.stringify(pub)}`)
+  job.body[0].status = 'active'
   log('employer published a job (RLS-enforced, real JWT)', { id: created.jobId, status: job.body[0].status })
 
   // ── 2. Seeker needs a profile row to apply.
