@@ -1,4 +1,4 @@
-import { Eye, Pencil, Pause, Play, Archive, CheckCircle, Copy } from 'lucide-react'
+import { Eye, Pencil, Pause, Play, Archive, CheckCircle, Copy, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { labelFrom, type JobListing, type JobStatus } from '@/types/domain'
@@ -64,6 +64,8 @@ export function JobCard({
   const canMarkFilled =
     job.status === 'active' || job.status === 'paused' || job.status === 'expired'
   const canDuplicate = job.status !== 'draft'
+  // An ended listing cannot reopen (124 refuses expired -> active), so its copy is a repost.
+  const isRepost = job.status === 'expired' || job.status === 'filled'
 
   return (
     <div
@@ -161,8 +163,12 @@ export function JobCard({
             onClick={onDuplicate}
             className="flex items-center gap-1.5"
           >
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            Duplicate
+            {isRepost ? (
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {isRepost ? 'Post it again' : 'Duplicate'}
           </Button>
         )}
 

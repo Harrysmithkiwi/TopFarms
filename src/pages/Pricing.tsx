@@ -100,7 +100,7 @@ const faqs = [
   },
   {
     q: 'How long does a listing stay active?',
-    a: 'All listings are active for 30 days. You can renew or repost at any time from your dashboard, free.',
+    a: 'All listings are active for 30 days. When one ends, choose Post it again on your dashboard: it copies the listing into a new draft for you to check and publish, free.',
   },
   {
     q: 'How does this compare to a recruiter?',
