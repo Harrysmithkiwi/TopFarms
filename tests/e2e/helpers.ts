@@ -75,3 +75,35 @@ export async function findPublicJobId(page: import('@playwright/test').Page): Pr
 export const SKIP_EMPTY_MARKETPLACE =
   'marketplace holds zero active jobs in this environment — the assertion would be vacuous; ' +
   'this test arms itself as soon as one job is published'
+
+// RPCs the signed-in screens call that only read. Any other RPC, any table write and any
+// Edge Function call is held by guardProdWrites.
+const READ_RPCS = new Set([
+  'get_my_new_application_counts',
+  'get_applicants_for_job',
+  'get_my_match_bands',
+  'admin_billing_flags',
+  'admin_revenue_reconciliation',
+])
+
+/**
+ * The e2e accounts sign in against the production project, and some screens write just by
+ * loading (SeekerDashboard stamps seeker_profiles.matches_seen_at on every visit). Route every
+ * write to the Supabase REST and Functions APIs into a 204 that never leaves the browser, and
+ * return the list of what was held. Register it BEFORE any stubs: the last route wins.
+ */
+export async function guardProdWrites(page: import('@playwright/test').Page): Promise<string[]> {
+  const held: string[] = []
+  await page.route(/\/(rest|functions)\/v1\//, (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const rpc = url.pathname.match(/\/rest\/v1\/rpc\/(\w+)/)?.[1]
+    const isRead =
+      url.pathname.startsWith('/rest/') &&
+      (['GET', 'HEAD', 'OPTIONS'].includes(req.method()) || (!!rpc && READ_RPCS.has(rpc)))
+    if (isRead) return route.fallback()
+    held.push(`${req.method()} ${url.pathname}`)
+    return route.fulfill({ status: 204, body: '' })
+  })
+  return held
+}
