@@ -14,6 +14,7 @@ import * as privacy from '@/routes/privacy'
 import * as login from '@/routes/login'
 import * as signup from '@/routes/signup'
 import { PAGE_META } from '@/lib/siteMeta'
+import { meta as jobsMeta } from '@/routes/jobs'
 
 const cases = [
   ['/about', about, true],
@@ -51,5 +52,18 @@ describe.each(cases)('%s route module', (path, mod, serverRendered) => {
     expect(readFileSync('src/routes.ts', 'utf8')).toContain(
       `route('${path.slice(1)}', './routes${path}.tsx')`,
     )
+  })
+})
+
+describe('title separator', () => {
+  // One house style: "Page | TopFarms". The em dash variant crept in on four titles.
+  it('every page title ends " | TopFarms" (the brand-first homepage title aside)', () => {
+    const titles = [
+      ...Object.entries(PAGE_META)
+        .filter(([path]) => path !== '/')
+        .map(([, page]) => page.title),
+      ...jobsMeta().flatMap((t) => ('title' in t ? [String(t.title)] : [])),
+    ]
+    for (const title of titles) expect(title).toMatch(/ \| TopFarms$/)
   })
 })

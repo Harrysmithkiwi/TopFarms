@@ -68,11 +68,11 @@ export const PAGE_META = {
       'Published pricing for farm job ads. Every listing free and unlimited, one placement fee of $200 to $800 + GST only if you hire, with a replacement guarantee. Workers never pay.',
   },
   '/terms': {
-    title: 'Terms of service — TopFarms',
+    title: 'Terms of service | TopFarms',
     description: 'The terms that govern use of TopFarms.',
   },
   '/privacy': {
-    title: 'Privacy policy — TopFarms',
+    title: 'Privacy policy | TopFarms',
     description:
       'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
   },

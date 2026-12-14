@@ -14,7 +14,7 @@ import { pageTags } from '@/lib/siteMeta'
 // without touching anything else.
 export function meta(): MetaDescriptor[] {
   return pageTags({
-    title: 'Farm jobs — TopFarms',
+    title: 'Farm jobs | TopFarms',
     description:
       'Browse farm jobs — dairy, sheep & beef, cropping, deer and mixed. Filter by region, shed type, accommodation and visa sponsorship.',
     path: '/jobs',

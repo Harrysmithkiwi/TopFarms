@@ -111,7 +111,7 @@ describe('legal titles and dates (W2-legal-03, W2-legal-04, W2-legal-07)', () =>
     renderPage(<Terms />)
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of service' })).toBeInTheDocument()
     expect(usePageMeta).toHaveBeenCalledWith(
-      'Terms of service — TopFarms',
+      'Terms of service | TopFarms',
       'The terms that govern use of TopFarms.',
     )
   })
@@ -120,7 +120,7 @@ describe('legal titles and dates (W2-legal-03, W2-legal-04, W2-legal-07)', () =>
     renderPage(<Privacy />)
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeInTheDocument()
     expect(usePageMeta).toHaveBeenCalledWith(
-      'Privacy policy — TopFarms',
+      'Privacy policy | TopFarms',
       'How TopFarms collects, uses, and protects your personal information under the New Zealand Privacy Act 2020.',
     )
   })

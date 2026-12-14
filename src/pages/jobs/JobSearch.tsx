@@ -97,7 +97,7 @@ function SkeletonCard() {
 
 export function JobSearch() {
   usePageMeta(
-    'Farm jobs — TopFarms',
+    'Farm jobs | TopFarms',
     'Search agricultural jobs: dairy, sheep & beef, cropping, deer and mixed farming roles.',
   )
   const [searchParams, setSearchParams] = useSearchParams()
