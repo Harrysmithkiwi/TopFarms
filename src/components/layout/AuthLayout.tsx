@@ -104,6 +104,17 @@ export function AuthLayout({ children, title, subtitle, role = null }: AuthLayou
           </p>
           {/* The phone strip is the wordmark, the k line and the promise only, so the form's
               first field stays above the fold. */}
+          {/* No door yet (a typed /signup or /login): name both doors so the panel isn't empty. */}
+          {!d && (
+            <dl className="mt-3 hidden gap-4 border-t-2 border-current pt-5 text-base md:grid">
+              {(['seeker', 'employer'] as const).map((r) => (
+                <div key={r}>
+                  <dt className="font-bold">{DOOR[r].k}</dt>
+                  <dd className="mt-1 font-medium text-pretty">{DOOR[r].promise}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div
             className={`mt-3 border-t-2 border-current pt-5 ${d ? 'hidden md:block' : 'hidden'} ${riseWithRole}`}
             style={{ animationDelay: '160ms' }}
