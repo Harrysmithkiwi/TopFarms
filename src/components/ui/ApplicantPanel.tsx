@@ -252,11 +252,14 @@ export function ApplicantPanel({
           {/* Seeker label */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="font-body text-text truncate text-[14px] font-bold">{seekerLabel}</p>
-              {/* Not opened yet; cleared by the first expand (ApplicantDashboard). */}
+              <p className="font-body text-text min-w-0 truncate text-[14px] font-bold">
+                {seekerLabel}
+              </p>
+              {/* Not opened yet; cleared by the first expand (ApplicantDashboard). Called
+                  "Unopened", not "New": "New" is already a status filter on this board. */}
               {isNewApplication(application) && (
                 <Tag variant="blue" className="flex-shrink-0">
-                  New <span className="sr-only">application, not opened yet</span>
+                  Unopened <span className="sr-only">application</span>
                 </Tag>
               )}
               {/* Phase 21 plan 21-08 — Track B: visible to employer when seeker has ≥1 approved doc. */}

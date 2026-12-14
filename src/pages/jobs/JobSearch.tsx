@@ -916,8 +916,8 @@ function ResultsArea({
                 The copy also promised a match "the moment they land", and that alert is
                 MANUAL by design — a promise the product cannot keep. */}
             <p className="text-text-muted max-w-[340px] text-sm">
-              New farm roles are posted as employers join. Create a profile so employers can
-              find you when they do.
+              New farm roles are posted as employers join. Create a profile and turn on job
+              alerts, and we'll email you when one matches you.
             </p>
             <Link to="/signup?role=seeker" className={buttonClasses({ className: 'mt-4' })}>
               Create a profile

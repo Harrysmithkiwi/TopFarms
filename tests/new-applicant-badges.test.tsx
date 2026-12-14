@@ -101,16 +101,16 @@ describe('New pill on the applicant board', () => {
   it('shows on an unopened application, named for screen readers', () => {
     panel({ viewed_at: null })
     expect(
-      screen.getByRole('button', { name: /New application, not opened yet/ }),
+      screen.getByRole('button', { name: /Unopened application/ }),
     ).toBeInTheDocument()
   })
 
   it('is gone once opened, and never on a withdrawn one', () => {
     const { unmount } = panel({ viewed_at: '2026-12-14T01:00:00Z' })
-    expect(screen.queryByText('New')).toBeNull()
+    expect(screen.queryByText('Unopened')).toBeNull()
     unmount()
     panel({ viewed_at: null, status: 'withdrawn' })
-    expect(screen.queryByText('New')).toBeNull()
+    expect(screen.queryByText('Unopened')).toBeNull()
   })
 })
 

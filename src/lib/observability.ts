@@ -122,6 +122,13 @@ export function resolveEnvironment(hostname?: string): string {
 export function initObservability(): void {
   if (!DSN) return // no DSN configured — stay inert rather than half-initialised
 
+  // After the load event, so the 162 kB chunk never competes with first paint on a rural
+  // connection (round 2, Q3). Errors before load are missed; Vercel logs still see SSR ones.
+  if (document.readyState === 'complete') loadSentry()
+  else window.addEventListener('load', loadSentry, { once: true })
+}
+
+function loadSentry(): void {
   void import('@sentry/react')
     .then((Sentry) => {
       sentry = Sentry
