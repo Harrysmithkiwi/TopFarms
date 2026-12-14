@@ -191,7 +191,7 @@ test.describe('employer: new-applicant badges and Mark as filled', () => {
     await page.goto(`/dashboard/employer/jobs/${JOB1}/applicants`, { waitUntil: 'networkidle' })
     const panels = page.getByRole('button', { expanded: false })
     await expect(panels.filter({ hasText: 'Canterbury' }).first()).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('Unopened', { exact: true })).toHaveCount(1)
+    await expect(page.getByText('Unopened application', { exact: true })).toHaveCount(1)
     await shot(page, 'employer-applicants-new-pill')
   })
 
