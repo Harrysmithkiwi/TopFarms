@@ -28,6 +28,7 @@ Engineering skills: `docs/agents/` says where the issue tracker and its labels a
 - **Gates define done, not care.** Don't discard exit codes. A claim carries `file:line` or
   command output, or it's marked unverified. Correct a wrong claim out loud.
 - **Don't tick a requirement** until every gap in it is closed with evidence.
+- Don't silence a design-hook finding without Harry saying so.
 
 ## Supabase
 
