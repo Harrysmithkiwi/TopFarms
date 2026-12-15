@@ -18,6 +18,14 @@ import { defineConfig, devices } from '@playwright/test'
 // Role-gated tests skip cleanly when their creds are absent; anonymous flows
 // always run.
 
+// Playwright doesn't read .env on its own; load it here so a local run needs no
+// `set -a; . ./.env` first. Values already in the environment (CI secrets) win.
+try {
+  process.loadEnvFile('.env')
+} catch {
+  // No .env (CI): the environment is the only source.
+}
+
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173'
 
 export default defineConfig({
