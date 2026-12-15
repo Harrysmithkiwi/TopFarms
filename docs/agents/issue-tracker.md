@@ -1,25 +1,21 @@
-# Issue tracker: local markdown (design uplift)
+# Issue tracker: local markdown (launch pilot)
 
-Specs and tickets for the design uplift live as markdown files under
-`.planning/design-uplift/waves/`. Not `.scratch/`: `.planning/` is where this repo keeps
-planning work, and the waves belong beside `DECISIONS.md` and `HANDOVER.md`.
+Tickets live as markdown files under `.planning/launch-pilot/issues/`. The map that indexes them
+is `.planning/launch-pilot/map.md`. Earlier waves are history under `.planning/_archive/`.
 
 ## Conventions
 
-- One wave per directory: `.planning/design-uplift/waves/wave-N/`
-- The spec is `wave-N/spec.md`
-- Tickets are one file each at `wave-N/issues/NN-slug.md`, numbered from `01`
+- Tickets are one file each, named `NN-slug.md` and numbered from `01`
 - Triage state lives in each ticket's YAML frontmatter as `status:` (see `triage-labels.md`),
   never as a GitHub label
 - Blocking is a `blocked_by: [NN, NN]` frontmatter field; a ticket is unblocked when every
   ticket it lists is `status: done`
 - Every ticket names the command that proves it is done (`done_when:`)
 - Comments append under a `## Comments` heading at the bottom
-- The wave handoff for the next session is `wave-N/handoff.md`
 
 ## When a skill says "publish to the issue tracker"
 
-Create the file under `.planning/design-uplift/waves/wave-N/`.
+Create the file under `.planning/launch-pilot/issues/` and add it to the map.
 
 ## When a skill says "fetch the relevant ticket"
 

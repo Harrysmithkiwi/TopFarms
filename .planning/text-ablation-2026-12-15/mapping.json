@@ -1,0 +1,110 @@
+[
+ {
+  "id": "a73f75",
+  "task": "T2",
+  "cond": "C",
+  "rep": 1
+ },
+ {
+  "id": "1f1ac0",
+  "task": "T2",
+  "cond": "B",
+  "rep": 1
+ },
+ {
+  "id": "20fdda",
+  "task": "T1",
+  "cond": "A",
+  "rep": 1
+ },
+ {
+  "id": "55fafc",
+  "task": "T2",
+  "cond": "A",
+  "rep": 2
+ },
+ {
+  "id": "f33f9a",
+  "task": "T1",
+  "cond": "B",
+  "rep": 1
+ },
+ {
+  "id": "682a05",
+  "task": "T1",
+  "cond": "B",
+  "rep": 2
+ },
+ {
+  "id": "a45a21",
+  "task": "T2",
+  "cond": "B",
+  "rep": 2
+ },
+ {
+  "id": "f0e547",
+  "task": "T1",
+  "cond": "A",
+  "rep": 3
+ },
+ {
+  "id": "9813ec",
+  "task": "T1",
+  "cond": "B",
+  "rep": 3
+ },
+ {
+  "id": "6da45b",
+  "task": "T2",
+  "cond": "A",
+  "rep": 1
+ },
+ {
+  "id": "ee4670",
+  "task": "T1",
+  "cond": "C",
+  "rep": 1
+ },
+ {
+  "id": "db0c6a",
+  "task": "T2",
+  "cond": "C",
+  "rep": 2
+ },
+ {
+  "id": "9caa72",
+  "task": "T1",
+  "cond": "C",
+  "rep": 3
+ },
+ {
+  "id": "efc428",
+  "task": "T2",
+  "cond": "C",
+  "rep": 3
+ },
+ {
+  "id": "9090ba",
+  "task": "T2",
+  "cond": "B",
+  "rep": 3
+ },
+ {
+  "id": "2fa34e",
+  "task": "T2",
+  "cond": "A",
+  "rep": 3
+ },
+ {
+  "id": "6b7740",
+  "task": "T1",
+  "cond": "C",
+  "rep": 2
+ },
+ {
+  "id": "b5ccbc",
+  "task": "T1",
+  "cond": "A",
+  "rep": 2
+ }
+]

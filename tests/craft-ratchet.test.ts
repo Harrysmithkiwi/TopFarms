@@ -102,3 +102,28 @@ describe('taste rules', () => {
     expect(bad, `Fee figures without GST (rule 4):\n${bad.join('\n')}`).toEqual([])
   })
 })
+
+// From the text-to-checks audit (2026-12-15): rules DESIGN.md and MARKETING-DESIGN.md held only
+// as prose. Satoshi has no italic face, so `italic` is a synthesised slant. Pinned at the
+// count found; it may only fall.
+const PIN_ITALIC = 3
+const MARKETING = ['components/landing', 'pages/ForEmployers.tsx', 'pages/Home.tsx', 'pages/Pricing.tsx']
+  .map((p) => resolve(SRC, p))
+
+describe('type and punctuation', () => {
+  it('italic only falls', () => {
+    const found = grepLines('\\bitalic\\b', [SRC])
+    expect(found.length, `italic sites:\n${found.join('\n')}\nBelow the pin? Lower PIN_ITALIC to ${found.length}.`)
+      .toBe(PIN_ITALIC)
+  })
+
+  it('an ellipsis is one character, not three dots', () => {
+    const found = grepLines("[a-z]\\.\\.\\.['\"<`]", [SRC])
+    expect(found, `Use … (U+2026):\n${found.join('\n')}`).toEqual([])
+  })
+
+  it('marketing copy has no em dashes', () => {
+    const found = grepLines('—', MARKETING)
+    expect(found, `Em dashes in marketing copy (MARKETING-DESIGN.md voice):\n${found.join('\n')}`).toEqual([])
+  })
+})

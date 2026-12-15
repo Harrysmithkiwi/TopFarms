@@ -13,7 +13,7 @@ Then put the decisions to me and update the map. Don't build anything in this se
 2. `.planning/launch-pilot/map.md`. **This is the plan.** It has 55 rulings (Q1–Q55), tickets L-01..L-26, a five-week dated
    roadmap, Harry's own list and three open questions (Q53–Q55).
 3. `.planning/PRE-LAUNCH-CHECKLIST.md`. It owns the readiness score; no other doc restates it.
-4. `docs/DOCUMENTATION.md`: the map of which docs are live. Anything not listed there is history.
+4. Anything in an `_archive` or `_superseded` folder is history.
 
 ## State on 2026-12-13 (check it again; don't trust it)
 - **Done:** L-01 (PR #97), L-02, L-20 (`design-lab/` moved out of the repo), L-25 (label 14px, body 16px).

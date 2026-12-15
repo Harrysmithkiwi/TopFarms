@@ -63,7 +63,5 @@ Audience-specific: many seekers are on older Android devices on rural-NZ data �
 ## Operative documents
 
 - **Authoritative brand spec**: `docs/_canonical/Brand_and_Design.md` (tokens: `src/index.css`)
-- **Migration audit (Phase 0–6 plan)**: `.planning/v2-migration/TopFarms_Migration_Audit.md`
-- **Empirical baseline (V1_CLEAN scan)**: `SENSE_CHECK_AUDIT_2026-05-01.md` (repo root)
 
 When `/impeccable audit` or `/impeccable critique` finds a token-level issue, defer to the brand spec. When they find a content-level issue, apply Design Principle 1 (anti-chrome paranoia) — fix the content, not the chrome.

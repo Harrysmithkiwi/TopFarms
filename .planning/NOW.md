@@ -5,7 +5,7 @@ four off-roadmap stream directories, session memory, and 66 git branches.
 
 **Read this first, then the authority for whichever stream you're in.** If this file and a
 stream doc disagree, the stream doc wins and this file is out of date — fix it.
-**Which document is which: `docs/DOCUMENTATION.md`.** A document not listed there is history.
+**Which document is which:** anything in an `_archive` or `_superseded` folder is history.
 
 ---
 
