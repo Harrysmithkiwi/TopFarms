@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { computeTrustLevel } from '@/lib/trust'
 import { applyToJob } from '@/lib/seekerApplications'
+import { formatNzDate } from '@/lib/dates'
 import { reportError } from '@/lib/observability'
 import { useAuth } from '@/hooks/useAuth'
 // Aliased: lucide-react also exports a `Tag`, used at the bottom of this file as the
@@ -128,16 +129,7 @@ function MatchTeaser({ jobPath }: { jobPath: string }) {
 // server-rendered, so an unpinned format reads the ambient locale/zone and the server and
 // the browser can disagree — the figure and the date flicker on hydration.
 
-function formatDate(dateStr?: string): string | null {
-  if (!dateStr) return null
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-NZ', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'Pacific/Auckland',
-  })
-}
+const formatDate = (iso?: string) => (iso ? formatNzDate(iso, 'long') : null)
 
 /** One share handler for the breadcrumb and the sidebar. `writeText` returns a promise and
  *  both call sites ignored it, so a permission-denied clipboard still said "Link copied". */

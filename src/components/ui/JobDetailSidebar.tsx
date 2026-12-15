@@ -11,6 +11,7 @@ import { StarRating } from '@/components/ui/StarRating'
 import { MatchBand } from '@/components/ui/MatchBand'
 import type { JobListing, MatchBandWord } from '@/types/domain'
 import { formatPay, type PayUnit } from '@/lib/formatPay'
+import { formatNzDate } from '@/lib/dates'
 
 interface SimilarJob {
   id: string
@@ -46,11 +47,7 @@ interface JobDetailSidebarProps {
 
 const closingSoon = (iso: string) => new Date(iso).getTime() - Date.now() <= 7 * 86_400_000
 
-function formatDateShort(dateStr?: string): string | null {
-  if (!dateStr) return null
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' })
-}
+const formatDateShort = (iso?: string) => (iso ? formatNzDate(iso) : null)
 
 export function JobDetailSidebar({
   job,

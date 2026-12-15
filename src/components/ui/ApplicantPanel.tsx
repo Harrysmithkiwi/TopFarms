@@ -22,6 +22,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { reportError } from '@/lib/observability'
 import { isNewApplication } from '@/lib/newApplicants'
+import { formatNzDate } from '@/lib/dates'
 
 // Section labels: sentence case at the 13px label step. Were 11px uppercase tracked
 // semibold with an inline colour (W5-applicants-13).
@@ -101,13 +102,7 @@ const PROFICIENCY_VARIANT: Record<string, TagVariant> = {
   advanced: 'green',
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-NZ', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
+const formatDate = (iso: string) => formatNzDate(iso)
 
 function getMatchHighlights(score: MatchScore, profile: SeekerProfile): string[] {
   const highlights: string[] = []
