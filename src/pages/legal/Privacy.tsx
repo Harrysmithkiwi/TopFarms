@@ -5,9 +5,11 @@ import { PAGE_META } from '@/lib/siteMeta'
 export function Privacy() {
   usePageMeta(PAGE_META['/privacy'].title, PAGE_META['/privacy'].description)
   return (
-    <LegalLayout title="Privacy policy" updated="12 December 2026">
+    <LegalLayout title="Privacy policy" updated="14 December 2026">
+      {/* B3 and P2: Harry fills every [BRACKETED] placeholder before this ships. */}
       <p>
-        TopFarms ("we", "us") operates topfarms.co.nz, a recruitment marketplace connecting
+        TopFarms ("we", "us") is run by [ENTITY NAME] (NZBN [NZBN]), of [REGISTERED ADDRESS], and
+        operates topfarms.co.nz, a recruitment marketplace connecting
         agricultural employers and job seekers in New Zealand. This policy explains how we collect,
         use, store, and share your personal information, and your rights under the Privacy Act 2020.
       </p>
@@ -34,9 +36,38 @@ export function Privacy() {
         </li>
         <li>
           <strong>Technical information</strong> — standard log data such as IP address, browser
-          type, and pages visited, used to keep the service secure and reliable.
+          type, and pages visited, used to keep the service secure and reliable. When something
+          breaks, an error report goes to Sentry with the page and the technical details of the
+          error.
         </li>
       </ul>
+
+      <h2>Information we collect from somewhere other than you</h2>
+      <p>
+        To find farms that are hiring and people who are looking for farm work, we collect some
+        details from places other than this site. [ENTITY NAME] holds this information.
+      </p>
+      <ul>
+        <li>
+          <strong>Farms and businesses advertising a job</strong>: we read job ads that are
+          published on job sites and on Facebook. From an ad we keep the business
+          name, the contact name, email address and phone number the ad gives, the region, the ad
+          text and a link to it. We use these to tell you about TopFarms and offer to list the job.
+        </li>
+        <li>
+          <strong>People who post in Facebook farm-jobs groups</strong>: if you post in a group
+          that you are looking for farm work, we may save your name, a link to your Facebook
+          profile, the text of your post and the group it was in. We use these to tell you about
+          TopFarms and to match you to farm jobs.
+        </li>
+      </ul>
+      <p>
+        We also keep a record of what we sent you and when. We tell you who we are and where we
+        got your details in the first message we send you. If you reply STOP, or ask us in any
+        other way, we delete your details. We keep only scrambled codes made from those details
+        (for example your email address, profile link or post), so that we never contact you
+        again.
+      </p>
 
       <h2>How we use your information</h2>
       <ul>
@@ -47,6 +78,11 @@ export function Privacy() {
         </li>
         <li>To verify employer and seeker documents where verification features are used.</li>
         <li>To invoice placement fees and send service emails (verification, notifications).</li>
+        <li>
+          To email job seekers when a new job matches them, but only if they have ticked "Email me
+          when a new job matches me". The box starts unticked. Every alert has a link to stop
+          them, and you can untick the box in your profile at any time.
+        </li>
         <li>To improve the platform, prevent abuse, and meet our legal obligations.</li>
       </ul>
       <p>
@@ -60,16 +96,35 @@ export function Privacy() {
           profile with that employer; posting a job displays your farm profile to seekers.
         </li>
         <li>
-          <strong>Service providers</strong> — we use Supabase (database, authentication, and file
-          storage), Vercel (hosting), Stripe (payments), and an email delivery provider. These
-          providers may store data outside New Zealand; we choose providers with appropriate
-          safeguards consistent with the Privacy Act 2020.
+          <strong>Service providers</strong>, who handle information for us and only for our
+          purposes:
+          <ul>
+            <li>Supabase: our database, sign-in and file storage, hosted in Seoul, South Korea.</li>
+            <li>Vercel: hosts the website.</li>
+            <li>Stripe: issues placement fee invoices and takes payment.</li>
+            <li>Resend: sends our emails.</li>
+            <li>Cloudflare: routes email sent to our @topfarms.co.nz addresses.</li>
+            <li>Sentry: receives error reports when something on the site breaks.</li>
+            <li>Firecrawl: reads public job ads for us.</li>
+            <li>
+              Anthropic: its AI writes the candidate summaries and match explanations employers
+              see. It also pulls the details out of the job ads and posts we collect, and drafts
+              our first message to a farm. We send it only the profile, job or post text each
+              task needs.
+            </li>
+          </ul>
         </li>
         <li>
           <strong>When required by law</strong> — if we must disclose information to comply with a
           legal obligation.
         </li>
       </ul>
+
+      <p>
+        Our data is stored in South Korea, and most of these providers are based in the United
+        States, so your information leaves New Zealand. We use providers that protect it to a
+        standard comparable to the Privacy Act 2020.
+      </p>
 
       <h2>How long we keep it</h2>
       <p>
@@ -91,6 +146,10 @@ export function Privacy() {
           did (we keep that record to show what we sent and when, as required for electronic
           messaging).
         </li>
+        <li>
+          <strong>Job seekers we found in Facebook groups</strong>: we keep your details until you
+          ask us to delete them, or until we no longer need them to match you.
+        </li>
       </ul>
 
       <h2>Security</h2>
@@ -105,11 +164,12 @@ export function Privacy() {
       <p>
         Under the Privacy Act 2020 you may request access to, or correction of, the personal
         information we hold about you. You can edit most information directly in your profile. For
-        anything else — including account deletion — email{' '}
+        anything else, including account deletion, email{' '}
         <a href="mailto:hello@topfarms.co.nz">
           hello@topfarms.co.nz
         </a>
-        . If you are not satisfied with our response, you may complain to the Office of the Privacy
+        . Our privacy officer is [PRIVACY OFFICER NAME], who deals with every privacy request. If
+        you are not satisfied with our response, you may complain to the Office of the Privacy
         Commissioner (privacy.org.nz).
       </p>
 
@@ -126,7 +186,10 @@ export function Privacy() {
       </p>
 
       <h2>Contact</h2>
-      <p>TopFarms — hello@topfarms.co.nz</p>
+      <p>
+        [PRIVACY OFFICER NAME], privacy officer, [ENTITY NAME], [REGISTERED ADDRESS].{' '}
+        <a href="mailto:hello@topfarms.co.nz">hello@topfarms.co.nz</a>
+      </p>
     </LegalLayout>
   )
 }

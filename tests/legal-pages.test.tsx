@@ -22,11 +22,16 @@ vi.mock('@/hooks/useAuth', () => ({
 }))
 vi.mock('@/lib/usePageMeta', () => ({ usePageMeta: vi.fn() }))
 
+// 2026-12-14 pilot pass (business review B3, P3-P6): the fee and guarantee strings below were
+// changed with the draft PR "Terms and Privacy pilot pass", pending Harry's ruling. Until he rules,
+// this file holds the DRAFT, not a ruled text.
 const TERMS_5 = {
   free: 'Posting job listings is free, with no limit on the number of listings. Creating an account and browsing is free for job seekers.',
-  fee: "Employers pay a one-off placement fee only when they hire through TopFarms. The fee is set by the salary band on the listing, as shown on our pricing page: $200 + GST for roles under $55,000, $400 + GST for $55,000 to $80,000, and $800 + GST for $80,000 and above. A role whose title includes manager, head, senior or supervisor moves up one band. All fees are in NZD and exclude GST, which is added to the invoice. The employer accepts the fee when they shortlist a candidate, which is when the candidate's contact details and CV are released. The fee is invoiced when the employer confirms the hire and is payable within 14 days. Invoices are issued and paid through Stripe.",
+  fee: "Employers pay a one-off placement fee only when they hire through TopFarms. The fee is set by the salary band on the listing, as shown on our pricing page: $200 + GST for roles under $55,000, $400 + GST for $55,000 to $80,000, and $800 + GST for $80,000 and above. A role whose title includes manager, head, senior or supervisor moves up one band. A role paid by the hour is $200 + GST, before any move up a band for its title. All fees are in NZD and exclude GST, which is added to the invoice. The employer accepts the fee when they shortlist a candidate, which is when the candidate's contact details and CV are released. The fee is invoiced when the employer confirms the hire and is payable within 14 days. Invoices are issued and paid through Stripe.",
   guarantee:
-    'Replacement guarantee. Every placement fee includes a replacement guarantee: 90 days for permanent roles and 30 days for fixed-term roles (listed as "Fixed term / contract"). Casual and relief roles carry no guarantee. If the person hired leaves within that period, we will rematch and relist the role free of charge, and no placement fee is payable for the replacement. If no replacement is shortlisted within 60 days of the person leaving, the original placement fee becomes a credit against the employer\'s next placement fee. The guarantee does not give a cash refund, except where the law requires otherwise.',
+    'Replacement guarantee. Permanent and fixed-term placements include a replacement guarantee: 90 days for permanent roles and 30 days for fixed-term roles (listed as "Fixed term / contract"), counted from the day the person starts work. Casual and relief placements carry no guarantee. If the person hired leaves within that period, we will rematch and relist the role free of charge, and no placement fee is payable for the replacement. If no replacement is shortlisted within 60 days of the person leaving, the original placement fee becomes a credit against the employer\'s next placement fee. The guarantee does not give a cash refund, except where the law requires otherwise.',
+  hire: "Confirming a hire. When a candidate accepts a job offer from an employer, the employer must confirm the hire on TopFarms within 7 days of the acceptance. The placement fee applies to any hire of a candidate introduced through TopFarms, for any role, made within 6 months of the candidate's contact details being released to the employer, whether or not the hire is confirmed on TopFarms. A candidate is introduced through TopFarms when the employer shortlists them.",
+  workerNeverPays: "The placement fee is the employer's cost. An employer must not deduct it from a worker's pay, ask a worker to pay it, or recover it from a worker in any other way.",
   exclusionsLead: 'The guarantee does not apply if:',
   exclusions: [
     'the placement fee invoice was not paid within 14 days;',
@@ -66,6 +71,17 @@ describe('Terms §5: free listings, a placement fee, a guarantee (W2-legal-01)',
     expect(text).toContain(TERMS_5.free)
     expect(text).toContain(TERMS_5.fee)
     expect(text).toContain(TERMS_5.guarantee)
+    expect(text).toContain(TERMS_5.hire)
+  })
+
+  it('forbids passing the fee on to the worker', () => {
+    const { container } = renderPage(<Terms />)
+    expect(flat(container)).toContain(TERMS_5.workerNeverPays)
+  })
+
+  it('no longer says every placement fee carries a guarantee', () => {
+    const { container } = renderPage(<Terms />)
+    expect(flat(container)).not.toContain('Every placement fee includes')
   })
 
   it('carries the exclusions as list items', () => {
@@ -106,6 +122,23 @@ describe('Privacy: placement-fee invoicing, not listing payments (W2-legal-02)',
   })
 })
 
+describe('Privacy: pilot pass (B2, P2)', () => {
+  it('names every processor and the Seoul hosting', () => {
+    const { container } = renderPage(<Privacy />)
+    const text = flat(container)
+    for (const name of ['Supabase', 'Vercel', 'Stripe', 'Resend', 'Cloudflare', 'Sentry', 'Firecrawl', 'Anthropic'])
+      expect(text).toContain(name)
+    expect(text).toContain('Seoul, South Korea')
+  })
+
+  it('tells people collected indirectly how to have their details deleted', () => {
+    const { container } = renderPage(<Privacy />)
+    const text = flat(container)
+    expect(text).toContain('Information we collect from somewhere other than you')
+    expect(text).toContain('If you reply STOP')
+  })
+})
+
 describe('legal titles and dates (W2-legal-03, W2-legal-04, W2-legal-07)', () => {
   it('Terms is sentence case in the h1 and the document title', () => {
     renderPage(<Terms />)
@@ -128,9 +161,9 @@ describe('legal titles and dates (W2-legal-03, W2-legal-04, W2-legal-07)', () =>
   it.each([
     ['Terms', <Terms key="t" />],
     ['Privacy', <Privacy key="p" />],
-  ])('%s was last updated 12 December 2026', (_name, ui) => {
+  ])('%s was last updated 14 December 2026', (_name, ui) => {
     const { container } = renderPage(ui)
-    expect(flat(container)).toContain('Last updated: 12 December 2026')
+    expect(flat(container)).toContain('Last updated: 14 December 2026')
   })
 })
 
