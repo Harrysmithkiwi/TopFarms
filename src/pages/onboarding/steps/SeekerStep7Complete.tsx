@@ -4,7 +4,6 @@ import { consumeReturnTo } from '@/lib/returnTo'
 import { CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Pending'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { fetchMyTopMatches } from '@/lib/seekerMatches'
 import { reportError } from '@/lib/observability'
@@ -238,7 +237,6 @@ export function SeekerStep7Complete({
                     to={`/jobs/${match.jobs.id}`}
                     className={`bg-surface border-border hover:border-brand flex items-center gap-3 rounded-12 border p-3 transition-colors ${FOCUS_RING}`}
                   >
-                    <MatchBand band={match.band} />
                     <div className="min-w-0 flex-1">
                       <p
                         className="font-body truncate text-sm font-bold text-text"

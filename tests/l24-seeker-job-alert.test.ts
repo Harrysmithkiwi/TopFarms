@@ -174,14 +174,17 @@ describe('runSeekerAlerts — the step notify-job-matches runs', () => {
 })
 
 describe('the email', () => {
-  it('shows the band word and never the score', async () => {
+  it('shows neither the band word nor the score', async () => {
     // A leaked total_score on the row must not reach the inbox.
     await send([cand({ total_score: 87, band: 'strong' })])
     const raw = fetchMock.mock.calls[0][1].body as string
     expect(raw).not.toMatch(/total_score/)
     expect(raw).not.toContain('87')
     const { html, text, subject } = JSON.parse(raw)
-    expect(text).toContain('Strong match')
+    // A worker never sees a band for themselves (STRATEGY.md § Vision).
+    expect(text).not.toMatch(/Strong match|Good match/)
+    expect(html).not.toMatch(/Strong match|Good match/)
+    expect(text).toContain('matches your profile')
     expect(subject).toContain('Farm Assistant at Hillside Dairy')
     expect(html).toContain(`/jobs/${JOB.id}`)
     // The link opens an app page with a button. It never points at the function, because a
