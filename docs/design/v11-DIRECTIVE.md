@@ -505,10 +505,9 @@ and word of mouth, is $0.
 **The model.**
 
 - **Listings are free and unlimited.** Not first-free. No card is ever required to list.
-- **Featured listing $99**, dormant at launch, switched on when the median listing
-  receives 5 or more applications or the job pages reach 1,000 weekly sessions.
-  Featured means top of search, a highlighted card, and inclusion in the matched-seeker
-  alert email. It is distribution, not decoration.
+- **No Featured listing.** A $99 Featured tier (top of search, a highlighted card) was
+  planned here, dormant until a traffic trigger. It was struck on 2026-12-16 because the
+  approved vision in `STRATEGY.md` says no listing is boosted or pinned for a fee.
 - **Placement fees unchanged: $200 under $55k, $400 for $55k to $80k, $800 for $80k
   and above**, title keywords bump up and never down, derived server-side from the
   advertised band. Acknowledged at shortlist through the Option C contact gate,
@@ -585,7 +584,6 @@ if it were, every employer would list casual to bypass the contact gate.
 | Metric | Threshold | Action |
 |---|---|---|
 | Hire-declaration rate | Under 30% over a rolling 8 weeks, after the first 10 closes | Fix enforcement mechanics before touching price |
-| Featured take-rate, once live | Under 5% of new listings after 12 weeks on sale | Repackage or reprice Featured; check distribution before price |
 | Free-listing subsidy | Over 100 listings/month AND under $15 placement revenue per listing | Reintroduce a paid standard tier; the liquidity argument has expired |
 | Guarantee claim rate, permanent | Over 20% of permanent placements claim inside 90 days | The matching is not holding. Fix matching, not the guarantee |
 | Casual collection rate | Under 10% collected after 20 casual listings | Drop casual placement to $50, or to $0 behind a different gate |
@@ -912,8 +910,8 @@ Settled. Do not re-propose without new evidence.
       not $1, not a boost, not a CV review. See 1.19.
 - [ ] **Do not price placement as a percentage of salary.** Bands are the model. The
       reasons in 1.19 are structural and do not expire with scale.
-- [ ] **Do not sell Featured before its trigger fires.** Selling prominence on an empty
-      board is 1.15's counter-credibility failure with an invoice attached.
+- [ ] **Do not sell prominence.** No Featured tier, boost or pin for a fee (`STRATEGY.md`
+      § Vision, struck 2026-12-16). Money never decides what a worker sees first.
 - [ ] **Do not put any price behind "contact us".** If a price cannot be published, the
       product does not ship. The model can change; the transparency cannot.
 - [ ] **Do not let any paid product reorder an employer's applicant list.** Ordering is

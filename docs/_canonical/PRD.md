@@ -53,9 +53,8 @@ current product (it appears only in legacy FarmHands docs).
 - **Listing fees: NONE. Listings are free and unlimited**, no card ever required. This
   supersedes "first listing free, then $100 / $150 / $200", which suppressed the supply
   that creates liquidity at a stage where the incumbent competitor is $0.
-- **Featured listing $99**, dormant until the median listing takes 5+ applications or job
-  pages reach 1,000 weekly sessions. Top of search, highlighted card, and inclusion in the
-  matched-seeker alert email.
+- **No Featured listing.** The dormant $99 Featured tier was struck on 2026-12-16: the
+  approved vision (`STRATEGY.md`) says no listing is boosted or pinned for a fee.
 - **Placement fees (unchanged):** flat tiers **$200 / $400 / $800**, derived **server-side**
   from the job's salary band + title. Acknowledged at shortlist, invoiced Net 14.
 - **Replacement guarantee (new):** every placement fee buys one replacement for that role.
