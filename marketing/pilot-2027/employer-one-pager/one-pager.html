@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<title>TopFarms for employers</title>
+<!-- L-21 one-pager for the friendly farms. Values copied from src/index.css (v3.0); it wins on any conflict.
+     Fees and guarantee mirror src/pages/Pricing.tsx. Fonts load from public/fonts/satoshi (gitignored; npm run fetch-fonts). -->
+<style>
+  @font-face { font-family: 'Satoshi'; src: url('../../../public/fonts/satoshi/Satoshi-400.woff2') format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Satoshi'; src: url('../../../public/fonts/satoshi/Satoshi-500.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Satoshi'; src: url('../../../public/fonts/satoshi/Satoshi-700.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'Satoshi'; src: url('../../../public/fonts/satoshi/Satoshi-900.woff2') format('woff2'); font-weight: 900; }
+  :root {
+    --bg: #faf8f1; --surface: #ffffff; --border: #e5e8e2; --divider: #dfdccf;
+    --text: #12241a; --muted: #3f4c44; --subtle: #5c6a60;
+    --brand-900: #14532d; --brand: #15803d; --accent: #16a34a; --brand-50: #e8f5ec; --on-dark: #d6e7dc;
+    --shadow-card: 0 1px 2px 0 rgb(11 31 16 / 0.04), 0 1px 2px -1px rgb(11 31 16 / 0.05);
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body { font-family: 'Satoshi', system-ui, sans-serif; color: var(--text); font-size: 13px; line-height: 1.5;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 794px; height: 1123px; padding: 44px 56px 36px; display: flex; flex-direction: column; gap: 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .mark { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+  .mark svg { width: 22px; height: 22px; color: var(--accent); }
+  .mark .dot { color: var(--brand); }
+  .kicker { font-weight: 500; font-size: 12px; color: var(--subtle); }
+  h1 { font-weight: 900; font-size: 38px; line-height: 1.08; letter-spacing: -0.02em; color: var(--brand-900); max-width: 600px; }
+  .lede { font-size: 16px; line-height: 1.55; color: var(--muted); max-width: 590px; margin-top: 12px; }
+  h2 { font-weight: 700; font-size: 17px; letter-spacing: -0.005em; margin-bottom: 12px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); padding: 16px 18px; }
+  .num { width: 28px; height: 28px; border-radius: 999px; background: var(--brand-50); color: var(--brand-900);
+         font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-bottom: 10px; }
+  .card h3 { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .card p { color: var(--muted); }
+  .money { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 9px 0; border-bottom: 1px solid var(--divider); }
+  tr:last-child td { border-bottom: 0; }
+  td.fee { text-align: right; font-weight: 700; font-size: 16px; white-space: nowrap; }
+  td.fee span { font-weight: 500; font-size: 12px; color: var(--subtle); }
+  .note { font-size: 12px; color: var(--subtle); margin-top: 10px; }
+  ul.plain { list-style: none; display: grid; gap: 8px; }
+  ul.plain li { padding-left: 18px; position: relative; color: var(--muted); }
+  ul.plain li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
+  ul.plain b { color: var(--text); font-weight: 700; }
+  .band { background: var(--brand-900); color: var(--on-dark); border-radius: 16px; padding: 22px 24px;
+          display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: auto; }
+  .band strong { display: block; color: #fff; font-weight: 900; font-size: 22px; letter-spacing: -0.01em; margin-bottom: 4px; }
+  a.pill { text-decoration: none; }
+  .pill { background: var(--surface); color: var(--brand-900); font-weight: 700; font-size: 14px; border-radius: 999px;
+          padding: 11px 20px; white-space: nowrap; }
+  .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--subtle); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 4.4C10.6 4.4 5 8.6 5 14.6a6 6 0 006 6c6 0 9-5.6 9-16.2z"/><path d="M16 8.4c-4.6 2.4-7.4 6-8.6 11"/>
+      </svg>
+      <span>TopFarms<span class="dot">.</span></span>
+    </span>
+    <span class="kicker">For employers</span>
+  </div>
+
+  <div>
+    <h1>Post your job free. Pay once, only if you hire.</h1>
+    <p class="lede">TopFarms matches farm workers to your job on experience, roster, housing and pay. You see who fits, and why, before you ring anyone.</p>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="card"><div class="num">1</div><h3>Post the whole job</h3>
+        <p>The operation, the roster, the house and the pay. Free, with no card and no limit on listings.</p></div>
+      <div class="card"><div class="num">2</div><h3>Applicants arrive matched</h3>
+        <p>Each one is matched to your job as they apply, with the reasons in plain words. Nobody is auto-rejected.</p></div>
+      <div class="card"><div class="num">3</div><h3>You decide who to ring</h3>
+        <p>Shortlist to unlock their phone, email and CV. That is when you accept the fee.</p></div>
+    </div>
+  </section>
+
+  <section class="money">
+    <div class="card">
+      <h2>One fee, only when you hire</h2>
+      <table>
+        <tr><td>Salary under $55k</td><td class="fee">$200 <span>+ GST</span></td></tr>
+        <tr><td>$55k to $80k</td><td class="fee">$400 <span>+ GST</span></td></tr>
+        <tr><td>$80k and above</td><td class="fee">$800 <span>+ GST</span></td></tr>
+      </table>
+      <p class="note">Set by the salary band on your listing, so you know it before anyone applies. Manager, head, senior and supervisor roles move up one band. Invoiced on 14-day terms when you confirm the hire.</p>
+    </div>
+    <div class="card">
+      <h2>If the hire does not last</h2>
+      <ul class="plain">
+        <li><b>Permanent roles:</b> 90 days, the same window as your trial period.</li>
+        <li><b>Fixed term roles:</b> 30 days.</li>
+        <li>If they leave inside the window, we rematch and relist free, and you pay no fee for the replacement.</li>
+        <li>Casual and relief work carries no guarantee, because the window would outlive the job.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul class="plain">
+      <li><b>Not an agency.</b> We do not interview or place anyone. You and the worker deal with each other directly.</li>
+      <li><b>Workers never pay.</b> Not to apply, not to match, not ever.</li>
+      <li><b>No paid prominence.</b> No listing is boosted or pinned for money.</li>
+      <li><b>New, and starting in Canterbury.</b> Full terms are on the pricing page.</li>
+    </ul>
+  </section>
+
+  <div class="band">
+    <div><strong>Start with one job.</strong>Free to post, and no card is needed.</div>
+    <a class="pill" href="https://www.topfarms.co.nz/signup?role=employer">Post a job</a>
+  </div>
+
+  <div class="foot">
+    <span>Harry Smith · TopFarms · hello@topfarms.co.nz</span>
+    <span>All prices NZD. Full terms: www.topfarms.co.nz/pricing</span>
+  </div>
+</div>
+</body>
+</html>
