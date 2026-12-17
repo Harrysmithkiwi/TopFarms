@@ -155,7 +155,7 @@ describe('SeekerDashboard never grades the worker with a number', () => {
     await screen.findByRole('link', { name: /Herd Manager/ })
     expect(container.textContent).not.toMatch(/\d+\s*%/)
     expect(container.textContent).not.toMatch(/\b83\b/)
-    expect(container.textContent).toContain('Strong match')
+    expect(container.textContent).not.toMatch(/Strong match|Good match|Possible match/) // A worker never sees a band for themselves (STRATEGY.md § Vision).
     // Profile strength is a next step, not a figure.
     expect(screen.getByText(/Add your experience to be matched to more farms/)).toBeInTheDocument()
   })

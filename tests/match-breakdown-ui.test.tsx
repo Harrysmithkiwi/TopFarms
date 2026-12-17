@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { MatchBreakdown } from '@/components/ui/MatchBreakdown'
 import type { MatchScore, SeekerMatch } from '@/types/domain'
 
@@ -67,8 +67,8 @@ describe('MatchBreakdown — §1.4 worker/employer split', () => {
   it('shows a worker a WORD and not one digit', () => {
     const { container } = render(<MatchBreakdown match={MATCH} audience="worker" />)
 
-    // The band word, not the number behind it.
-    expect(screen.getByText(/Strong match/i)).toBeInTheDocument()
+    // Neither the band word nor the number behind it. A worker never sees a band for themselves (STRATEGY.md § Vision).
+    expect(container.textContent).not.toMatch(/Strong match|Good match|Possible match/)
 
     // The whole point: 83, 25/25, 16/20, "88 of 105 applicable points" — none
     // of it may reach a worker's screen.
@@ -106,7 +106,7 @@ describe('MatchBreakdown — §1.4 worker/employer split', () => {
         audience="worker"
       />,
     )
-    expect(container.textContent).toMatch(/Possible match/i)
+    expect(container.textContent).not.toMatch(/Strong match|Good match|Possible match/)
     expect(container.textContent).not.toMatch(/weak|poor|low match|bad/i)
     expect(visibleDigits(container)).toEqual([])
   })

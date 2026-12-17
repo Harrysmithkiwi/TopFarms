@@ -1,6 +1,5 @@
 import { MapPin, Bookmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { VerificationBadge } from '@/components/ui/VerificationBadge'
 import { Tag } from '@/components/ui/Tag'
 import { ExpandableCardTabs } from '@/components/ui/ExpandableCardTabs'
@@ -182,11 +181,6 @@ export function SearchJobCard({
               <Bookmark className={cn('h-4 w-4', isSaved && 'fill-brand')} />
             </button>
 
-            {/* Match band: a word, sized by its text (final audit F-08). No placeholder when
-                there is no score yet: an empty slot says nothing wrong. */}
-            {match != null && (
-              <MatchBand band={match.band} className="whitespace-nowrap" />
-            )}
           </div>
         </div>
       </div>

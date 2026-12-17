@@ -8,7 +8,6 @@ import { StarRating } from '@/components/ui/StarRating'
 // employer left herd size blank. Found by pre-launch UAT on live prod. `!= null` is the
 // only comparison that covers both, and the prop types now admit null so the compiler
 // keeps them honest.
-import { MatchBand } from '@/components/ui/MatchBand'
 import type { JobListing, MatchBandWord } from '@/types/domain'
 import { formatPay, type PayUnit } from '@/lib/formatPay'
 
@@ -174,11 +173,6 @@ export function JobDetailSidebar({
                       </p>
                     )}
                   </div>
-                  {sj.band != null && (
-                    <div className="flex-shrink-0">
-                      <MatchBand band={sj.band} />
-                    </div>
-                  )}
                 </Link>
               </li>
             ))}

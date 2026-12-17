@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/components/ui/Tag'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { StatusBanner } from '@/components/ui/StatusBanner'
 import { FarmResponseIndicator } from '@/components/ui/FarmResponseIndicator'
 import { Button } from '@/components/ui/Button'
@@ -9,7 +8,6 @@ import type {
   Application,
   ApplicationEvent,
   ApplicationStatus,
-  SeekerMatch,
   JobListing,
 } from '@/types/domain'
 import { ApplicationTimeline } from '@/components/ui/ApplicationTimeline'
@@ -57,8 +55,6 @@ interface ApplicationCardProps {
   application: Application & {
     jobs: JobListing & { employer_profiles: { farm_name: string; region: string } }
   } & { viewed_at?: string | null }
-  /** The seeker's own match, words only (L-10). */
-  match?: SeekerMatch | null
   /** application_events rows for this application (migration 107). When
    *  present, a quiet History disclosure renders under the card body. */
   events?: ApplicationEvent[]
@@ -69,7 +65,6 @@ interface ApplicationCardProps {
 
 export function ApplicationCard({
   application,
-  match,
   events,
   onWithdraw,
   onAcceptInterview,
@@ -200,13 +195,6 @@ export function ApplicationCard({
             </details>
           )}
         </div>
-
-        {/* Match band */}
-        {match != null && (
-          <div className="flex-shrink-0 self-start">
-            <MatchBand band={match.band} />
-          </div>
-        )}
       </div>
     </div>
   )

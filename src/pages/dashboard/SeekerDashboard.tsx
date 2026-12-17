@@ -23,7 +23,6 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { Card } from '@/components/ui/Card'
 import { TrainingDemandCard } from '@/components/ui/TrainingDemandCard'
 import { ApplicationCard } from '@/components/ui/ApplicationCard'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { Tag } from '@/components/ui/Tag'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { cn } from '@/lib/utils'
@@ -541,16 +540,8 @@ export function SeekerDashboard() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                right={
-                  rec.isNew ? (
-                    <span className="flex items-center gap-1.5">
-                      <Tag variant="blue">New</Tag>
-                      <MatchBand band={rec.band} />
-                    </span>
-                  ) : (
-                    <MatchBand band={rec.band} />
-                  )
-                }
+                // A worker never sees a band for themselves (STRATEGY.md § Vision).
+                right={rec.isNew ? <Tag variant="blue">New</Tag> : undefined}
               />
             ))}
           </ul>
