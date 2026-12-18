@@ -43,10 +43,10 @@ sent by hand from the text below.
 >
 > Saw your ad for a {role} at {farm} in {district}.
 >
-> I'm Harry and I run TopFarms, a farm-jobs site for New Zealand. It matches people to your role
-> on what you actually need, like experience and visa, so you hear from the right ones.
+> I'm Harry and I run TopFarms, a farm-jobs site for New Zealand. It matches workers to your job
+> on experience, roster, housing and pay, so you hear from the ones who fit.
 >
-> It's free to list. If you hire someone through TopFarms there's a one-off fee of $200–800 + GST,
+> It's free to list, and no card is needed. If you hire someone through TopFarms there's a one-off fee of $200–800 + GST,
 > depending on the role. No hire, no fee.
 >
 > Post a job here: https://www.topfarms.co.nz/signup?role=employer&ref={lead8}
@@ -94,6 +94,13 @@ Sent once if there's no reply, then never again. Same channel as the first messa
 The identity line stays on the email follow-up because the Unsolicited Electronic Messages Act
 needs it on every message. On Facebook the DM itself names Harry and TopFarms.
 
+## Edit pass 2026-12-16 (copy-editing skill, light edit)
+
+- Employer email, line 2: "what you actually need, like experience and visa" became "experience, roster, housing and pay". "Actually" was filler. The four factors are the ones the live site leads with, and opening on visas pointed at work the vision parks.
+- Employer email, fee line: added "and no card is needed", which is the live pricing page's own risk reducer.
+- Seeker DM and both follow-ups: unchanged. Q25 fixes the DM's three lines, and the follow-ups pass every sweep.
+- The SQL template below carries the same two edits.
+
 ## Copy checks
 
 - "Matches", never sorts, scores or triages.
@@ -126,8 +133,8 @@ EMPLOYER EMAIL
 Subject: your {role} ad
 Hi {first name},
 Saw your ad for a {role} at {farm} in {district}.
-I'm Harry and I run TopFarms, a farm-jobs site for New Zealand. It matches people to your role on what you actually need, like experience and visa, so you hear from the right ones.
-It's free to list. If you hire someone through TopFarms there's a one-off fee of $200–800 + GST, depending on the role. No hire, no fee.
+I'm Harry and I run TopFarms, a farm-jobs site for New Zealand. It matches workers to your job on experience, roster, housing and pay, so you hear from the ones who fit.
+It's free to list, and no card is needed. If you hire someone through TopFarms there's a one-off fee of $200–800 + GST, depending on the role. No hire, no fee.
 Post a job here: https://www.topfarms.co.nz/signup?role=employer&ref={lead8}
 Any questions, just reply.
 Harry
