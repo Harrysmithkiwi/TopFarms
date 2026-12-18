@@ -17,7 +17,6 @@ import type {
   Application,
   ApplicationEvent,
   ApplicationStatus,
-  SeekerMatch,
   JobListing,
 } from '@/types/domain'
 import { ACTIVE_STATUSES, COMPLETED_STATUSES } from '@/types/domain'
@@ -69,7 +68,6 @@ export function MyApplications() {
   const { toggleSave } = useSavedJobs(session?.user?.id ?? null)
 
   const [applications, setApplications] = useState<ApplicationWithJob[]>([])
-  const [scoreMap, setScoreMap] = useState<Map<string, SeekerMatch>>(new Map())
   const [loading, setLoading] = useState(true)
   // Phase 5.6 — failed is not empty.
   const [loadError, setLoadError] = useState(false)
@@ -144,16 +142,6 @@ export function MyApplications() {
             map.set(ev.application_id, list)
           }
           setEventsMap(map)
-        }
-      }
-
-      // The seeker's own matches for these jobs, as words (L-10: no number on the wire).
-      if (apps.length > 0) {
-        const jobIds = [...new Set(apps.map((a) => a.job_id))]
-        const { data: scores } = await supabase.rpc('get_my_match_bands', { p_job_ids: jobIds })
-
-        if (scores && Array.isArray(scores)) {
-          setScoreMap(new Map((scores as SeekerMatch[]).map((row) => [row.job_id, row])))
         }
       }
 
@@ -400,7 +388,6 @@ export function MyApplications() {
                 <ApplicationCard
                   key={app.id}
                   application={app}
-                  match={scoreMap.get(app.job_id) ?? null}
                   events={eventsMap.get(app.id)}
                   onWithdraw={handleWithdraw}
                   onAcceptInterview={handleAcceptInterview}

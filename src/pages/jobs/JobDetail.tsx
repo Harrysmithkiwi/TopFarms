@@ -26,7 +26,6 @@ import { useAuth } from '@/hooks/useAuth'
 import { Tag as StatusTag } from '@/components/ui/Tag'
 import { VerificationBadge } from '@/components/ui/VerificationBadge'
 import { MatchBreakdown } from '@/components/ui/MatchBreakdown'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
@@ -1007,14 +1006,6 @@ export function JobDetail({ seed }: { seed?: JobDetailSeed | null } = {}) {
           className="border-border fixed right-0 bottom-0 left-0 z-30 border-t shadow-lg bg-surface"
         >
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-            {matchScore && (
-              <div className="flex items-center gap-2 lg:hidden">
-                <MatchBand band={matchScore.band} />
-                <span className="text-sm font-bold text-text">
-                  Match
-                </span>
-              </div>
-            )}
             {/* Only a real "already applied" disables the button. A missing
                 profile used to disable it too, which meant the guidance toast
                 in onClick could never fire — an un-onboarded seeker saw a dead

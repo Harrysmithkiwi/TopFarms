@@ -206,8 +206,8 @@ export async function handleUnsubscribeRequest(
 
 // ── the email ───────────────────────────────────────────────────────────────────────────
 
-const BAND_WORD: Record<string, string> = { strong: 'Strong match', good: 'Good match' }
-
+// No band word in the email: a worker never sees a number or a band for themselves
+// (STRATEGY.md § Vision, Harry 2026-12-16). `band` still decides who is emailed.
 export function jobAlertEmail(a: {
   firstName: string | null
   band: string
@@ -217,16 +217,15 @@ export function jobAlertEmail(a: {
   region: string | null
   unsubscribeHref: string
 }): RenderedEmail {
-  const band = BAND_WORD[a.band] ?? 'Match'
   const title = a.jobTitle ?? 'A new job'
   const farm = a.farmName ?? 'a farm'
   const where = a.region ? ` in ${a.region}` : ''
   return renderEmail(`A new job matches you: ${title} at ${farm}`, {
-    preheader: `${band}: ${title} at ${farm}${where}.`,
+    preheader: `${title} at ${farm}${where}.`,
     heading: 'A new job matches you',
     body:
       para(`Hi ${esc(a.firstName?.trim() || 'there')},`) +
-      para(`<strong>${esc(title)}</strong> at <strong>${esc(farm)}</strong>${esc(where)} has just gone live, and it's a <strong>${esc(band)}</strong> for you.`) +
+      para(`<strong>${esc(title)}</strong> at <strong>${esc(farm)}</strong>${esc(where)} is new on TopFarms and matches your profile.`) +
       note('Have a look and apply if it suits.'),
     cta: { href: `${appUrl()}/jobs/${encodeURIComponent(a.jobId)}`, label: 'Find work' },
     footer:

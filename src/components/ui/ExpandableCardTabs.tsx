@@ -2,7 +2,6 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { Button } from '@/components/ui/Button'
 import type { SeekerMatch, JobListing, ApplicationStatus } from '@/types/domain'
 import { ACTIVE_STATUSES } from '@/types/domain'
@@ -158,10 +157,7 @@ export function ExpandableCardTabs({
         {/* My Match tab */}
         {activeTab === 'match' && match !== null && (
           <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <MatchBand band={match.band} />
-              <span className="font-body text-text text-sm font-medium">Overall match</span>
-            </div>
+            {/* No overall band: A worker never sees a band for themselves (STRATEGY.md § Vision). */}
             {dimensionEntries.slice(0, 3).map((d) => (
               <div key={d.key} className="flex items-center gap-3">
                 <span className="font-body text-text-muted w-28 flex-shrink-0 text-label">

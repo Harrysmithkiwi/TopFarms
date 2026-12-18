@@ -44,11 +44,12 @@ function renderStep(props: Partial<Parameters<typeof SeekerStep7Complete>[0]> = 
 beforeEach(() => limitMock.mockReset())
 
 describe('SeekerStep7Complete', () => {
-  it('shows the match as a word, never a numeric score', async () => {
+  it('shows the match with neither a band word nor a numeric score', async () => {
     limitMock.mockResolvedValue({ data: [MATCH], error: null })
     const { container } = renderStep()
-    const link = await screen.findByRole('link', { name: /Herd Manager/ })
-    expect(link).toHaveTextContent('Strong match')
+    await screen.findByRole('link', { name: /Herd Manager/ })
+    // A worker never sees a band for themselves (STRATEGY.md § Vision).
+    expect(container.textContent).not.toMatch(/Strong match|Good match|Possible match/)
     expect(container.textContent).not.toMatch(/\d+\s*%/)
     expect(container.textContent).not.toMatch(/\b83\b/)
   })

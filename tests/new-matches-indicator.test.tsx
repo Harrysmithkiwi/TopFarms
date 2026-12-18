@@ -145,7 +145,7 @@ describe('new matches indicator', () => {
     expect(await screen.findByRole('tab', { name: 'For you (3 new)' })).toBeInTheDocument()
     const row = screen.getByRole('link', { name: 'Herd Manager' }).closest('li')!
     expect(within(row).getByText('New')).toBeInTheDocument()
-    expect(within(row).getByText('Strong match')).toBeInTheDocument()
+    expect(row.textContent).not.toMatch(/Strong match|Good match|Possible match/) // A worker never sees a band for themselves (STRATEGY.md § Vision).
     // counted since the LAST visit: the stored value, not now
     expect(h.matchArgs[2]).toBe('2026-12-10T00:00:00.000Z')
   })

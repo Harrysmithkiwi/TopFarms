@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils'
 import { MatchCircle } from '@/components/ui/MatchCircle'
-import { MatchBand } from '@/components/ui/MatchBand'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import type { DimensionWord, MatchScore, SeekerMatch } from '@/types/domain'
 
@@ -119,14 +118,15 @@ export function MatchBreakdown(props: MatchBreakdownProps) {
   const content = (
     <div className="bg-surface border-border space-y-4 rounded-12 border p-6">
       {/* Total score circle */}
-      <div className="mb-2 flex flex-col items-center">
-        {score ? (
+      {/* Employers see the overall score. A worker never sees a band for themselves (STRATEGY.md § Vision). */}
+      {score ? (
+        <div className="mb-2 flex flex-col items-center">
           <MatchCircle score={score.total_score} size="lg" />
-        ) : (
-          <MatchBand band={match!.band} />
-        )}
-        <p className="font-body text-text-muted mt-2 text-xs font-medium">Overall match</p>
-      </div>
+          <p className="font-body text-text-muted mt-2 text-xs font-medium">Overall match</p>
+        </div>
+      ) : (
+        <p className="font-body text-text text-sm font-bold">How this job fits you</p>
+      )}
 
       {/* Blockers first: a gate changes whether the role is possible at all, so it belongs
           above the gradient, not buried among the bars. */}

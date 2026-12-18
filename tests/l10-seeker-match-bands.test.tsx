@@ -46,9 +46,12 @@ describe('L-10: no seeker reader touches match_scores or total_score', () => {
   })
 
   it('every reader calls get_my_match_bands', () => {
-    const callers = SEEKER_READERS.filter((f) => read(f).includes('get_my_match_bands'))
-    const viaHelper = SEEKER_READERS.filter((f) => read(f).includes('fetchMyTopMatches'))
-    expect(new Set([...callers, ...viaHelper]).size).toBe(SEEKER_READERS.length)
+    // MyApplications reads no match at all since the band left the application card; it
+    // stays in SEEKER_READERS so the no-score guard above still covers it.
+    const readers = SEEKER_READERS.filter((f) => !f.endsWith('MyApplications.tsx'))
+    const callers = readers.filter((f) => read(f).includes('get_my_match_bands'))
+    const viaHelper = readers.filter((f) => read(f).includes('fetchMyTopMatches'))
+    expect(new Set([...callers, ...viaHelper]).size).toBe(readers.length)
   })
 
   it('the 80/60 band cut-offs live only in SQL', () => {
@@ -107,10 +110,11 @@ describe('seeker components render the words they are given', () => {
     expect(screen.getByText('Possible match')).toBeTruthy()
   })
 
-  it('MatchBreakdown (worker) renders band, dimension words, blockers and no digits', () => {
+  it('MatchBreakdown (worker) renders dimension words and blockers, no band and no digits', () => {
     const { container } = render(<MatchBreakdown match={MATCH} />)
     const text = container.textContent ?? ''
-    expect(text).toContain('Good match')
+    // A worker never sees a band for themselves (STRATEGY.md § Vision).
+    expect(text).not.toMatch(/Strong match|Good match|Possible match/)
     expect(text).toContain('Strong')
     expect(text).toContain('Partly')
     expect(text).toContain('Differs')
@@ -136,7 +140,7 @@ describe('seeker components render the words they are given', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
     const panel = await screen.findByRole('tabpanel')
     const text = panel.textContent ?? ''
-    expect(text).toContain('Good match')
+    expect(text).not.toMatch(/Strong match|Good match|Possible match/)
     // Top three: the two strongs (role, terms) in weight order, then the partly (skills).
     expect(text.indexOf('Role')).toBeLessThan(text.indexOf('Terms'))
     expect(text.indexOf('Terms')).toBeLessThan(text.indexOf('Skills'))

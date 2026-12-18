@@ -63,11 +63,12 @@ function pointsPairs(container: HTMLElement): string[] {
 }
 
 describe('ExpandableCardTabs — §1.4 worker/employer split', () => {
-  it('shows the worker a band word and no per-dimension points', () => {
+  it('shows the worker no band word and no per-dimension points', () => {
     const { container } = renderTabs()
     fireEvent.click(screen.getByRole('tab', { name: 'My match' }))
 
-    expect(screen.getByText(/Strong match/i)).toBeInTheDocument()
+    // A worker never sees a band for themselves (STRATEGY.md § Vision).
+    expect(container.textContent).not.toMatch(/Strong match|Good match|Possible match/)
     expect(pointsPairs(container)).toEqual([])
   })
 
