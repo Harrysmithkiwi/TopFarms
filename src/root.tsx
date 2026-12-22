@@ -32,11 +32,9 @@ export const links: LinksFunction = () => [
 ]
 
 // Site-level tags, keyed on the path (src/lib/siteMeta.ts). /, /for-employers and /pricing
-// have route modules without meta, and /terms, /privacy and /about are served by the
-// client-only catch-all, so this is the only place their raw-HTML title and share card can
-// come from. A
-// route that does export meta (jobs, job-detail) replaces all of this and builds its own
-// from the same helper.
+// have route modules without meta, so this is the only place their raw-HTML title and share
+// card come from. A route that does export meta (jobs, job-detail, about, terms, privacy,
+// login, signup) replaces all of this and builds its own from the same helper.
 //
 // Canonical is per-route: index.html once emitted the homepage canonical on EVERY route,
 // telling crawlers /jobs/<id> was the homepage. Mapped pages declare one; the rest are

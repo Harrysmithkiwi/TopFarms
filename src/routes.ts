@@ -14,6 +14,8 @@ import { type RouteConfig, index, route } from '@react-router/dev/routes'
 // NOT a substitute — see the index route below):
 //   /                        -> index          (the splat does NOT cover this)
 //   /for-employers, /pricing -> their own modules (server-rendered, 2026-12-14)
+//   /about, /terms, /privacy -> their own modules (server-rendered, 2026-12-15)
+//   /login, /signup          -> their own modules (server meta, client-rendered)
 //   /jobs                    -> jobs
 //   /jobs/new                -> jobs/new       (static segment outranks :id)
 //   /jobs/<uuid>             -> jobs/:id
@@ -32,6 +34,11 @@ export default [
   index('./routes/home.tsx', { id: 'home' }),
   route('for-employers', './routes/for-employers.tsx'),
   route('pricing', './routes/pricing.tsx'),
+  route('about', './routes/about.tsx'),
+  route('terms', './routes/terms.tsx'),
+  route('privacy', './routes/privacy.tsx'),
+  route('login', './routes/login.tsx'),
+  route('signup', './routes/signup.tsx'),
   route('jobs', './routes/jobs.tsx'),
   route('jobs/new', './routes/job-form.tsx', { id: 'job-new' }),
   route('jobs/:id', './routes/job-detail.tsx'),

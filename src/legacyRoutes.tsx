@@ -12,12 +12,13 @@ import { Suspense, lazy as reactLazy, type ComponentType, type ReactNode } from 
 import { PublicShell } from '@/components/shell/PublicShell'
 
 // ─── Code splitting (audit task 2.1, F5) ────────────────────────────────────
-// Home stays eager: it IS the landing chunk, and lazy-loading it would just
-// add a fallback flash to the first paint. ProtectedRoute stays eager (tiny,
+// Home is lazy too since 2026-12-15. In framework mode '/' is served by routes/home.tsx, so
+// this entry only exists for root's 404 check and never renders; importing Home eagerly
+// put the landing chunk on every catch-all page (/terms, /login) and on /jobs/new.
+// ProtectedRoute stays eager (tiny,
 // used by most routes). Every other page — and the admin/job-search layouts,
 // which only their own routes use — is a lazy chunk so visitors don't download
 // dashboards, wizards, admin, or Stripe code to view the landing page.
-import { Home } from '@/pages/Home'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/layout/PublicOnlyRoute'
 import { Pending } from '@/components/ui/Pending'
@@ -43,6 +44,7 @@ function lazy<T extends ComponentType<any>>(factory: () => Promise<{ default: T 
 }
 
 // Pages export named components; map them onto React.lazy's default slot.
+const Home = lazy(() => import('@/pages/Home').then((m) => ({ default: m.Home })))
 const Login = lazy(() => import('@/pages/auth/Login').then((m) => ({ default: m.Login })))
 const SignUp = lazy(() => import('@/pages/auth/SignUp').then((m) => ({ default: m.SignUp })))
 const VerifyEmail = lazy(() =>
@@ -188,7 +190,7 @@ export function routeTable() {
     // ─── Public routes ──────────────────────────────────────────────────────────
     {
       path: '/',
-      element: <Home />,
+      element: s(<Home />),
     },
     {
       path: '/privacy',

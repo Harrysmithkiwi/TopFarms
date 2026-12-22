@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { PAGE_META } from '@/lib/siteMeta'
 import { passwordPolicy, passwordStrength } from '@/lib/passwordPolicy'
 import { sanitizeReturnTo, storeReturnTo } from '@/lib/returnTo'
 import { parseSignupRef } from '@/lib/signupRef'
@@ -31,10 +32,7 @@ type FormValues = z.infer<typeof schema>
 export function SignUp() {
   // No country in either line (DECISIONS P2-1). The region list, NZBN and visa terms stay
   // where a user needs them; brand positioning does not name a market.
-  usePageMeta(
-    'Sign up | TopFarms',
-    'Create a free TopFarms account to find farm work or post agricultural jobs.',
-  )
+  usePageMeta(PAGE_META['/signup'].title, PAGE_META['/signup'].description)
   const navigate = useNavigate()
   const { signUpWithRole, signInWithOAuth } = useAuth()
   const [showPassword, setShowPassword] = useState(false)

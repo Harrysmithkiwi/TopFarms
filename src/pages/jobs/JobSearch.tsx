@@ -97,7 +97,7 @@ function SkeletonCard() {
 
 export function JobSearch() {
   usePageMeta(
-    'Farm jobs — TopFarms',
+    'Farm jobs | TopFarms',
     'Search agricultural jobs: dairy, sheep & beef, cropping, deer and mixed farming roles.',
   )
   const [searchParams, setSearchParams] = useSearchParams()
@@ -788,10 +788,63 @@ function ResultsArea({
   // 17-CONTEXT.md): hidden when no filters applied OR not signed in.
   const canSave = isLoggedIn && hasActiveFilters(searchParams)
 
+  // Empty state — TF-007: only blame filters when filters are actually set. With no
+  // filters and no jobs the marketplace is simply empty; say so. Rendered ABOVE the count
+  // and sort row: on a 375px phone it sat ~780px down, below the hero, the sticky header and
+  // a sort control with nothing to sort, so an empty board read as a blank one.
+  // Top padding is small on a phone for the same reason.
+  const emptyState =
+    !loading && !loadError && jobs.length === 0
+      ? (hasActiveFilters(searchParams) ? (
+          <div className="flex flex-col items-center justify-center pt-6 pb-12 text-center md:py-20">
+            <div className="bg-surface-2 mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-full">
+              <X className="text-text-muted h-8 w-8" />
+            </div>
+            <h3 className="text-text mb-2 text-lg font-bold">
+              No jobs match your filters.
+            </h3>
+            <p className="text-text-muted max-w-[280px] text-sm">
+              Try broadening your search or removing a filter.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center pt-6 pb-12 text-center md:py-20">
+            <Sprout className="text-brand mb-4 h-9 w-9" aria-hidden="true" />
+            <h3 className="text-text mb-2 text-lg font-bold">
+              No jobs listed right now
+            </h3>
+            {/* SEEKER-FIRST. This empty state used to offer exactly one action —
+                "post the first job free" — so a job seeker who followed "Find work"
+                onto an empty board was handed an EMPLOYER call to action and had
+                nowhere to go. That is the state production sits in until employers
+                arrive, and it is the state the first seeker cohort lands in, so the
+                seeker's next step leads and the employer line follows it.
+                The copy also promised a match "the moment they land", and that alert is
+                MANUAL by design — a promise the product cannot keep. */}
+            <p className="text-text-muted max-w-[340px] text-sm">
+              New farm roles are posted as employers join. Create a profile and turn on job
+              alerts, and we'll email you when one matches you.
+            </p>
+            <Link to="/signup?role=seeker" className={buttonClasses({ className: 'mt-4' })}>
+              Create a profile
+            </Link>
+            <p className="text-text-subtle mt-4 text-label">
+              Hiring instead?{' '}
+              <Link to="/signup?role=employer" className="text-brand-hover underline">
+                Post a job
+              </Link>
+              .
+            </p>
+          </div>
+        ))
+      : null
+
   return (
     <div>
       {/* Active filter pills */}
       <ActiveFilterPills searchParams={searchParams} onRemove={onRemoveFilter} />
+
+      {emptyState}
 
       {/* Header: count + sort */}
       <div className="mb-4 flex items-center justify-between">
@@ -868,54 +921,6 @@ function ResultsArea({
       {!loading && loadError && (
         <ErrorState message="We could not load jobs" onRetry={onRetry} />
       )}
-
-      {/* Empty state — TF-007: only blame filters when filters are actually set.
-          With no filters and no jobs the marketplace is simply empty; say so. */}
-      {!loading &&
-        !loadError &&
-        jobs.length === 0 &&
-        (hasActiveFilters(searchParams) ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="bg-surface-2 mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-full">
-              <X className="text-text-muted h-8 w-8" />
-            </div>
-            <h3 className="text-text mb-2 text-lg font-bold">
-              No jobs match your filters.
-            </h3>
-            <p className="text-text-muted max-w-[280px] text-sm">
-              Try broadening your search or removing a filter.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Sprout className="text-brand mb-4 h-9 w-9" aria-hidden="true" />
-            <h3 className="text-text mb-2 text-lg font-bold">
-              No jobs listed right now
-            </h3>
-            {/* SEEKER-FIRST. This empty state used to offer exactly one action —
-                "post the first job free" — so a job seeker who followed "Find work"
-                onto an empty board was handed an EMPLOYER call to action and had
-                nowhere to go. That is the state production sits in until employers
-                arrive, and it is the state the first seeker cohort lands in, so the
-                seeker's next step leads and the employer line follows it.
-                The copy also promised a match "the moment they land", and that alert is
-                MANUAL by design — a promise the product cannot keep. */}
-            <p className="text-text-muted max-w-[340px] text-sm">
-              New farm roles are posted as employers join. Create a profile and turn on job
-              alerts, and we'll email you when one matches you.
-            </p>
-            <Link to="/signup?role=seeker" className={buttonClasses({ className: 'mt-4' })}>
-              Create a profile
-            </Link>
-            <p className="text-text-subtle mt-4 text-label">
-              Hiring instead?{' '}
-              <Link to="/signup?role=employer" className="text-brand-hover underline">
-                Post a job
-              </Link>
-              .
-            </p>
-          </div>
-        ))}
 
       {/* Job cards. Not under a failed refetch: stale cards beneath "We could not load jobs"
           would contradict it (P4 audit S2). */}

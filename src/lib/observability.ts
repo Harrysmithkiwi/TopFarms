@@ -1,5 +1,8 @@
 import type * as SentryTypes from '@sentry/react'
 
+/** The narrow client (src/lib/sentryClient.ts): only the names this file calls. */
+type SentryClient = typeof import('./sentryClient')
+
 // Observability — audit finding F-A2 (P1): before this, TopFarms had NO error tracking of
 // any kind. ~59 console.error calls wrote to a console nobody reads in production, so a
 // launch-day regression could run for days undetected.
@@ -20,7 +23,7 @@ import type * as SentryTypes from '@sentry/react'
 const DSN = import.meta.env.VITE_SENTRY_DSN as string | undefined
 
 /** Resolved Sentry module once loaded; null until then (or forever, with no DSN). */
-let sentry: typeof SentryTypes | null = null
+let sentry: SentryClient | null = null
 
 /**
  * PII scrubbing. TopFarms holds seeker phone/email, visa status, and identity documents;
@@ -122,14 +125,14 @@ export function resolveEnvironment(hostname?: string): string {
 export function initObservability(): void {
   if (!DSN) return // no DSN configured — stay inert rather than half-initialised
 
-  // After the load event, so the 162 kB chunk never competes with first paint on a rural
+  // After the load event, so the Sentry chunk never competes with first paint on a rural
   // connection (round 2, Q3). Errors before load are missed; Vercel logs still see SSR ones.
   if (document.readyState === 'complete') loadSentry()
   else window.addEventListener('load', loadSentry, { once: true })
 }
 
 function loadSentry(): void {
-  void import('@sentry/react')
+  void import('./sentryClient')
     .then((Sentry) => {
       sentry = Sentry
       initSentry(Sentry)
@@ -139,7 +142,7 @@ function loadSentry(): void {
     })
 }
 
-function initSentry(Sentry: typeof SentryTypes): void {
+function initSentry(Sentry: SentryClient): void {
   Sentry.init({
     dsn: DSN,
     environment: resolveEnvironment(),
