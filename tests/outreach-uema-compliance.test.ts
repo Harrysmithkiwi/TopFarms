@@ -23,7 +23,10 @@ const read = (p: string) =>
   readFileSync(resolve(ROOT, p), 'utf8').replace(/',\s*\n\s*'/g, ' ')
 
 describe('Lane A — lead-draft-email SYSTEM_PROMPT (email)', () => {
-  const source = read('supabase/functions/lead-draft-email/index.ts')
+  // The footer wording lives in footer.ts beside finishDraft(); the prompt is in index.ts.
+  const source =
+    read('supabase/functions/lead-draft-email/index.ts') +
+    read('supabase/functions/lead-draft-email/footer.ts')
 
   it('names the Act so the rule cannot be mistaken for style guidance', () => {
     expect(source).toMatch(/Unsolicited\s+Electronic\s+Messages\s+Act\s+2007/)
@@ -35,8 +38,8 @@ describe('Lane A — lead-draft-email SYSTEM_PROMPT (email)', () => {
   })
 
   it('mandates a functional unsubscribe line', () => {
-    expect(source).toMatch(/Not interested\?\s*Reply/i)
-    expect(source).toMatch(/won'?\\?'?t contact you again/i)
+    expect(source).toMatch(/reply STOP and I won't message again/)
+    expect(source).not.toMatch(/Reply "no thanks"/)
   })
 
   it('forbids reworking or omitting the compliance lines', () => {
