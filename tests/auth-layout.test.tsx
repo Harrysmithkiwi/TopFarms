@@ -143,3 +143,15 @@ describe('AuthLayout: the authored moment runs once', () => {
     expect(screen.getByText('I’m looking for work')).toHaveClass('motion-rise')
   })
 })
+
+describe('UAT 14 Dec: no door yet', () => {
+  it('names both doors so a typed /signup panel is not empty', () => {
+    renderLayout()
+    expect(screen.getByText('I’m looking for work')).toBeInTheDocument()
+    expect(screen.getByText('I’m looking for staff')).toBeInTheDocument()
+  })
+  it('drops the two-door list once a door is known', () => {
+    renderLayout({ role: 'seeker' })
+    expect(screen.queryByText('I’m looking for staff')).toBeNull()
+  })
+})

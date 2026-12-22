@@ -157,7 +157,11 @@ export function VerifyEmail() {
   }
 
   return (
-    <AuthLayout title="Check your inbox" subtitle="We've sent you a verification link">
+    <AuthLayout
+      title="Check your inbox"
+      // Reached directly (no address handed over by sign-up), nothing may have been sent.
+      subtitle={email ? "We've sent you a verification link" : 'Look for the link we sent when you signed up'}
+    >
       <div className="space-y-6">
         <div className="flex justify-center">
           <div className="bg-brand-50 flex h-16 w-16 items-center justify-center rounded-full">
@@ -177,8 +181,8 @@ export function VerifyEmail() {
               </>
             ) : (
               <>
-                We&rsquo;ve sent a verification link to your email address. Open the link in that
-                email to activate your account.
+                If you signed up, we sent a verification link to your email address. Open it to
+                activate your account, or enter your address below and we&rsquo;ll send a new one.
               </>
             )}
           </p>
