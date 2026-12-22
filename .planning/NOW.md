@@ -11,7 +11,7 @@ stream doc disagree, the stream doc wins and this file is out of date — fix it
 
 ## 🧭 PILOT LAUNCH PLAN — 2026-12-13. Dated roadmap, L-01 and L-02 in PR.
 
-**Read `.planning/launch-pilot/map.md`.** Destination: a six-week Canterbury pilot from about
+**Latest (15 Dec): `.planning/launch-pilot/handoff-2026-12-15.md` and `report-2026-12-15.md`.** Then **read `.planning/launch-pilot/map.md`.** Destination: a six-week Canterbury pilot from about
 19 January 2027 that produces one confirmed hire. Harry ruled on 52 questions (map § G-1 and
 § G-2); the design and pricing ones are also in `design-uplift/DECISIONS.md` § P5 and § P6. The
 roadmap runs in five dated weeks: design and copy, backend changes over the holidays, prove the

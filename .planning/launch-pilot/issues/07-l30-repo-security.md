@@ -13,3 +13,5 @@ Harry: GitHub → Settings → Code security. Claude: bump `zod` past the high a
 Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 
 ## Comments
+
+- **2026-12-15 reconcile:** Left: Harry turns on Dependabot and secret scanning; npm audit fix is on branch chore/deps-csp-runbook.

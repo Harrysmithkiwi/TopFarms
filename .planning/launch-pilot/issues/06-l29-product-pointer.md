@@ -15,3 +15,5 @@ Evidence: `audit-2026-12-13.md` § 3. Rulings: map G-1..G-3.
 ## Comments
 
 - 2026-12-13: Built on `fix/l08-fee-copy` (b4e4b64). The `.planning/todos/` file is untracked; Harry decides whether to delete it. Merges with the L-08 PR.
+
+- **2026-12-15 reconcile:** PRODUCT.md:65 half is done (#106). Left: close the `.planning/todos/` file (it exists locally only, untracked).
