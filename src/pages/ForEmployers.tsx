@@ -50,7 +50,7 @@ const INCLUDED: { icon: React.ReactNode; h: string; p: string }[] = [
   {
     icon: <IconTag className="h-[22px] w-[22px]" />,
     h: '30 days live',
-    p: 'Renew or repost at any time from your dashboard.',
+    p: 'When a listing ends, Post it again from your dashboard as a new draft.',
   },
   {
     icon: <IconCheck className="h-[22px] w-[22px]" />,

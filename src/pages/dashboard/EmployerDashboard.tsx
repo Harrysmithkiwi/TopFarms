@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useVerifications } from '@/hooks/useVerifications'
+import { isSessionExpiredError } from '@/hooks/useWizard'
+import { copyJobAsDraft } from '@/pages/dashboard/employer/copyJob'
 import type { JobListing, JobStatus } from '@/types/domain'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { NewApplicationsBadge } from '@/components/ui/NewApplicationsBadge'
@@ -302,71 +304,22 @@ export function EmployerDashboard() {
   }
 
   async function duplicate(job: JobListing) {
-    // Re-fetch the full row — the dashboard list already has select('*'), but a
-    // fresh read avoids duplicating from stale state.
-    const { data: src, error } = await supabase.from('jobs').select('*').eq('id', job.id).single()
-
-    if (error || !src) {
-      toast.error('Failed to duplicate listing')
-      console.error('handleDuplicate load error', error)
+    const repost = job.status === 'expired' || job.status === 'filled'
+    const verb = repost ? 'post this listing again' : 'duplicate this listing'
+    const res = await copyJobAsDraft(job.id, repost)
+    if (!res.ok) {
+      if (isSessionExpiredError(res.error)) {
+        toast.error(`Your session has expired. Sign in again to ${verb}.`)
+      } else {
+        toast.error(`We could not ${verb}. Please try again.`)
+        console.error('copy job', res.error)
+      }
       return
     }
-
-    // Strip server-managed fields; the copy starts life as a fresh draft.
-    // start_date is dropped too — edit resumes past the Basics step, so a
-    // stale date from the original could otherwise publish unreviewed.
-    const {
-      id: _id,
-      created_at: _createdAt,
-      status: _status,
-      views_count: _views,
-      expires_at: _expiresAt,
-      listing_tier: _tier,
-      confidence_score: _confidence,
-      start_date: _startDate,
-      ...copy
-    } = src
-
-    const { data: dup, error: insertError } = await supabase
-      .from('jobs')
-      .insert({
-        ...copy,
-        // Cut the title, not the suffix: the column holds 100 and " (copy)" is 7.
-        title: `${src.title.slice(0, 93)} (copy)`,
-        status: 'draft',
-        start_date: null,
-      })
-      .select('id')
-      .single()
-
-    if (insertError || !dup) {
-      toast.error('Failed to duplicate listing')
-      console.error('handleDuplicate insert error', insertError)
-      return
-    }
-
-    // Copy required skills across so Step 3 arrives pre-filled. The draft already exists, so
-    // a failure here doesn't undo it, but the employer is told the skills need adding again
-    // rather than finding Step 3 empty after a "duplicated" message.
-    const { data: skills, error: readError } = await supabase
-      .from('job_skills')
-      .select('skill_id, requirement_level')
-      .eq('job_id', job.id)
-
-    let skillsError = readError
-    if (!readError && skills && skills.length > 0) {
-      ;({ error: skillsError } = await supabase
-        .from('job_skills')
-        .insert(skills.map((s) => ({ ...s, job_id: dup.id }))))
-    }
-
-    if (skillsError) {
-      console.error('handleDuplicate skills copy error', skillsError)
-      toast.warning('Listing duplicated as a draft, but its skills did not copy. Add them again in Step 3.')
-    } else {
-      toast.success('Listing duplicated as a draft')
-    }
-    navigate(`/jobs/${dup.id}/edit`)
+    const done = repost ? 'Copied into a new draft' : 'Listing duplicated as a draft'
+    if (res.skillsCopied) toast.success(done)
+    else toast.warning(`${done}, but its skills did not copy. Add them again in Step 3.`)
+    navigate(`/jobs/${res.id}/edit`)
   }
 
   function handleMarkFilled(jobId: string) {
